@@ -1,0 +1,234 @@
+/* --- Design System Variables --- */
+:host {
+  --surface-color: #ffffff;
+  --bg-color: #f8fafc;
+  
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --text-light: #94a3b8;
+  
+  --primary-color: #4f46e5;
+  --primary-hover: #4338ca;
+  
+  --border-color: #e2e8f0;
+  --border-light: #f1f5f9;
+  
+  --success-bg: #dcfce7;
+  --success-text: #166534;
+  --warning-bg: #fef3c7;
+  --warning-text: #92400e;
+  --danger-bg: #fee2e2;
+  --danger-text: #991b1b;
+  --neutral-bg: #f1f5f9;
+  --neutral-text: #475569;
+  
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+  
+  --transition: all 0.2s ease;
+}
+
+/* --- Layout --- */
+.page-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+  font-family: 'Inter', system-ui, sans-serif;
+  color: var(--text-main);
+}
+
+/* --- Header --- */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.header-titles h2 {
+  margin: 0 0 6px 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.header-titles p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+/* --- Buttons --- */
+.btn-primary, .btn-secondary {
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  border: none;
+}
+
+.btn-primary {
+  background-color: var(--primary-color);
+  color: white;
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+}
+
+.btn-secondary {
+  background-color: var(--surface-color);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover {
+  background-color: var(--border-light);
+}
+
+.btn-link {
+  color: var(--primary-color);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.875rem;
+  transition: var(--transition);
+}
+
+.btn-link:hover {
+  text-decoration: underline;
+  color: var(--primary-hover);
+}
+
+/* --- Data Section & Filters --- */
+.data-section {
+  background-color: var(--surface-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.filters-bar {
+  display: flex;
+  gap: 16px;
+  padding: 16px 24px;
+  background-color: #fafafa;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.search-input, .filter-select {
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  color: var(--text-main);
+  outline: none;
+  transition: var(--transition);
+}
+
+.search-input {
+  min-width: 300px;
+}
+
+.search-input:focus, .filter-select:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+/* --- Table Styling --- */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.data-table th {
+  background-color: var(--surface-color);
+  padding: 14px 24px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.data-table td {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 0.875rem;
+  vertical-align: middle;
+}
+
+.data-table tr:hover td {
+  background-color: var(--bg-color);
+}
+
+.data-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* --- Utilities & Badges --- */
+.text-right { text-align: right; }
+.font-medium { font-weight: 500; }
+.text-dark { color: var(--text-main); }
+.text-muted { color: var(--text-muted); }
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* Status Colors */
+.status-badge.paid { 
+  background-color: var(--success-bg); 
+  color: var(--success-text); 
+  border-color: #bbf7d0; 
+}
+.status-badge.paid .status-dot { background-color: var(--success-text); }
+
+.status-badge.pending { 
+  background-color: var(--warning-bg); 
+  color: var(--warning-text); 
+  border-color: #fde68a; 
+}
+.status-badge.pending .status-dot { background-color: var(--warning-text); }
+
+.status-badge.overdue { 
+  background-color: var(--danger-bg); 
+  color: var(--danger-text); 
+  border-color: #fecaca; 
+}
+.status-badge.overdue .status-dot { background-color: var(--danger-text); }
+
+.status-badge.draft { 
+  background-color: var(--neutral-bg); 
+  color: var(--neutral-text); 
+  border-color: var(--border-color); 
+}
+.status-badge.draft .status-dot { background-color: var(--text-light); }
