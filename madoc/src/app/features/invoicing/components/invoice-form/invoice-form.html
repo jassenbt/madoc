@@ -1,0 +1,165 @@
+<div class="page-container">
+  <header class="page-header">
+    <div class="header-titles">
+      <h2>{{ pageTitle }}</h2>
+      <p>{{ pageSubtitle }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-secondary" [routerLink]="cancelLink">Annuler</button>
+      <button class="btn-primary" (click)="saveInvoice()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 16px; height: 16px; margin-right: 6px; display: inline-block; vertical-align: middle;">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2v-9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+        </svg>
+        Enregistrer
+      </button>
+    </div>
+  </header>
+
+  <div class="form-layout-wrapper">
+    <!-- General Info Card -->
+    <div class="form-card info-card">
+      <div class="card-header">
+        <svg xmlns="http://www.w3.org/2000/svg" class="card-header-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        </svg>
+        <h3>Informations Générales</h3>
+      </div>
+      
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="client">{{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'Fournisseur' : 'Client' }} / Partenaire <span class="required">*</span></label>
+          <div class="select-wrapper">
+            <select id="client" class="form-control" [(ngModel)]="contact_id">
+              <option value="0" disabled>Sélectionner un {{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'fournisseur' : 'client' }}...</option>
+              <option *ngFor="let client of contacts" [value]="client.id">
+                {{ client.name }} {{ client.email ? '(' + client.email + ')' : '' }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="issue_date">Date d'émission <span class="required">*</span></label>
+          <input type="date" id="issue_date" class="form-control" [(ngModel)]="issue_date">
+        </div>
+
+        <div class="form-group" *ngIf="docType !== 'bl' && docType !== 'receipt' && docType !== 'purchase_order'">
+          <label for="due_date">{{ docType === 'quote' ? 'Date de validité' : "Date d'échéance" }}</label>
+          <input type="date" id="due_date" class="form-control" [(ngModel)]="due_date">
+        </div>
+
+        <div class="form-group">
+          <label for="status">Statut de validation <span class="required">*</span></label>
+          <select id="status" class="form-control" [(ngModel)]="status">
+            <!-- Common Statuses -->
+            <option value="draft">Brouillon</option>
+            <option value="pending">En attente</option>
+            
+            <!-- Invoice / Bill Specific -->
+            <option value="paid" *ngIf="docType === 'invoice' || docType === 'bill'">{{ docType === 'invoice' ? 'Payée (Règlement immédiat)' : 'Payée (Règlement fournisseur immédiat)' }}</option>
+            
+            <!-- Quote / PO Specific -->
+            <option value="accepted" *ngIf="docType === 'quote' || docType === 'purchase_order'">Accepté</option>
+            <option value="declined" *ngIf="docType === 'quote'">Refusé</option>
+            
+            <!-- BL / Receipt Specific -->
+            <option value="delivered" *ngIf="docType === 'bl' || docType === 'receipt'">{{ docType === 'bl' ? 'Livré' : 'Réceptionné' }}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lines Card -->
+    <div class="form-card lines-card">
+      <div class="card-header">
+        <svg xmlns="http://www.w3.org/2000/svg" class="card-header-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+        </svg>
+        <h3>Détail des Lignes / Articles</h3>
+      </div>
+      
+      <div class="lines-table-container">
+        <table class="lines-table">
+          <thead>
+            <tr>
+              <th style="width: 40%;">Article & Description</th>
+              <th class="text-right" style="width: 10%;">Quantité</th>
+              <th class="text-right" style="width: 15%;">Prix Unitaire (HT)</th>
+              <th class="text-right" style="width: 12%;">Remise</th>
+              <th class="text-right" style="width: 11%;">TVA (20%)</th>
+              <th class="text-right" style="width: 12%;">Total TTC</th>
+              <th style="width: 5%;"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let line of lines; let i = index" class="line-row">
+              <td>
+                <div class="product-selection-block">
+                  <select class="form-control table-select" [(ngModel)]="line.item_id" (change)="onItemChange(i)">
+                    <option value="0" disabled>Sélectionner un article...</option>
+                    <option *ngFor="let item of items" [value]="item.id">
+                      {{ item.sku }} - {{ item.description }}
+                    </option>
+                  </select>
+                  <input type="text" class="form-control description-input" [(ngModel)]="line.description" placeholder="Ajouter des précisions ou description spécifique de la ligne...">
+                </div>
+              </td>
+              <td>
+                <input type="number" class="form-control text-right cell-number" [(ngModel)]="line.quantity" (change)="calculateLine(i)" min="0.01" step="any">
+              </td>
+              <td>
+                <div class="input-currency-wrapper">
+                  <input type="number" class="form-control text-right cell-number" [(ngModel)]="line.unit_price" (change)="calculateLine(i)" min="0" step="any">
+                </div>
+              </td>
+              <td>
+                <input type="number" class="form-control text-right cell-number text-muted" [(ngModel)]="line.discount" (change)="calculateLine(i)" min="0" step="any">
+              </td>
+              <td class="text-right tax-amount-cell">
+                {{ line.tax_amount | number:'1.2-2' }} MAD
+              </td>
+              <td class="text-right line-total-cell font-mono">
+                {{ line.total_line | number:'1.2-2' }} MAD
+              </td>
+              <td class="text-center">
+                <button class="delete-btn-chip" (click)="removeLine(i)" title="Retirer cette ligne">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <button class="btn-add-line" (click)="addLine()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 14px; height: 14px; margin-right: 6px; display: inline-block; vertical-align: middle;">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        Ajouter une ligne
+      </button>
+    </div>
+
+    <!-- Summary Box -->
+    <div class="summary-section">
+      <div class="receipt-card">
+        <div class="receipt-row">
+          <span class="label">Sous-total HT:</span>
+          <span class="value font-mono">{{ subtotal | number:'1.2-2' }} MAD</span>
+        </div>
+        <div class="receipt-row">
+          <span class="label">{{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'TVA Récupérable (20%):' : 'TVA Collectée (20%):' }}</span>
+          <span class="value font-mono">{{ total_tax | number:'1.2-2' }} MAD</span>
+        </div>
+        
+        <div class="receipt-divider"></div>
+        
+        <div class="receipt-row grand-total-row">
+          <span class="label-large">Total TTC:</span>
+          <span class="value-large font-mono">{{ total_amount | number:'1.2-2' }} MAD</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

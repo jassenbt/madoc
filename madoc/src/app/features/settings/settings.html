@@ -1,0 +1,154 @@
+<div class="page-container">
+  <header class="page-header">
+     <div class="header-titles">
+       <h2>Paramètres Généraux</h2>
+       <p>Configurez l'identité de votre entreprise et personnalisez le style d'impression de vos factures.</p>
+     </div>
+     <div class="header-actions">
+       <button class="btn-primary" (click)="saveSettings()">Enregistrer les Modifications</button>
+     </div>
+  </header>
+
+  <div class="settings-grid">
+    <!-- Left Panel: Company Settings -->
+    <div class="settings-card">
+      <div class="card-header">
+        <svg xmlns="http://www.w3.org/2000/svg" class="card-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+        </svg>
+        <h3>Identité de l'Entreprise</h3>
+      </div>
+      <p class="card-subtitle">Ces informations figureront sur l'en-tête de vos devis et factures imprimés.</p>
+      
+      <div class="form-vertical">
+        <div class="form-group">
+          <label for="comp_name">Raison Sociale / Nom <span class="required">*</span></label>
+          <input type="text" id="comp_name" class="form-control" [(ngModel)]="company.name" placeholder="ex: Atlas Distribution SARL">
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="comp_tax">Identifiant Fiscal (I.F.) <span class="required">*</span></label>
+            <input type="text" id="comp_tax" class="form-control" [(ngModel)]="company.taxId" placeholder="ex: IF-12345678">
+          </div>
+          <div class="form-group">
+            <label for="comp_ice">I.C.E. <span class="required">*</span></label>
+            <input type="text" id="comp_ice" class="form-control" [(ngModel)]="company.ice" placeholder="ex: ICE-000213...">
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="comp_email">Email professionnel</label>
+            <input type="email" id="comp_email" class="form-control" [(ngModel)]="company.email" placeholder="ex: finance@entreprise.ma">
+          </div>
+          <div class="form-group">
+            <label for="comp_phone">Téléphone</label>
+            <input type="text" id="comp_phone" class="form-control" [(ngModel)]="company.phone" placeholder="ex: +212 522-XXXXXX">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="comp_addr">Adresse du Siège Social</label>
+          <textarea id="comp_addr" class="form-control" rows="3" [(ngModel)]="company.address" placeholder="ex: 42 Boulevard Zerktouni, Casablanca"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="comp_logo">Initiales Logo (Impression)</label>
+          <input type="text" id="comp_logo" class="form-control" style="width: 80px; text-transform: uppercase;" maxlength="3" [(ngModel)]="company.logoText">
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Print Templates Selection -->
+    <div class="settings-card">
+      <div class="card-header">
+        <svg xmlns="http://www.w3.org/2000/svg" class="card-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+        </svg>
+        <h3>Modèles d'Impression Facture</h3>
+      </div>
+      <p class="card-subtitle">Sélectionnez le modèle visuel pour le rendu PDF et l'impression physique.</p>
+
+      <div class="templates-list">
+        <!-- Modern Template Option -->
+        <div class="template-option-card" [class.selected]="print.template === 'modern'" (click)="selectTemplate('modern')">
+          <div class="mockup modern-mock">
+            <div class="mock-header" [style.background-color]="print.template === 'modern' ? (print.accentColor === 'indigo' ? '#4f46e5' : print.accentColor === 'blue' ? '#2563eb' : print.accentColor === 'emerald' ? '#059669' : '#475569') : '#cbd5e1'"></div>
+            <div class="mock-lines">
+              <div class="mock-line short"></div>
+              <div class="mock-line medium"></div>
+              <div class="mock-table">
+                <div class="mock-row"></div>
+                <div class="mock-row"></div>
+              </div>
+            </div>
+          </div>
+          <div class="template-info">
+            <span class="tmpl-name">Modèle Moderne</span>
+            <span class="tmpl-desc">En-tête colorée élégante, design contemporain épuré, parfait pour l'image technologique.</span>
+          </div>
+        </div>
+
+        <!-- Classic Template Option -->
+        <div class="template-option-card" [class.selected]="print.template === 'classic'" (click)="selectTemplate('classic')">
+          <div class="mockup classic-mock">
+            <div class="mock-lines">
+              <div class="mock-line long" style="margin-top: 8px;"></div>
+              <div class="mock-line short"></div>
+              <div class="mock-table border-grid">
+                <div class="mock-row header-row"></div>
+                <div class="mock-row"></div>
+                <div class="mock-row"></div>
+              </div>
+            </div>
+          </div>
+          <div class="template-info">
+            <span class="tmpl-name">Modèle Classique</span>
+            <span class="tmpl-desc">Grille structurée traditionnelle, mise en page corporate soignée et professionnelle.</span>
+          </div>
+        </div>
+
+        <!-- Minimalist Template Option -->
+        <div class="template-option-card" [class.selected]="print.template === 'minimalist'" (click)="selectTemplate('minimalist')">
+          <div class="mockup minimalist-mock">
+            <div class="mock-lines">
+              <div class="mock-line short" style="margin-top: 12px; background: #000;"></div>
+              <div class="mock-line long" style="background: #e2e8f0;"></div>
+              <div class="mock-table no-border">
+                <div class="mock-row" style="background: transparent;"></div>
+                <div class="mock-row" style="background: transparent;"></div>
+              </div>
+            </div>
+          </div>
+          <div class="template-info">
+            <span class="tmpl-name">Modèle Minimaliste</span>
+            <span class="tmpl-desc">Design ultra-épuré noir et blanc, contrastes typographiques, compact et économe en encre.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Accent Color Selection (Only shown for modern template) -->
+      <div class="accent-color-section" *ngIf="print.template === 'modern'">
+        <h4>Couleur d'Accentuation</h4>
+        <div class="color-picker-row">
+          <button 
+            *ngFor="let col of accentColors" 
+            class="color-dot-btn" 
+            [class.active]="print.accentColor === col.value"
+            (click)="selectAccentColor(col.value)"
+            [style.background-color]="col.hex"
+            [title]="col.label"
+          >
+            <svg *ngIf="print.accentColor === col.value" xmlns="http://www.w3.org/2000/svg" class="check-icon" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+            </svg>
+          </button>
+          <span class="selected-color-name">
+            {{ print.accentColor === 'indigo' ? 'Indigo Royal' : print.accentColor === 'blue' ? 'Bleu Maroc' : print.accentColor === 'emerald' ? 'Émeraude' : 'Graphite' }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

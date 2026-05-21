@@ -1,0 +1,102 @@
+<div class="page-container">
+  <header class="page-header">
+     <div class="header-titles">
+       <h2>Catalogue Articles & Prestations</h2>
+       <p>Consultez et gérez vos produits physiques et services facturables.</p>
+     </div>
+     <div class="header-actions">
+       <button class="btn-primary" (click)="toggleForm()">
+         {{ showForm ? 'Fermer le formulaire' : '+ Nouveau Produit / Service' }}
+       </button>
+     </div>
+  </header>
+
+  <!-- Add Item Form (Conditional rendering) -->
+  <div class="form-section-slide" *ngIf="showForm">
+    <div class="form-container">
+      <h3>Ajouter une Référence au Catalogue</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Référence Unique (SKU) <span class="required">*</span></label>
+          <input type="text" class="form-control" [(ngModel)]="newItem.sku" placeholder="ex: COMP-DEV">
+        </div>
+        <div class="form-group">
+          <label>Désignation commerciale <span class="required">*</span></label>
+          <input type="text" class="form-control" [(ngModel)]="newItem.description" placeholder="ex: Prestation développement web">
+        </div>
+        <div class="form-group">
+          <label>Prix de vente de base HT <span class="required">*</span></label>
+          <input type="number" class="form-control" [(ngModel)]="newItem.price" min="0">
+        </div>
+        <div class="form-group">
+          <label>Taux de TVA (%)</label>
+          <select class="form-control" [(ngModel)]="newItem.tax_rate_id">
+            <option value="20">20% (Taux standard)</option>
+            <option value="14">14% (Taux transport)</option>
+            <option value="10">10% (Taux réduit)</option>
+            <option value="7">7% (Taux super réduit)</option>
+            <option value="0">0% (Exonéré)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Catégorie d'article <span class="required">*</span></label>
+          <select class="form-control" [(ngModel)]="newItem.type">
+            <option value="good">Marchandise (Bien physique)</option>
+            <option value="service">Service (Prestation immatérielle)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions-row">
+        <button class="btn-secondary" (click)="toggleForm()">Annuler</button>
+        <button class="btn-primary" (click)="addProduct()">Insérer dans SQLite</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="data-section">
+     <!-- Filters Area -->
+     <div class="filters-bar">
+       <input type="text" class="search-input" placeholder="Rechercher par référence, description...">
+       <select class="filter-select">
+         <option value="all">Toutes les catégories</option>
+         <option value="good">Marchandises</option>
+         <option value="service">Services</option>
+       </select>
+     </div>
+
+     <!-- Product Table -->
+     <table class="data-table">
+       <thead>
+         <tr>
+           <th>ID</th>
+           <th>Référence (SKU)</th>
+           <th>Description</th>
+           <th class="text-right">Prix de vente HT</th>
+           <th>Taux TVA</th>
+           <th>Catégorie</th>
+           <th class="text-right">Actions</th>
+         </tr>
+       </thead>
+       <tbody>
+         <tr *ngFor="let item of items">
+           <td class="text-muted font-mono">#{{ item.id }}</td>
+           <td class="font-bold font-mono text-blue">{{ item.sku }}</td>
+           <td class="font-medium text-dark">{{ item.description }}</td>
+           <td class="text-right font-semibold">{{ item.price | number:'1.2-2' }} MAD</td>
+           <td>{{ item.tax_rate_id }}%</td>
+           <td>
+             <span class="category-badge" [ngClass]="item.type">
+               {{ item.type === 'good' ? 'Bien' : 'Service' }}
+             </span>
+           </td>
+           <td class="action-cell text-right">
+             <button (click)="deleteProduct(item.id!)" class="btn-link text-danger" style="background: none; border: none; cursor: pointer; color: #ef4444; font-weight: 500; font-size: 13px;">Retirer</button>
+           </td>
+         </tr>
+         <tr *ngIf="items.length === 0">
+           <td colspan="7" class="text-center text-muted" style="padding: 32px 0;">Aucun article dans le catalogue. Créez votre première référence.</td>
+         </tr>
+       </tbody>
+     </table>
+  </div>
+</div>

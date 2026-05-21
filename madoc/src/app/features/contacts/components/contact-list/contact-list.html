@@ -1,0 +1,188 @@
+<div class="page-container">
+  
+  <header class="page-header">
+    <div class="header-titles">
+      <h2>{{ pageTitle }}</h2>
+      <p>{{ pageSubtitle }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-primary" (click)="openCreateModal()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 16px; height: 16px; margin-right: 6px; display: inline-block; vertical-align: middle;">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        {{ newButtonLabel }}
+      </button>
+    </div>
+  </header>
+
+  <!-- Summary Stats Dashboard Grid -->
+  <div class="stats-dashboard-grid" *ngIf="contacts.length > 0">
+    <!-- Card 1: Total Count -->
+    <div class="stat-card total">
+      <div class="stat-card-glow"></div>
+      <div class="stat-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+      </div>
+      <div class="stat-info">
+        <span class="stat-label">Total {{ pageTitle }}</span>
+        <span class="stat-value">{{ totalCount }}</span>
+      </div>
+    </div>
+
+    <!-- Card 2: Active Count (with E-mail) -->
+    <div class="stat-card email">
+      <div class="stat-card-glow"></div>
+      <div class="stat-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <div class="stat-info">
+        <span class="stat-label">E-mails Renseignés</span>
+        <span class="stat-value">{{ activeCount }}</span>
+      </div>
+    </div>
+
+    <!-- Card 3: Tax Count (with IF/ICE) -->
+    <div class="stat-card tax">
+      <div class="stat-card-glow"></div>
+      <div class="stat-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </div>
+      <div class="stat-info">
+        <span class="stat-label">IF / ICE Saisis</span>
+        <span class="stat-value">{{ taxCount }}</span>
+      </div>
+    </div>
+
+    <!-- Card 4: Located Count (with Address) -->
+    <div class="stat-card address">
+      <div class="stat-card-glow"></div>
+      <div class="stat-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </div>
+      <div class="stat-info">
+        <span class="stat-label">Adresses Enregistrées</span>
+        <span class="stat-value">{{ locatedCount }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="data-section">
+    <!-- Filters Area -->
+    <div class="filters-bar">
+      <div class="search-wrapper">
+        <svg xmlns="http://www.w3.org/2000/svg" class="search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input type="text" class="search-input" placeholder="Rechercher par nom, email, IF..." [(ngModel)]="searchTerm" (input)="filterContacts()">
+      </div>
+    </div>
+
+    <!-- Data Table -->
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 25%;">Nom / Raison Sociale</th>
+          <th style="width: 20%;">Adresse E-mail</th>
+          <th style="width: 15%;">IF / ICE</th>
+          <th style="width: 25%;">Adresse Physique</th>
+          <th class="text-right" style="width: 15%;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let contact of filteredContacts" class="table-row">
+          <td class="font-medium text-dark">{{ contact.name }}</td>
+          <td>
+            <a *ngIf="contact.email" href="mailto:{{ contact.email }}" class="email-link">
+              {{ contact.email }}
+            </a>
+            <span *ngIf="!contact.email" class="text-light">-</span>
+          </td>
+          <td class="font-mono">{{ contact.tax_id || '-' }}</td>
+          <td class="address-cell text-muted" title="{{ contact.address }}">{{ contact.address || '-' }}</td>
+          <td class="action-cell text-right">
+            <button (click)="openEditModal(contact)" class="action-btn btn-primary-light" title="Modifier la fiche">
+              Modifier
+            </button>
+            <button (click)="deleteContact(contact)" class="action-btn btn-danger-light" title="Supprimer la fiche">
+              Supprimer
+            </button>
+          </td>
+        </tr>
+
+        <!-- No Contacts Registered -->
+        <tr *ngIf="contacts.length === 0">
+          <td colspan="5" class="text-center text-muted empty-state-row">
+            <div class="empty-state-content">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="empty-icon">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857" />
+              </svg>
+              <p>Aucun fiche enregistrée. Créez-en une nouvelle pour commencer.</p>
+            </div>
+          </td>
+        </tr>
+
+        <!-- No Search Results -->
+        <tr *ngIf="contacts.length > 0 && filteredContacts.length === 0">
+          <td colspan="5" class="text-center text-muted empty-state-row">
+            <div class="empty-state-content">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="empty-icon">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <p>Aucun résultat ne correspond à vos filtres de recherche.</p>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Slide-over drawer / Overlay Modal -->
+<div class="modal-overlay" *ngIf="showModal">
+  <div class="modal-card">
+    <header class="modal-header">
+      <h3>{{ editingContact ? 'Modifier la fiche' : 'Ajouter une fiche' }}</h3>
+      <button class="close-btn" (click)="closeModal()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </header>
+    
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="modal-name">Nom / Raison Sociale <span class="required">*</span></label>
+        <input type="text" id="modal-name" class="form-control" placeholder="Ex: Client SARL, M. Dupuis..." [(ngModel)]="name">
+      </div>
+      
+      <div class="form-group">
+        <label for="modal-email">Adresse E-mail</label>
+        <input type="email" id="modal-email" class="form-control" placeholder="client@domaine.ma" [(ngModel)]="email">
+      </div>
+
+      <div class="form-group">
+        <label for="modal-tax">IF / ICE (Identifiant Fiscal)</label>
+        <input type="text" id="modal-tax" class="form-control" placeholder="Ex: IF-1234567, ICE-..." [(ngModel)]="tax_id">
+      </div>
+
+      <div class="form-group">
+        <label for="modal-address">Adresse Physique</label>
+        <textarea id="modal-address" rows="3" class="form-control textarea-control" placeholder="Boulevard de la Corniche, Casablanca..." [(ngModel)]="address"></textarea>
+      </div>
+    </div>
+
+    <footer class="modal-footer">
+      <button class="btn-secondary" (click)="closeModal()">Annuler</button>
+      <button class="btn-primary" (click)="saveContact()">Enregistrer</button>
+    </footer>
+  </div>
+</div>
