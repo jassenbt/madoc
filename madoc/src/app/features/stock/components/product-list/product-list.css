@@ -30,20 +30,20 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  color: white;
+  background: linear-gradient(135deg, #02343F, #045263);
+  color: #F0EDCC;
   border: none;
   padding: 10px 20px;
   border-radius: 8px;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 4px 6px -1px rgba(2, 52, 63, 0.15);
   transition: all 0.2s ease;
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+  background: linear-gradient(135deg, #012128, #02343F);
   transform: translateY(-1px);
 }
 
@@ -119,8 +119,8 @@
 }
 
 .form-control:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: #02343F;
+  box-shadow: 0 0 0 3px rgba(2, 52, 63, 0.15);
 }
 
 .form-actions-row {
@@ -157,7 +157,7 @@
 }
 
 .search-input:focus {
-  border-color: #2563eb;
+  border-color: #02343F;
 }
 
 .filter-select {
@@ -213,7 +213,7 @@
 }
 
 .text-blue {
-  color: #2563eb;
+  color: #02343F;
 }
 
 .text-muted {

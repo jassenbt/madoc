@@ -136,12 +136,12 @@
           <svg viewBox="0 0 550 220" width="100%" height="100%" class="svg-chart">
             <defs>
               <linearGradient id="salesGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#2563eb" stop-opacity="0.2"/>
-                <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+                <stop offset="0%" stop-color="#F0EDCC" stop-opacity="0.25"/>
+                <stop offset="100%" stop-color="#F0EDCC" stop-opacity="0"/>
               </linearGradient>
               <linearGradient id="purchasesGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.2"/>
-                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                <stop offset="0%" stop-color="#4ade80" stop-opacity="0.25"/>
+                <stop offset="100%" stop-color="#4ade80" stop-opacity="0"/>
               </linearGradient>
             </defs>
 
@@ -149,7 +149,7 @@
             <g class="chart-grid">
               <line *ngFor="let grid of yGridLines" 
                     [attr.x1]="50" [attr.y1]="grid.y" [attr.x2]="520" [attr.y2]="grid.y" 
-                    stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 4" />
+                    stroke="rgba(240, 237, 204, 0.15)" stroke-width="1" stroke-dasharray="4 4" />
               <!-- Y Axis Labels -->
               <text *ngFor="let grid of yGridLines" 
                     [attr.x]="42" [attr.y]="grid.y + 4" 
@@ -163,21 +163,21 @@
             <!-- Grid vertical markers -->
             <line *ngFor="let pt of chartPoints"
                   [attr.x1]="pt.x" [attr.y1]="40" [attr.x2]="pt.x" [attr.y2]="180"
-                  stroke="#e2e8f0" stroke-width="0.5" stroke-dasharray="2 2"/>
+                  stroke="rgba(240, 237, 204, 0.08)" stroke-width="0.5" stroke-dasharray="2 2"/>
 
             <!-- Trend Lines -->
-            <path *ngIf="salesPath" [attr.d]="salesPath" stroke="#2563eb" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-            <path *ngIf="purchasesPath" [attr.d]="purchasesPath" stroke="#f59e0b" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            <path *ngIf="salesPath" [attr.d]="salesPath" stroke="#F0EDCC" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            <path *ngIf="purchasesPath" [attr.d]="purchasesPath" stroke="#4ade80" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
 
             <!-- Interaction Nodes (Circles) -->
             <g class="chart-nodes">
               <g *ngFor="let pt of chartPoints; let i = index">
                 <!-- Sales Circle -->
-                <circle [attr.cx]="pt.x" [attr.cy]="pt.salesY" r="6" fill="#2563eb" stroke="#ffffff" stroke-width="2"
+                <circle [attr.cx]="pt.x" [attr.cy]="pt.salesY" r="6" fill="#F0EDCC" stroke="#02343F" stroke-width="2"
                         class="chart-node"
                         (mouseenter)="hoveredIndex = i" (mouseleave)="hoveredIndex = null" />
                 <!-- Purchases Circle -->
-                <circle [attr.cx]="pt.x" [attr.cy]="pt.purchasesY" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2"
+                <circle [attr.cx]="pt.x" [attr.cy]="pt.purchasesY" r="6" fill="#4ade80" stroke="#02343F" stroke-width="2"
                         class="chart-node"
                         (mouseenter)="hoveredIndex = i" (mouseleave)="hoveredIndex = null" />
               </g>
@@ -448,7 +448,7 @@
                   <td class="font-mono text-slate-800 font-bold">{{ acc.code }}</td>
                   <td class="font-medium">{{ acc.name }}</td>
                   <td>
-                    <span class="type-badge" [ngClass]="acc.type">{{ acc.type | uppercase }}</span>
+                    <span class="type-badge" [ngClass]="acc.type">{{ getAccountTypeDisplay(acc.type) }}</span>
                   </td>
                 </tr>
               </tbody>

@@ -306,4 +306,14 @@ export class Documents implements OnInit {
       this.toastService.error('Erreur: ' + e);
     }
   }
+
+  getAccountTypeDisplay(type: string): string {
+    switch (type?.toLowerCase()) {
+      case 'asset': return 'Actif';
+      case 'liability': return 'Passif';
+      case 'revenue': return 'Produit';
+      case 'expense': return 'Charge';
+      default: return type;
+    }
+  }
 }

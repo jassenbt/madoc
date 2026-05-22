@@ -23,7 +23,7 @@
   width: 80px;
   height: 80px;
   background: #f1f5f9;
-  color: #3b82f6;
+  color: #02343F;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -63,31 +63,31 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  color: white;
+  background: linear-gradient(135deg, #02343F, #045263);
+  color: #F0EDCC;
   border: none;
   padding: 12px 24px;
   border-radius: 8px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 4px 6px -1px rgba(2, 52, 63, 0.15);
   transition: all 0.2s ease;
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+  background: linear-gradient(135deg, #012128, #02343F);
   transform: translateY(-1px);
-  box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 10px 15px -3px rgba(2, 52, 63, 0.25);
 }
 
 @keyframes pulse {
   0%, 100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.2);
+    box-shadow: 0 0 0 0 rgba(2, 52, 63, 0.2);
   }
   50% {
     transform: scale(1.05);
-    box-shadow: 0 0 0 16px rgba(59, 130, 246, 0);
+    box-shadow: 0 0 0 16px rgba(2, 52, 63, 0);
   }
 }

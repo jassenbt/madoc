@@ -8,6 +8,7 @@ export interface Contact {
   tax_id?: string;
   email?: string;
   address?: string;
+  ice?: string;
 }
 
 export interface Item {
@@ -28,6 +29,11 @@ export interface Document {
   due_date?: string;
   status: string;
   total_amount: number;
+  is_avoir?: number;
+  corrected_invoice_ref?: string;
+  devis_ref?: string;
+  bc_ref?: string;
+  bl_ref?: string;
 }
 
 export interface DocumentLine {
@@ -115,7 +121,7 @@ export class DbService {
 
   // --- Documents ---
   async getDocuments(docType?: 'quote' | 'invoice' | 'bl' | 'purchase_order' | 'receipt' | 'bill'): Promise<Document[]> {
-    return invoke<Document[]>('db_get_documents', { docType });
+    return invoke<Document[]>('db_get_documents', { doc_type: docType });
   }
 
   async getDocumentDetails(id: number): Promise<DocumentDetails> {

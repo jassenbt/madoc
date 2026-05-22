@@ -70,10 +70,7 @@ fn db_get_documents(
 }
 
 #[command]
-fn db_get_document_details(
-    state: State<'_, DbState>,
-    id: i64,
-) -> Result<DocumentDetails, String> {
+fn db_get_document_details(state: State<'_, DbState>, id: i64) -> Result<DocumentDetails, String> {
     let conn = state.0.lock().map_err(|e| e.to_string())?;
     db::get_document_details(&conn, id).map_err(|e| e.to_string())
 }
@@ -136,9 +133,50 @@ fn db_create_journal_entry(
     db::create_journal_entry(&mut conn, entry, lines).map_err(|e| e.to_string())
 }
 
+#[command]
+fn save_pdf_file(
+    app: tauri::AppHandle,
+    bytes: Vec<u8>,
+    filename: String,
+) -> Result<String, String> {
+    let download_dir = app
+        .path()
+        .download_dir()
+        .map_err(|e| format!("Failed to get downloads folder: {}", e))?;
+    let file_path = download_dir.join(&filename);
+    std::fs::write(&file_path, &bytes).map_err(|e| format!("Failed to save PDF: {}", e))?;
+    Ok(file_path.to_string_lossy().into_owned())
+}
+
+#[command]
+fn open_pdf_file(app: tauri::AppHandle, bytes: Vec<u8>, filename: String) -> Result<(), String> {
+    let temp_dir = app
+        .path()
+        .temp_dir()
+        .map_err(|e| format!("Failed to get temp folder: {}", e))?;
+    let file_path = temp_dir.join(&filename);
+    std::fs::write(&file_path, &bytes)
+        .map_err(|e| format!("Failed to write temporary PDF: {}", e))?;
+
+    #[cfg(desktop)]
+    {
+        use tauri_plugin_opener::OpenerExt;
+        app.opener()
+            .open_path(file_path.to_string_lossy().into_owned(), None::<String>)
+            .map_err(|e| format!("Failed to open PDF: {}", e))?;
+    }
+    Ok(())
+}
+
+#[command]
+fn log_js(message: String) {
+    println!("[JS LOG] {}", message);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             // Initialize Database Connection
@@ -164,6 +202,9 @@ pub fn run() {
             db_create_account,
             db_get_journal_entries,
             db_create_journal_entry,
+            save_pdf_file,
+            open_pdf_file,
+            log_js,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

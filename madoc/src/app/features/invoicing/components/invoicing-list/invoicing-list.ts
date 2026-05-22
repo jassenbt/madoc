@@ -1,13 +1,16 @@
-import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import html2pdf from 'html2pdf.js';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { invoke } from '@tauri-apps/api/core';
 import { DbService, Document, DocumentDetails, Contact } from '../../../../core/services/db.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { ConfirmModal } from '../../../../shared/components/confirm-modal/confirm-modal';
 
 @Component({
   selector: 'app-invoicing-list',
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [CommonModule, RouterModule, FormsModule, ConfirmModal],
   templateUrl: './invoicing-list.html',
   styleUrl: './invoicing-list.css',
 })
@@ -18,6 +21,11 @@ export class InvoicingList implements OnInit {
 
   searchTerm: string = '';
   statusFilter: string = 'all';
+
+  isConfirmModalOpen = false;
+  confirmModalTitle = '';
+  confirmModalMessage = '';
+  confirmDocIdToDelete: number | null = null;
 
   // KPI Calculations
   totalAmount = 0;
@@ -37,19 +45,38 @@ export class InvoicingList implements OnInit {
   printTax = 0;
 
   companySettings = {
-    name: 'MADOC Enterprise SARL',
-    taxId: 'IF-987654',
-    ice: 'ICE-112233445566',
+    name: 'MADOC Enterprise',
+    taxId: '98765432',
+    ice: '112233445566778',
     email: 'contact@madoc.ma',
     phone: '+212 522-123456',
     address: 'Boulevard Anfa, Résidence Fleurs, Casablanca, Maroc',
-    logoText: 'ME'
+    logoText: 'ME',
+    logoUrl: '',
+    legalForm: 'S.A.R.L.',
+    capitalSocial: '100 000 DHS',
+    rc: 'RC Casablanca 123456',
+    tp: '34123456',
+    rib: '007780000000000000000012'
   };
 
   printSettings = {
     template: 'modern',
     accentColor: 'indigo'
   };
+
+  printOptions = {
+    showLogo: true,
+    showSigs: true,
+    showBank: true,
+    logoSize: 'md',       // 'sm' | 'md' | 'lg'
+    logoAlign: 'left',    // 'left' | 'center' | 'right'
+    density: 'normal'     // 'compact' | 'normal' | 'spacious'
+  };
+
+  // Attachment (for Factures d'Achat)
+  billAttachmentPath: string = '';
+  billAttachmentName: string = '';
 
   // Dynamic Headings
   pageTitle: string = 'Factures de Vente';
@@ -58,10 +85,10 @@ export class InvoicingList implements OnInit {
   newButtonText: string = '+ Nouvelle Facture';
 
   constructor(
-    private dbService: DbService, 
+    private dbService: DbService,
     private route: ActivatedRoute,
     private toastService: ToastService
-  ) {}
+  ) { }
 
   async ngOnInit() {
     this.route.url.subscribe(async url => {
@@ -108,7 +135,7 @@ export class InvoicingList implements OnInit {
         this.newLink = '/sales/invoices/new';
         this.newButtonText = '+ Nouvelle Facture';
       }
-      
+
       await this.loadDocuments();
     });
   }
@@ -116,7 +143,7 @@ export class InvoicingList implements OnInit {
   async loadDocuments() {
     try {
       this.documents = await this.dbService.getDocuments(this.docType);
-      
+
       // Post-process overdue status dynamically for invoices and sanitize statuses for other types
       const todayStr = new Date().toISOString().substring(0, 10);
       for (const doc of this.documents) {
@@ -177,9 +204,9 @@ export class InvoicingList implements OnInit {
 
   filterDocuments() {
     this.filteredDocuments = this.documents.filter(doc => {
-      const docNum = this.getDocNumberPrefix() + doc.id;
+      const docNum = this.formatDocNumber(doc.type, doc.id, doc.is_avoir);
       const clientName = doc.contact_name || '';
-      
+
       const matchesSearch = !this.searchTerm ||
         clientName.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
         doc.id?.toString().includes(this.searchTerm) ||
@@ -204,32 +231,53 @@ export class InvoicingList implements OnInit {
     }
   }
 
-  getDocNumberPrefix(): string {
-    switch (this.docType) {
-      case 'quote': return 'DEV-2026-0';
-      case 'bl': return 'BL-2026-0';
-      case 'purchase_order': return 'BC-ACH-2026-0';
-      case 'receipt': return 'BR-2026-0';
-      case 'bill': return 'FAC-ACH-2026-0';
-      default: return 'FAC-2026-0';
+  formatDocNumber(type: string, id?: number, isAvoir?: number): string {
+    if (!id) return '';
+    const paddedId = id.toString().padStart(3, '0');
+    if (type === 'invoice' && isAvoir === 1) {
+      return `AVR-2026-${paddedId}`;
+    }
+    switch (type) {
+      case 'quote': return `DEV-2026-${paddedId}`;
+      case 'bl': return `BL-2026-${paddedId}`;
+      case 'purchase_order': return `BC-ACH-2026-${paddedId}`;
+      case 'receipt': return `BR-2026-${paddedId}`;
+      case 'bill': return `FAC-ACH-2026-${paddedId}`;
+      default: return `FAC-2026-${paddedId}`;
     }
   }
 
-  async deleteDocument(id: number) {
-    const term = this.docType === 'quote' ? 'ce devis' : 
-                 this.docType === 'bl' ? 'ce bon de livraison' : 
-                 this.docType === 'purchase_order' ? 'ce bon de commande' : 
-                 this.docType === 'receipt' ? 'ce bon de réception' : 
-                 this.docType === 'bill' ? 'cette facture d\'achat' : 'cette facture';
-    if (confirm(`Voulez-vous vraiment supprimer ${term} ?`)) {
+  deleteDocument(id: number) {
+    const term = this.docType === 'quote' ? 'ce devis' :
+      this.docType === 'bl' ? 'ce bon de livraison' :
+        this.docType === 'purchase_order' ? 'ce bon de commande' :
+          this.docType === 'receipt' ? 'ce bon de réception' :
+            this.docType === 'bill' ? 'cette facture d\'achat' : 'cette facture';
+
+    this.confirmModalTitle = 'Supprimer le document';
+    this.confirmModalMessage = `Voulez-vous vraiment supprimer ${term} ? Cette action est irréversible.`;
+    this.confirmDocIdToDelete = id;
+    this.isConfirmModalOpen = true;
+  }
+
+  async onConfirmDelete() {
+    if (this.confirmDocIdToDelete !== null) {
       try {
-        await this.dbService.deleteDocument(id);
+        await this.dbService.deleteDocument(this.confirmDocIdToDelete);
         this.toastService.success('Document supprimé avec succès.');
         await this.loadDocuments();
       } catch (e) {
         this.toastService.error('Erreur lors de la suppression: ' + e);
+      } finally {
+        this.isConfirmModalOpen = false;
+        this.confirmDocIdToDelete = null;
       }
     }
+  }
+
+  onCancelDelete() {
+    this.isConfirmModalOpen = false;
+    this.confirmDocIdToDelete = null;
   }
 
   async markAsPaid(id: number) {
@@ -271,8 +319,36 @@ export class InvoicingList implements OnInit {
       if (savedPrint) {
         this.printSettings = JSON.parse(savedPrint);
       }
+      const savedOptions = localStorage.getItem('madoc_print_options');
+      if (savedOptions) {
+        try {
+          this.printOptions = {
+            ...this.printOptions,
+            ...JSON.parse(savedOptions)
+          };
+        } catch (e) {
+          console.error('Failed to parse print options:', e);
+        }
+      }
 
       this.showPrintModal = true;
+
+      // Load attachment for bills
+      if (details.document.type === 'bill' && details.document.id) {
+        const attachKey = `madoc_bill_attachment_${details.document.id}`;
+        const saved = localStorage.getItem(attachKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          this.billAttachmentPath = parsed.path || '';
+          this.billAttachmentName = parsed.name || '';
+        } else {
+          this.billAttachmentPath = '';
+          this.billAttachmentName = '';
+        }
+      } else {
+        this.billAttachmentPath = '';
+        this.billAttachmentName = '';
+      }
     } catch (e) {
       this.toastService.error('Erreur lors de la préparation de l\'impression: ' + e);
     }
@@ -282,9 +358,357 @@ export class InvoicingList implements OnInit {
     this.showPrintModal = false;
     this.selectedDocDetails = null;
     this.selectedContact = null;
+    this.billAttachmentPath = '';
+    this.billAttachmentName = '';
   }
 
   triggerPrint() {
     window.print();
+  }
+
+  /** Attach a file (PDF/image/any) to the current bill by picking it with Tauri dialog */
+  async attachFileToBill() {
+    if (!this.selectedDocDetails?.document?.id) return;
+    try {
+      const { open } = await import('@tauri-apps/plugin-dialog');
+      const selected = await open({
+        title: 'Sélectionner la pièce jointe',
+        multiple: false,
+        filters: [
+          { name: 'Documents', extensions: ['pdf', 'jpg', 'jpeg', 'png', 'tiff', 'docx', 'xlsx'] }
+        ]
+      });
+      if (!selected) return;
+      const filePath = typeof selected === 'string' ? selected : (selected as any).path ?? '';
+      const fileName = filePath.split(/[\/\\]/).pop() || filePath;
+      const attachKey = `madoc_bill_attachment_${this.selectedDocDetails.document.id}`;
+      localStorage.setItem(attachKey, JSON.stringify({ path: filePath, name: fileName }));
+      this.billAttachmentPath = filePath;
+      this.billAttachmentName = fileName;
+      this.toastService.success(`Pièce jointe enregistrée : ${fileName}`);
+    } catch (e: any) {
+      this.toastService.error('Erreur lors de la sélection du fichier : ' + e.message || e);
+    }
+  }
+
+  /** Open the attached file for the current bill */
+  async openBillAttachment() {
+    if (!this.billAttachmentPath) return;
+    try {
+      const { openPath } = await import('@tauri-apps/plugin-opener');
+      await openPath(this.billAttachmentPath);
+      this.toastService.success('Ouverture de la pièce jointe...');
+    } catch (e: any) {
+      this.toastService.error('Impossible d\'ouvrir le fichier : ' + (e.message || e));
+    }
+  }
+
+  removeAttachment() {
+    if (!this.selectedDocDetails?.document?.id) return;
+    const attachKey = `madoc_bill_attachment_${this.selectedDocDetails.document.id}`;
+    localStorage.removeItem(attachKey);
+    this.billAttachmentPath = '';
+    this.billAttachmentName = '';
+    this.toastService.success('Pièce jointe supprimée.');
+  }
+
+  savePrintOptions() {
+    localStorage.setItem('madoc_print_options', JSON.stringify(this.printOptions));
+  }
+
+  /** Uploads/Changes company logo directly from the print preview modal */
+  uploadLogoDirect(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input?.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.toastService.error('Veuillez sélectionner un fichier image (PNG, JPG, SVG…)');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e: ProgressEvent<FileReader>) => {
+      const dataUrl = e.target?.result as string;
+      this.companySettings.logoUrl = dataUrl;
+      
+      // Persist in company settings too
+      const savedCompany = localStorage.getItem('madoc_company_settings');
+      let currentCompany = { ...this.companySettings };
+      if (savedCompany) {
+        try {
+          currentCompany = { ...JSON.parse(savedCompany), logoUrl: dataUrl };
+        } catch (e) {
+          console.error(e);
+        }
+      } else {
+        currentCompany.logoUrl = dataUrl;
+      }
+      localStorage.setItem('madoc_company_settings', JSON.stringify(currentCompany));
+      this.toastService.success('Logo mis à jour avec succès !');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  openPdf() {
+    if (!this.selectedDocDetails) return;
+    const docNumber = this.formatDocNumber(
+      this.selectedDocDetails.document.type,
+      this.selectedDocDetails.document.id,
+      this.selectedDocDetails.document.is_avoir
+    );
+    const filename = `${this.selectedDocDetails.document.type.toUpperCase()}_${docNumber}.pdf`;
+
+    this.toastService.success('Génération du PDF en cours...');
+    const element = document.getElementById('print-sheet');
+    if (!element) {
+      this.toastService.error('Erreur : Élément d\'impression introuvable.');
+      return;
+    }
+
+    const opt: any = {
+      margin: 0,
+      filename: filename,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+
+    try {
+      html2pdf().from(element).set(opt).outputPdf('arraybuffer').then((buffer: ArrayBuffer) => {
+        try {
+          const bytes = new Uint8Array(buffer);
+          const bytesArray = Array.from(bytes);
+          invoke('open_pdf_file', { bytes: bytesArray, filename })
+            .then(() => {
+              this.toastService.success('Le PDF a été ouvert avec succès.');
+            })
+            .catch((err) => {
+              console.error('Failed to open PDF:', err);
+              this.toastService.error(`Erreur lors de l'ouverture du PDF: ${err}`);
+            });
+        } catch (innerErr: any) {
+          console.error('Error inside openPdf buffer resolution:', innerErr);
+          this.toastService.error(`Erreur interne: ${innerErr.message || innerErr}`);
+        }
+      }).catch((err: any) => {
+        console.error('Error in html2pdf generation:', err);
+        this.toastService.error(`Erreur de génération: ${err.message || err}`);
+      });
+    } catch (err: any) {
+      console.error('Error initiating html2pdf:', err);
+      this.toastService.error(`Erreur de génération: ${err.message || err}`);
+    }
+  }
+
+  downloadPdf() {
+    if (!this.selectedDocDetails) return;
+    const docNumber = this.formatDocNumber(
+      this.selectedDocDetails.document.type,
+      this.selectedDocDetails.document.id,
+      this.selectedDocDetails.document.is_avoir
+    );
+    const filename = `${this.selectedDocDetails.document.type.toUpperCase()}_${docNumber}.pdf`;
+
+    this.toastService.success('Génération du PDF en cours...');
+    const element = document.getElementById('print-sheet');
+    if (!element) {
+      this.toastService.error('Erreur : Élément d\'impression introuvable.');
+      return;
+    }
+
+    const opt: any = {
+      margin: 0,
+      filename: filename,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+
+    try {
+      html2pdf().from(element).set(opt).outputPdf('arraybuffer').then((buffer: ArrayBuffer) => {
+        try {
+          const bytes = new Uint8Array(buffer);
+          const bytesArray = Array.from(bytes);
+          invoke<string>('save_pdf_file', { bytes: bytesArray, filename })
+            .then((savedPath) => {
+              this.toastService.success(`PDF enregistré dans vos Téléchargements.`);
+            })
+            .catch((err) => {
+              console.error('Failed to save PDF:', err);
+              this.toastService.error(`Erreur lors du téléchargement du PDF: ${err}`);
+            });
+        } catch (innerErr: any) {
+          console.error('Error inside downloadPdf buffer resolution:', innerErr);
+          this.toastService.error(`Erreur interne: ${innerErr.message || innerErr}`);
+        }
+      }).catch((err: any) => {
+        console.error('Error in html2pdf generation:', err);
+        this.toastService.error(`Erreur de génération: ${err.message || err}`);
+      });
+    } catch (err: any) {
+      console.error('Error initiating html2pdf:', err);
+      this.toastService.error(`Erreur de génération: ${err.message || err}`);
+    }
+  }
+
+  numberToWords(n: number): string {
+    if (n === 0) return 'zéro';
+
+    const units = ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
+    const tens = ['', 'dix', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante', 'soixante-dix', 'quatre-vingt', 'quatre-vingt-dix'];
+
+    const convertLessThanThousand = (num: number): string => {
+      if (num === 0) return '';
+      let res = '';
+
+      const hundreds = Math.floor(num / 100);
+      const remainder100 = num % 100;
+      if (hundreds > 0) {
+        if (hundreds === 1) {
+          res += 'cent ';
+        } else {
+          res += units[hundreds] + ' cent' + (remainder100 === 0 ? 's' : '') + ' ';
+        }
+      }
+
+      if (remainder100 > 0) {
+        if (remainder100 < 20) {
+          res += units[remainder100];
+        } else {
+          const t = Math.floor(remainder100 / 10);
+          const u = remainder100 % 10;
+          if (t === 7) {
+            if (u === 1) {
+              res += 'soixante et onze';
+            } else {
+              res += 'soixante-' + units[10 + u];
+            }
+          } else if (t === 9) {
+            res += 'quatre-vingt-' + units[10 + u];
+          } else {
+            if (u === 1 && t !== 8) {
+              res += tens[t] + ' et un';
+            } else if (u > 0) {
+              res += tens[t] + '-' + units[u];
+            } else {
+              res += tens[t] + (t === 8 ? 's' : '');
+            }
+          }
+        }
+      }
+      return res.trim();
+    };
+
+    let result = '';
+    let temp = n;
+
+    const billions = Math.floor(temp / 1000000000);
+    temp %= 1000000000;
+    if (billions > 0) {
+      result += convertLessThanThousand(billions) + ' milliard' + (billions > 1 ? 's' : '') + ' ';
+    }
+
+    const millions = Math.floor(temp / 1000000);
+    temp %= 1000000;
+    if (millions > 0) {
+      result += convertLessThanThousand(millions) + ' million' + (millions > 1 ? 's' : '') + ' ';
+    }
+
+    const thousands = Math.floor(temp / 1000);
+    temp %= 1000;
+    if (thousands > 0) {
+      if (thousands === 1) {
+        result += 'mille ';
+      } else {
+        result += convertLessThanThousand(thousands) + ' mille ';
+      }
+    }
+
+    if (temp > 0) {
+      result += convertLessThanThousand(temp);
+    }
+
+    return result.trim();
+  }
+
+  getAmountInWords(amount: number): string {
+    const absAmount = Math.abs(amount);
+    const dirhams = Math.floor(absAmount);
+    const centimes = Math.round((absAmount - dirhams) * 100);
+
+    const dirhamsStr = this.numberToWords(dirhams);
+    const centimesStr = this.numberToWords(centimes);
+
+    const formattedDirhams = dirhamsStr.charAt(0).toUpperCase() + dirhamsStr.slice(1);
+    const formattedCentimes = centimesStr.charAt(0).toUpperCase() + centimesStr.slice(1);
+
+    return `${formattedDirhams} Dirhams et ${formattedCentimes} Centime` + (centimes > 1 ? 's' : '');
+  }
+
+  formatFrenchDate(dateStr?: string): string {
+    if (!dateStr) return '';
+    try {
+      const cleanDateStr = dateStr.split('T')[0];
+      const parts = cleanDateStr.split('-');
+      if (parts.length === 3) {
+        const year = parts[0];
+        const monthIndex = parseInt(parts[1], 10) - 1;
+        const day = parseInt(parts[2], 10).toString();
+        const months = [
+          'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+          'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
+        ];
+        if (monthIndex >= 0 && monthIndex < 12) {
+          return `${day} ${months[monthIndex]} ${year}`;
+        }
+      }
+      const date = new Date(dateStr);
+      if (!isNaN(date.getTime())) {
+        const day = date.getDate();
+        const year = date.getFullYear();
+        const months = [
+          'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+          'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
+        ];
+        return `${day} ${months[date.getMonth()]} ${year}`;
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return dateStr;
+  }
+
+  formatRIB(rib?: string): string {
+    if (!rib) return '007 780 0000000000000000 12 (Attijariwafa Bank)';
+    const clean = rib.replace(/\s+/g, '');
+    if (clean.length === 24) {
+      const bank = clean.substring(0, 3);
+      const branch = clean.substring(3, 6);
+      const account = clean.substring(6, 22);
+      const key = clean.substring(22, 24);
+
+      let bankName = '';
+      if (bank === '007') {
+        bankName = ' (Attijariwafa Bank)';
+      } else if (bank === '011') {
+        bankName = ' (BMCI)';
+      } else if (bank === '022') {
+        bankName = ' (SGMB)';
+      } else if (bank === '181') {
+        bankName = ' (Banque Populaire)';
+      } else if (bank === '015') {
+        bankName = ' (CIH Bank)';
+      } else if (bank === '002') {
+        bankName = ' (BAM)';
+      }
+      return `${bank} ${branch} ${account} ${key}${bankName}`;
+    }
+    return rib;
+  }
+
+
+
+  formatNumber(val?: number): string {
+    if (val === undefined || val === null) return '0,00';
+    return val.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 }

@@ -14,6 +14,7 @@ pub struct Contact {
     pub tax_id: Option<String>,
     pub email: Option<String>,
     pub address: Option<String>,
+    pub ice: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -36,6 +37,11 @@ pub struct Document {
     pub due_date: Option<String>,
     pub status: String,
     pub total_amount: f64,
+    pub is_avoir: Option<i32>,
+    pub corrected_invoice_ref: Option<String>,
+    pub devis_ref: Option<String>,
+    pub bc_ref: Option<String>,
+    pub bl_ref: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -43,9 +49,9 @@ pub struct DocumentLine {
     pub id: Option<i64>,
     pub document_id: Option<i64>,
     pub item_id: i64,
-    pub item_sku: Option<String>, // Join helper
+    pub item_sku: Option<String>,         // Join helper
     pub item_description: Option<String>, // Join helper
-    pub description: Option<String>, // Custom line description
+    pub description: Option<String>,      // Custom line description
     pub quantity: f64,
     pub unit_price: f64,
     pub discount: f64,
@@ -88,21 +94,23 @@ pub struct JournalLine {
 
 // --- Database Initialization and Schema ---
 
-pub fn init_db(app_handle: &tauri::AppHandle) -> std::result::Result<Connection, Box<dyn std::error::Error>> {
+pub fn init_db(
+    app_handle: &tauri::AppHandle,
+) -> std::result::Result<Connection, Box<dyn std::error::Error>> {
     // Resolve app data directory
     let mut app_dir = app_handle.path().app_local_data_dir()?;
-    
+
     // Ensure directory exists
     std::fs::create_dir_all(&app_dir)?;
-    
+
     // Database file path
     app_dir.push("madoc.db");
-    
+
     let conn = Connection::open(&app_dir)?;
-    
+
     // Enable Foreign Keys
     conn.execute("PRAGMA foreign_keys = ON;", [])?;
-    
+
     // Create Tables
     conn.execute(
         "CREATE TABLE IF NOT EXISTS contacts (
@@ -137,6 +145,11 @@ pub fn init_db(app_handle: &tauri::AppHandle) -> std::result::Result<Connection,
             due_date TEXT,
             status TEXT NOT NULL,
             total_amount REAL NOT NULL DEFAULT 0.0,
+            is_avoir INTEGER DEFAULT 0,
+            corrected_invoice_ref TEXT,
+            devis_ref TEXT,
+            bc_ref TEXT,
+            bl_ref TEXT,
             FOREIGN KEY(contact_id) REFERENCES contacts(id)
         );",
         [],
@@ -193,21 +206,106 @@ pub fn init_db(app_handle: &tauri::AppHandle) -> std::result::Result<Connection,
     )?;
 
     // Run migration to add description column if it doesn't exist
-    let has_desc_col: bool = conn.query_row(
-        "SELECT COUNT(*) FROM pragma_table_info('document_lines') WHERE name='description'",
+    let has_desc_col: bool = conn
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('document_lines') WHERE name='description'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0)
+        > 0;
+    if !has_desc_col {
+        let _ = conn.execute(
+            "ALTER TABLE document_lines ADD COLUMN description TEXT;",
+            [],
+        );
+    }
+
+    // Run migrations to add ice column to contacts
+    let has_ice_col: bool = conn
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('contacts') WHERE name='ice'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0)
+        > 0;
+    if !has_ice_col {
+        let _ = conn.execute("ALTER TABLE contacts ADD COLUMN ice TEXT;", []);
+    }
+
+    // Run migrations to add columns to documents
+    let has_is_avoir_col: bool = conn
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('documents') WHERE name='is_avoir'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0)
+        > 0;
+    if !has_is_avoir_col {
+        let _ = conn.execute(
+            "ALTER TABLE documents ADD COLUMN is_avoir INTEGER DEFAULT 0;",
+            [],
+        );
+    }
+
+    let has_corr_ref_col: bool = conn.query_row(
+        "SELECT COUNT(*) FROM pragma_table_info('documents') WHERE name='corrected_invoice_ref'",
         [],
         |r| r.get(0),
     ).unwrap_or(0) > 0;
-    if !has_desc_col {
-        let _ = conn.execute("ALTER TABLE document_lines ADD COLUMN description TEXT;", []);
+    if !has_corr_ref_col {
+        let _ = conn.execute(
+            "ALTER TABLE documents ADD COLUMN corrected_invoice_ref TEXT;",
+            [],
+        );
+    }
+
+    let has_devis_ref_col: bool = conn
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('documents') WHERE name='devis_ref'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0)
+        > 0;
+    if !has_devis_ref_col {
+        let _ = conn.execute("ALTER TABLE documents ADD COLUMN devis_ref TEXT;", []);
+    }
+
+    let has_bc_ref_col: bool = conn
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('documents') WHERE name='bc_ref'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0)
+        > 0;
+    if !has_bc_ref_col {
+        let _ = conn.execute("ALTER TABLE documents ADD COLUMN bc_ref TEXT;", []);
+    }
+
+    let has_bl_ref_col: bool = conn
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('documents') WHERE name='bl_ref'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0)
+        > 0;
+    if !has_bl_ref_col {
+        let _ = conn.execute("ALTER TABLE documents ADD COLUMN bl_ref TEXT;", []);
     }
 
     // Run migration to support new document types in check constraint
-    let sql: String = conn.query_row(
-        "SELECT sql FROM sqlite_master WHERE type='table' AND name='documents'",
-        [],
-        |r| r.get(0),
-    ).unwrap_or_default();
+    let sql: String = conn
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='documents'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or_default();
     if !sql.is_empty() && !sql.contains("purchase_order") {
         // Run migration to recreate documents table with updated check constraint
         let migration_steps = [
@@ -221,11 +319,79 @@ pub fn init_db(app_handle: &tauri::AppHandle) -> std::result::Result<Connection,
                 due_date TEXT,
                 status TEXT NOT NULL,
                 total_amount REAL NOT NULL DEFAULT 0.0,
+                is_avoir INTEGER DEFAULT 0,
+                corrected_invoice_ref TEXT,
+                devis_ref TEXT,
+                bc_ref TEXT,
+                bl_ref TEXT,
                 FOREIGN KEY(contact_id) REFERENCES contacts(id)
             );",
             "INSERT INTO documents (id, type, contact_id, issue_date, due_date, status, total_amount)
              SELECT id, type, contact_id, issue_date, due_date, status, total_amount FROM documents_old;",
             "DROP TABLE documents_old;",
+            "PRAGMA foreign_keys = ON;",
+        ];
+        for step in &migration_steps {
+            let _ = conn.execute(step, []);
+        }
+    }
+
+    // Run migration to fix document_lines referencing documents_old
+    let dl_sql: String = conn
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='document_lines'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or_default();
+    if dl_sql.contains("documents_old") {
+        let migration_steps = [
+            "PRAGMA foreign_keys = OFF;",
+            "CREATE TABLE document_lines_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                document_id INTEGER NOT NULL,
+                item_id INTEGER NOT NULL,
+                description TEXT,
+                quantity REAL NOT NULL,
+                unit_price REAL NOT NULL,
+                discount REAL NOT NULL DEFAULT 0.0,
+                tax_amount REAL NOT NULL DEFAULT 0.0,
+                FOREIGN KEY(document_id) REFERENCES documents(id) ON DELETE CASCADE,
+                FOREIGN KEY(item_id) REFERENCES items(id)
+            );",
+            "INSERT INTO document_lines_new (id, document_id, item_id, description, quantity, unit_price, discount, tax_amount)
+             SELECT id, document_id, item_id, description, quantity, unit_price, discount, tax_amount FROM document_lines;",
+            "DROP TABLE document_lines;",
+            "ALTER TABLE document_lines_new RENAME TO document_lines;",
+            "PRAGMA foreign_keys = ON;",
+        ];
+        for step in &migration_steps {
+            let _ = conn.execute(step, []);
+        }
+    }
+
+    // Run migration to fix journal_entries referencing documents_old
+    let je_sql: String = conn
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='journal_entries'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or_default();
+    if je_sql.contains("documents_old") {
+        let migration_steps = [
+            "PRAGMA foreign_keys = OFF;",
+            "CREATE TABLE journal_entries_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                date TEXT NOT NULL,
+                description TEXT,
+                reference_document_id INTEGER,
+                FOREIGN KEY(reference_document_id) REFERENCES documents(id) ON DELETE SET NULL
+            );",
+            "INSERT INTO journal_entries_new (id, date, description, reference_document_id)
+             SELECT id, date, description, reference_document_id FROM journal_entries;",
+            "DROP TABLE journal_entries;",
+            "ALTER TABLE journal_entries_new RENAME TO journal_entries;",
             "PRAGMA foreign_keys = ON;",
         ];
         for step in &migration_steps {
@@ -262,15 +428,43 @@ fn seed_database(conn: &Connection) -> Result<()> {
 
     // 2. Seed Contacts
     let seed_contacts = vec![
-        ("Atlas Commerce SARL", "client", Some("IF-123456"), Some("contact@atlas.ma"), Some("Casablanca, Maroc")),
-        ("Global Logistics", "client", Some("IF-789012"), Some("info@globallogistics.ma"), Some("Tangier, Maroc")),
-        ("Tech Solutions", "supplier", Some("IF-345678"), Some("sales@techsolutions.ma"), Some("Rabat, Maroc")),
-        ("Benslimane Distribution", "client", Some("IF-901234"), Some("contact@benslimane.ma"), Some("Meknes, Maroc")),
+        (
+            "Atlas Commerce SARL",
+            "client",
+            Some("IF-123456"),
+            Some("contact@atlas.ma"),
+            Some("Casablanca, Maroc"),
+            Some("123456789012345"),
+        ),
+        (
+            "Global Logistics",
+            "client",
+            Some("IF-789012"),
+            Some("info@globallogistics.ma"),
+            Some("Tangier, Maroc"),
+            Some("234567890123456"),
+        ),
+        (
+            "Tech Solutions",
+            "supplier",
+            Some("IF-345678"),
+            Some("sales@techsolutions.ma"),
+            Some("Rabat, Maroc"),
+            Some("345678901234567"),
+        ),
+        (
+            "Benslimane Distribution",
+            "client",
+            Some("IF-901234"),
+            Some("contact@benslimane.ma"),
+            Some("Meknes, Maroc"),
+            Some("456789012345678"),
+        ),
     ];
-    for (name, r#type, tax_id, email, address) in seed_contacts {
+    for (name, r#type, tax_id, email, address, ice) in seed_contacts {
         conn.execute(
-            "INSERT INTO contacts (name, type, tax_id, email, address) VALUES (?, ?, ?, ?, ?)",
-            params![name, r#type, tax_id, email, address],
+            "INSERT INTO contacts (name, type, tax_id, email, address, ice) VALUES (?, ?, ?, ?, ?, ?)",
+            params![name, r#type, tax_id, email, address, ice],
         )?;
     }
 
@@ -278,8 +472,20 @@ fn seed_database(conn: &Connection) -> Result<()> {
     let seed_items = vec![
         ("PRD-001", "Piles Duracell AA x4", 45.0, "20", "good"),
         ("PRD-002", "Papier A4 Double A 80g", 65.0, "20", "good"),
-        ("SRV-CON", "Consulting Accompagnement Mensuel", 8000.0, "20", "service"),
-        ("SRV-DEV", "Développement Logiciel Spécifique", 12000.0, "20", "service"),
+        (
+            "SRV-CON",
+            "Consulting Accompagnement Mensuel",
+            8000.0,
+            "20",
+            "service",
+        ),
+        (
+            "SRV-DEV",
+            "Développement Logiciel Spécifique",
+            12000.0,
+            "20",
+            "service",
+        ),
     ];
     for (sku, desc, price, tax_rate_id, r#type) in seed_items {
         conn.execute(
@@ -400,7 +606,9 @@ fn seed_database(conn: &Connection) -> Result<()> {
 
 // Contacts
 pub fn get_contacts(conn: &Connection) -> Result<Vec<Contact>> {
-    let mut stmt = conn.prepare("SELECT id, name, type, tax_id, email, address FROM contacts ORDER BY name ASC")?;
+    let mut stmt = conn.prepare(
+        "SELECT id, name, type, tax_id, email, address, ice FROM contacts ORDER BY name ASC",
+    )?;
     let contact_iter = stmt.query_map([], |row| {
         Ok(Contact {
             id: Some(row.get(0)?),
@@ -409,6 +617,7 @@ pub fn get_contacts(conn: &Connection) -> Result<Vec<Contact>> {
             tax_id: row.get(3)?,
             email: row.get(4)?,
             address: row.get(5)?,
+            ice: row.get(6)?,
         })
     })?;
     let mut list = Vec::new();
@@ -420,20 +629,17 @@ pub fn get_contacts(conn: &Connection) -> Result<Vec<Contact>> {
 
 pub fn create_contact(conn: &Connection, c: Contact) -> Result<Contact> {
     conn.execute(
-        "INSERT INTO contacts (name, type, tax_id, email, address) VALUES (?, ?, ?, ?, ?)",
-        params![c.name, c.r#type, c.tax_id, c.email, c.address],
+        "INSERT INTO contacts (name, type, tax_id, email, address, ice) VALUES (?, ?, ?, ?, ?, ?)",
+        params![c.name, c.r#type, c.tax_id, c.email, c.address, c.ice],
     )?;
     let id = conn.last_insert_rowid();
-    Ok(Contact {
-        id: Some(id),
-        ..c
-    })
+    Ok(Contact { id: Some(id), ..c })
 }
 
 pub fn update_contact(conn: &Connection, c: Contact) -> Result<()> {
     conn.execute(
-        "UPDATE contacts SET name = ?, type = ?, tax_id = ?, email = ?, address = ? WHERE id = ?",
-        params![c.name, c.r#type, c.tax_id, c.email, c.address, c.id],
+        "UPDATE contacts SET name = ?, type = ?, tax_id = ?, email = ?, address = ?, ice = ? WHERE id = ?",
+        params![c.name, c.r#type, c.tax_id, c.email, c.address, c.ice, c.id],
     )?;
     Ok(())
 }
@@ -445,7 +651,9 @@ pub fn delete_contact(conn: &Connection, id: i64) -> Result<()> {
 
 // Items
 pub fn get_items(conn: &Connection) -> Result<Vec<Item>> {
-    let mut stmt = conn.prepare("SELECT id, sku, description, price, tax_rate_id, type FROM items ORDER BY sku ASC")?;
+    let mut stmt = conn.prepare(
+        "SELECT id, sku, description, price, tax_rate_id, type FROM items ORDER BY sku ASC",
+    )?;
     let item_iter = stmt.query_map([], |row| {
         Ok(Item {
             id: Some(row.get(0)?),
@@ -466,7 +674,13 @@ pub fn get_items(conn: &Connection) -> Result<Vec<Item>> {
 pub fn create_item(conn: &Connection, item: Item) -> Result<Item> {
     conn.execute(
         "INSERT INTO items (sku, description, price, tax_rate_id, type) VALUES (?, ?, ?, ?, ?)",
-        params![item.sku, item.description, item.price, item.tax_rate_id, item.r#type],
+        params![
+            item.sku,
+            item.description,
+            item.price,
+            item.tax_rate_id,
+            item.r#type
+        ],
     )?;
     let id = conn.last_insert_rowid();
     Ok(Item {
@@ -492,7 +706,7 @@ pub fn delete_item(conn: &Connection, id: i64) -> Result<()> {
 pub fn get_documents(conn: &Connection, doc_type: Option<String>) -> Result<Vec<Document>> {
     if let Some(t) = doc_type {
         let mut stmt = conn.prepare(
-            "SELECT d.id, d.type, d.contact_id, c.name, d.issue_date, d.due_date, d.status, d.total_amount 
+            "SELECT d.id, d.type, d.contact_id, c.name, d.issue_date, d.due_date, d.status, d.total_amount, d.is_avoir, d.corrected_invoice_ref, d.devis_ref, d.bc_ref, d.bl_ref 
              FROM documents d 
              JOIN contacts c ON d.contact_id = c.id 
              WHERE d.type = ? 
@@ -508,6 +722,11 @@ pub fn get_documents(conn: &Connection, doc_type: Option<String>) -> Result<Vec<
                 due_date: row.get(5)?,
                 status: row.get(6)?,
                 total_amount: row.get(7)?,
+                is_avoir: row.get(8)?,
+                corrected_invoice_ref: row.get(9)?,
+                devis_ref: row.get(10)?,
+                bc_ref: row.get(11)?,
+                bl_ref: row.get(12)?,
             })
         })?;
         let mut list = Vec::new();
@@ -517,7 +736,7 @@ pub fn get_documents(conn: &Connection, doc_type: Option<String>) -> Result<Vec<
         Ok(list)
     } else {
         let mut stmt = conn.prepare(
-            "SELECT d.id, d.type, d.contact_id, c.name, d.issue_date, d.due_date, d.status, d.total_amount 
+            "SELECT d.id, d.type, d.contact_id, c.name, d.issue_date, d.due_date, d.status, d.total_amount, d.is_avoir, d.corrected_invoice_ref, d.devis_ref, d.bc_ref, d.bl_ref 
              FROM documents d 
              JOIN contacts c ON d.contact_id = c.id 
              ORDER BY d.id DESC"
@@ -532,6 +751,11 @@ pub fn get_documents(conn: &Connection, doc_type: Option<String>) -> Result<Vec<
                 due_date: row.get(5)?,
                 status: row.get(6)?,
                 total_amount: row.get(7)?,
+                is_avoir: row.get(8)?,
+                corrected_invoice_ref: row.get(9)?,
+                devis_ref: row.get(10)?,
+                bc_ref: row.get(11)?,
+                bl_ref: row.get(12)?,
             })
         })?;
         let mut list = Vec::new();
@@ -542,10 +766,9 @@ pub fn get_documents(conn: &Connection, doc_type: Option<String>) -> Result<Vec<
     }
 }
 
-
 pub fn get_document_details(conn: &Connection, doc_id: i64) -> Result<DocumentDetails> {
     let document = conn.query_row(
-        "SELECT d.id, d.type, d.contact_id, c.name, d.issue_date, d.due_date, d.status, d.total_amount 
+        "SELECT d.id, d.type, d.contact_id, c.name, d.issue_date, d.due_date, d.status, d.total_amount, d.is_avoir, d.corrected_invoice_ref, d.devis_ref, d.bc_ref, d.bl_ref 
          FROM documents d 
          JOIN contacts c ON d.contact_id = c.id 
          WHERE d.id = ?",
@@ -560,6 +783,11 @@ pub fn get_document_details(conn: &Connection, doc_id: i64) -> Result<DocumentDe
                 due_date: row.get(5)?,
                 status: row.get(6)?,
                 total_amount: row.get(7)?,
+                is_avoir: row.get(8)?,
+                corrected_invoice_ref: row.get(9)?,
+                devis_ref: row.get(10)?,
+                bc_ref: row.get(11)?,
+                bl_ref: row.get(12)?,
             })
         },
     )?;
@@ -570,7 +798,7 @@ pub fn get_document_details(conn: &Connection, doc_id: i64) -> Result<DocumentDe
          JOIN items i ON dl.item_id = i.id
          WHERE dl.document_id = ?",
     )?;
-    
+
     let lines_iter = stmt.query_map(params![doc_id], |row| {
         Ok(DocumentLine {
             id: Some(row.get(0)?),
@@ -595,19 +823,31 @@ pub fn get_document_details(conn: &Connection, doc_id: i64) -> Result<DocumentDe
 }
 
 pub fn create_document(
-    conn: &mut Connection, 
-    doc: Document, 
-    lines: Vec<DocumentLine>
+    conn: &mut Connection,
+    doc: Document,
+    lines: Vec<DocumentLine>,
 ) -> std::result::Result<Document, Box<dyn std::error::Error>> {
     // We execute this in a transaction!
     let tx = conn.transaction()?;
 
     // 1. Insert Document
     tx.execute(
-        "INSERT INTO documents (type, contact_id, issue_date, due_date, status, total_amount) VALUES (?, ?, ?, ?, ?, ?)",
-        params![doc.r#type, doc.contact_id, doc.issue_date, doc.due_date, doc.status, doc.total_amount],
+        "INSERT INTO documents (type, contact_id, issue_date, due_date, status, total_amount, is_avoir, corrected_invoice_ref, devis_ref, bc_ref, bl_ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        params![
+            doc.r#type,
+            doc.contact_id,
+            doc.issue_date,
+            doc.due_date,
+            doc.status,
+            doc.total_amount,
+            doc.is_avoir.unwrap_or(0),
+            doc.corrected_invoice_ref,
+            doc.devis_ref,
+            doc.bc_ref,
+            doc.bl_ref,
+        ],
     )?;
-    
+
     let doc_id = tx.last_insert_rowid();
 
     // 2. Insert Lines
@@ -631,30 +871,35 @@ pub fn create_document(
 
         // Fetch client or supplier account
         // Let's assume standard client account code 3421 (Client) exists. We fetch its ID.
-        let client_acc_id: i64 = tx.query_row(
-            "SELECT id FROM accounts WHERE code = '3421'",
-            [],
-            |r| r.get(0),
-        ).unwrap_or(1); // Fallback to 1
+        let client_acc_id: i64 = tx
+            .query_row("SELECT id FROM accounts WHERE code = '3421'", [], |r| {
+                r.get(0)
+            })
+            .unwrap_or(1); // Fallback to 1
 
-        let vente_acc_id: i64 = tx.query_row(
-            "SELECT id FROM accounts WHERE code = '7111'",
-            [],
-            |r| r.get(0),
-        ).unwrap_or(4); // Fallback to 4
+        let vente_acc_id: i64 = tx
+            .query_row("SELECT id FROM accounts WHERE code = '7111'", [], |r| {
+                r.get(0)
+            })
+            .unwrap_or(4); // Fallback to 4
 
-        let tva_acc_id: i64 = tx.query_row(
-            "SELECT id FROM accounts WHERE code = '4455'",
-            [],
-            |r| r.get(0),
-        ).unwrap_or(6); // Fallback to 6
+        let tva_acc_id: i64 = tx
+            .query_row("SELECT id FROM accounts WHERE code = '4455'", [], |r| {
+                r.get(0)
+            })
+            .unwrap_or(6); // Fallback to 6
 
         // Insert journal entry
+        let entry_desc = if doc.is_avoir == Some(1) {
+            format!("Facturation automatique - Facture d'Avoir #{}", doc_id)
+        } else {
+            format!("Facturation automatique - Facture #{}", doc_id)
+        };
         tx.execute(
             "INSERT INTO journal_entries (date, description, reference_document_id) VALUES (?, ?, ?)",
             params![
                 doc.issue_date,
-                format!("Facturation automatique - Facture #{}", doc_id),
+                entry_desc,
                 doc_id
             ],
         )?;
@@ -673,7 +918,7 @@ pub fn create_document(
         )?;
 
         // Credit TVA
-        if total_tax > 0.0 {
+        if total_tax.abs() > 0.0001 {
             tx.execute(
                 "INSERT INTO journal_lines (journal_entry_id, account_id, debit_amount, credit_amount) VALUES (?, ?, 0.0, ?)",
                 params![entry_id, tva_acc_id, total_tax],
@@ -682,17 +927,22 @@ pub fn create_document(
 
         // If the invoice is marked as 'paid', also record the bank payment journal entry!
         if doc.status == "paid" {
-            let bank_acc_id: i64 = tx.query_row(
-                "SELECT id FROM accounts WHERE code = '5141'",
-                [],
-                |r| r.get(0),
-            ).unwrap_or(3);
+            let bank_acc_id: i64 = tx
+                .query_row("SELECT id FROM accounts WHERE code = '5141'", [], |r| {
+                    r.get(0)
+                })
+                .unwrap_or(3);
 
+            let pay_desc = if doc.is_avoir == Some(1) {
+                format!("Règlement automatique - Facture d'Avoir #{}", doc_id)
+            } else {
+                format!("Règlement automatique - Facture #{}", doc_id)
+            };
             tx.execute(
                 "INSERT INTO journal_entries (date, description, reference_document_id) VALUES (?, ?, ?)",
                 params![
                     doc.issue_date,
-                    format!("Règlement automatique - Facture #{}", doc_id),
+                    pay_desc,
                     doc_id
                 ],
             )?;
@@ -721,23 +971,23 @@ pub fn create_document(
         let total = subtotal + total_tax;
 
         // Fetch supplier accounts
-        let supplier_acc_id: i64 = tx.query_row(
-            "SELECT id FROM accounts WHERE code = '4411'",
-            [],
-            |r| r.get(0),
-        ).unwrap_or(2); // Fallback to 2
+        let supplier_acc_id: i64 = tx
+            .query_row("SELECT id FROM accounts WHERE code = '4411'", [], |r| {
+                r.get(0)
+            })
+            .unwrap_or(2); // Fallback to 2
 
-        let purchase_acc_id: i64 = tx.query_row(
-            "SELECT id FROM accounts WHERE code = '6111'",
-            [],
-            |r| r.get(0),
-        ).unwrap_or(5); // Fallback to 5
+        let purchase_acc_id: i64 = tx
+            .query_row("SELECT id FROM accounts WHERE code = '6111'", [], |r| {
+                r.get(0)
+            })
+            .unwrap_or(5); // Fallback to 5
 
-        let tva_rec_acc_id: i64 = tx.query_row(
-            "SELECT id FROM accounts WHERE code = '4456'",
-            [],
-            |r| r.get(0),
-        ).unwrap_or(7); // Fallback to 7
+        let tva_rec_acc_id: i64 = tx
+            .query_row("SELECT id FROM accounts WHERE code = '4456'", [], |r| {
+                r.get(0)
+            })
+            .unwrap_or(7); // Fallback to 7
 
         // Insert journal entry
         tx.execute(
@@ -757,7 +1007,7 @@ pub fn create_document(
         )?;
 
         // Debit TVA Récupérable
-        if total_tax > 0.0 {
+        if total_tax.abs() > 0.0001 {
             tx.execute(
                 "INSERT INTO journal_lines (journal_entry_id, account_id, debit_amount, credit_amount) VALUES (?, ?, ?, 0.0)",
                 params![entry_id, tva_rec_acc_id, total_tax],
@@ -772,11 +1022,11 @@ pub fn create_document(
 
         // If the bill is marked as 'paid', also record the bank payment journal entry!
         if doc.status == "paid" {
-            let bank_acc_id: i64 = tx.query_row(
-                "SELECT id FROM accounts WHERE code = '5141'",
-                [],
-                |r| r.get(0),
-            ).unwrap_or(3);
+            let bank_acc_id: i64 = tx
+                .query_row("SELECT id FROM accounts WHERE code = '5141'", [], |r| {
+                    r.get(0)
+                })
+                .unwrap_or(3);
 
             tx.execute(
                 "INSERT INTO journal_entries (date, description, reference_document_id) VALUES (?, ?, ?)",
@@ -809,15 +1059,20 @@ pub fn create_document(
     Ok(created_doc)
 }
 
-pub fn update_document_status(conn: &mut Connection, doc_id: i64, new_status: String) -> std::result::Result<(), Box<dyn std::error::Error>> {
+pub fn update_document_status(
+    conn: &mut Connection,
+    doc_id: i64,
+    new_status: String,
+) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let tx = conn.transaction()?;
 
     // Fetch existing status & details
-    let (old_status, doc_type, issue_date, total_amount): (String, String, String, f64) = tx.query_row(
-        "SELECT status, type, issue_date, total_amount FROM documents WHERE id = ?",
-        params![doc_id],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-    )?;
+    let (old_status, doc_type, issue_date, total_amount): (String, String, String, f64) = tx
+        .query_row(
+            "SELECT status, type, issue_date, total_amount FROM documents WHERE id = ?",
+            params![doc_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )?;
 
     if old_status != new_status {
         tx.execute(
@@ -827,10 +1082,18 @@ pub fn update_document_status(conn: &mut Connection, doc_id: i64, new_status: St
 
         // If transitioning to paid, add bank entry
         if new_status == "paid" {
-            let bank_acc_id: i64 = tx.query_row("SELECT id FROM accounts WHERE code = '5141'", [], |r| r.get(0)).unwrap_or(3);
+            let bank_acc_id: i64 = tx
+                .query_row("SELECT id FROM accounts WHERE code = '5141'", [], |r| {
+                    r.get(0)
+                })
+                .unwrap_or(3);
 
             if doc_type == "bill" {
-                let supplier_acc_id: i64 = tx.query_row("SELECT id FROM accounts WHERE code = '4411'", [], |r| r.get(0)).unwrap_or(2);
+                let supplier_acc_id: i64 = tx
+                    .query_row("SELECT id FROM accounts WHERE code = '4411'", [], |r| {
+                        r.get(0)
+                    })
+                    .unwrap_or(2);
                 tx.execute(
                     "INSERT INTO journal_entries (date, description, reference_document_id) VALUES (?, ?, ?)",
                     params![
@@ -853,7 +1116,11 @@ pub fn update_document_status(conn: &mut Connection, doc_id: i64, new_status: St
                     params![p_entry_id, bank_acc_id, total_amount],
                 )?;
             } else {
-                let client_acc_id: i64 = tx.query_row("SELECT id FROM accounts WHERE code = '3421'", [], |r| r.get(0)).unwrap_or(1);
+                let client_acc_id: i64 = tx
+                    .query_row("SELECT id FROM accounts WHERE code = '3421'", [], |r| {
+                        r.get(0)
+                    })
+                    .unwrap_or(1);
                 tx.execute(
                     "INSERT INTO journal_entries (date, description, reference_document_id) VALUES (?, ?, ?)",
                     params![
@@ -912,10 +1179,7 @@ pub fn create_account(conn: &Connection, a: Account) -> Result<Account> {
         params![a.code, a.name, a.r#type],
     )?;
     let id = conn.last_insert_rowid();
-    Ok(Account {
-        id: Some(id),
-        ..a
-    })
+    Ok(Account { id: Some(id), ..a })
 }
 
 // Journal Entries
@@ -923,7 +1187,7 @@ pub fn get_journal_entries(conn: &Connection) -> Result<Vec<JournalEntry>> {
     let mut stmt = conn.prepare("SELECT id, date, description, reference_document_id FROM journal_entries ORDER BY date DESC, id DESC")?;
     let entry_iter = stmt.query_map([], |row| {
         let entry_id: i64 = row.get(0)?;
-        
+
         Ok(JournalEntry {
             id: Some(entry_id),
             date: row.get(1)?,
@@ -936,7 +1200,7 @@ pub fn get_journal_entries(conn: &Connection) -> Result<Vec<JournalEntry>> {
     let mut entries = Vec::new();
     for entry in entry_iter {
         let mut e = entry?;
-        
+
         // Fetch matching lines
         let mut line_stmt = conn.prepare(
             "SELECT jl.id, jl.journal_entry_id, jl.account_id, a.code, a.name, jl.debit_amount, jl.credit_amount 
@@ -955,7 +1219,7 @@ pub fn get_journal_entries(conn: &Connection) -> Result<Vec<JournalEntry>> {
                 credit_amount: r.get(6)?,
             })
         })?;
-        
+
         let mut lines = Vec::new();
         for line in lines_iter {
             lines.push(line?);
@@ -963,14 +1227,14 @@ pub fn get_journal_entries(conn: &Connection) -> Result<Vec<JournalEntry>> {
         e.lines = Some(lines);
         entries.push(e);
     }
-    
+
     Ok(entries)
 }
 
 pub fn create_journal_entry(
-    conn: &mut Connection, 
-    entry: JournalEntry, 
-    lines: Vec<JournalLine>
+    conn: &mut Connection,
+    entry: JournalEntry,
+    lines: Vec<JournalLine>,
 ) -> std::result::Result<JournalEntry, Box<dyn std::error::Error>> {
     let tx = conn.transaction()?;
 
@@ -999,7 +1263,7 @@ pub fn create_journal_entry(
     }
 
     tx.commit()?;
-    
+
     let mut created_entry = entry;
     created_entry.id = Some(entry_id);
     Ok(created_entry)

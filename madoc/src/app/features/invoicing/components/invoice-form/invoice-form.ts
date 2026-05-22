@@ -37,6 +37,14 @@ export class InvoiceForm implements OnInit {
   total_tax: number = 0;
   total_amount: number = 0;
 
+  // Moroccan & Document Specific Fields
+  is_avoir: boolean = false;
+  corrected_invoice_ref: string = '';
+  is_b2b: boolean = false;
+  devis_ref: string = '';
+  bc_ref: string = '';
+  bl_ref: string = '';
+
   // Dynamic Context
   docType: 'quote' | 'invoice' | 'bl' | 'purchase_order' | 'receipt' | 'bill' = 'invoice';
   pageTitle: string = 'Nouvelle Facture';
@@ -156,6 +164,15 @@ export class InvoiceForm implements OnInit {
     }
   }
 
+  onContactChange() {
+    const selected = this.contacts.find(c => c.id === +this.contact_id);
+    if (selected && selected.ice && selected.ice.replace(/[\s-]/g, '').length === 15) {
+      this.is_b2b = true;
+    } else {
+      this.is_b2b = false;
+    }
+  }
+
   calculateLine(index: number) {
     const line = this.lines[index];
     const selectedItem = this.items.find(i => i.id === +line.item_id);
@@ -182,7 +199,7 @@ export class InvoiceForm implements OnInit {
   }
 
   async saveInvoice() {
-    if (!this.contact_id) {
+    if (!this.contact_id || +this.contact_id === 0) {
       this.toastService.error(
         (this.docType === 'purchase_order' || this.docType === 'receipt' || this.docType === 'bill') 
           ? 'Veuillez sélectionner un fournisseur.' 
@@ -191,10 +208,36 @@ export class InvoiceForm implements OnInit {
       return;
     }
 
-    if (this.lines.some(l => !l.item_id || l.quantity <= 0)) {
+    if (this.lines.some(l => !l.item_id || +l.item_id === 0 || (this.is_avoir ? l.quantity === 0 : l.quantity <= 0))) {
       this.toastService.error('Veuillez compléter correctement toutes les lignes.');
       return;
     }
+
+    if (this.is_b2b) {
+      const client = this.contacts.find(c => c.id === +this.contact_id);
+      const cleanIce = client?.ice ? client.ice.replace(/[\s-]/g, '') : '';
+      if (!cleanIce || !/^\d{15}$/.test(cleanIce)) {
+        this.toastService.error("Pour une transaction B2B, le client sélectionné doit avoir un I.C.E. valide à 15 chiffres.");
+        return;
+      }
+    }
+
+    const docLines: DocumentLine[] = this.lines.map(l => {
+      let qty = l.quantity;
+      let price = l.unit_price;
+      if (this.is_avoir) {
+        qty = -Math.abs(qty);
+        price = Math.abs(price);
+      }
+      return {
+        item_id: +l.item_id,
+        description: l.description,
+        quantity: qty,
+        unit_price: price,
+        discount: l.discount,
+        tax_amount: this.is_avoir ? -Math.abs(l.tax_amount) : l.tax_amount
+      };
+    });
 
     const doc: Document = {
       type: this.docType,
@@ -202,17 +245,13 @@ export class InvoiceForm implements OnInit {
       issue_date: this.issue_date,
       due_date: (this.docType === 'bl' || this.docType === 'receipt' || this.docType === 'purchase_order') ? undefined : this.due_date,
       status: this.status,
-      total_amount: this.total_amount
+      total_amount: this.is_avoir ? -Math.abs(this.total_amount) : this.total_amount,
+      is_avoir: this.is_avoir ? 1 : 0,
+      corrected_invoice_ref: this.is_avoir ? this.corrected_invoice_ref : undefined,
+      devis_ref: this.devis_ref || undefined,
+      bc_ref: this.bc_ref || undefined,
+      bl_ref: this.bl_ref || undefined
     };
-
-    const docLines: DocumentLine[] = this.lines.map(l => ({
-      item_id: +l.item_id,
-      description: l.description,
-      quantity: l.quantity,
-      unit_price: l.unit_price,
-      discount: l.discount,
-      tax_amount: l.tax_amount
-    }));
 
     try {
       await this.dbService.createDocument(doc, docLines);

@@ -29,7 +29,7 @@
         <div class="form-group">
           <label for="client">{{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'Fournisseur' : 'Client' }} / Partenaire <span class="required">*</span></label>
           <div class="select-wrapper">
-            <select id="client" class="form-control" [(ngModel)]="contact_id">
+            <select id="client" class="form-control" [(ngModel)]="contact_id" (change)="onContactChange()">
               <option value="0" disabled>Sélectionner un {{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'fournisseur' : 'client' }}...</option>
               <option *ngFor="let client of contacts" [value]="client.id">
                 {{ client.name }} {{ client.email ? '(' + client.email + ')' : '' }}
@@ -65,6 +65,54 @@
             <!-- BL / Receipt Specific -->
             <option value="delivered" *ngIf="docType === 'bl' || docType === 'receipt'">{{ docType === 'bl' ? 'Livré' : 'Réceptionné' }}</option>
           </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Moroccan & References Card -->
+    <div class="form-card details-card" style="margin-top: 20px; margin-bottom: 20px;">
+      <div class="card-header">
+        <svg xmlns="http://www.w3.org/2000/svg" class="card-header-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <h3>Réglementation Marocaine & Références</h3>
+      </div>
+      
+      <div class="form-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 16px;">
+        <!-- B2B and Avoir Checkboxes -->
+        <div class="form-group" style="display: flex; flex-direction: column; gap: 12px; justify-content: center;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;" *ngIf="docType !== 'purchase_order' && docType !== 'receipt' && docType !== 'bill'">
+            <input type="checkbox" [(ngModel)]="is_b2b" style="width: 18px; height: 18px; accent-color: #02343F;">
+            Transaction B2B (Requiert l'ICE client)
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;" *ngIf="docType === 'invoice'">
+            <input type="checkbox" [(ngModel)]="is_avoir" style="width: 18px; height: 18px; accent-color: #02343F;">
+            Facture d'Avoir (Retour/Ajustement)
+          </label>
+        </div>
+
+        <!-- Avoir corrected reference -->
+        <div class="form-group" *ngIf="is_avoir">
+          <label for="corr_ref">Facture d'Origine Annulée/Corrigée <span class="required">*</span></label>
+          <input type="text" id="corr_ref" class="form-control" [(ngModel)]="corrected_invoice_ref" placeholder="ex: FAC-2026-0005">
+        </div>
+
+        <!-- Quote References -->
+        <div class="form-group" *ngIf="docType === 'invoice' || docType === 'bl' || docType === 'purchase_order'">
+          <label for="devis_ref">Référence du Devis</label>
+          <input type="text" id="devis_ref" class="form-control" [(ngModel)]="devis_ref" placeholder="ex: DEV-2026-0002">
+        </div>
+
+        <!-- BC References -->
+        <div class="form-group" *ngIf="docType === 'invoice' || docType === 'bl' || docType === 'receipt'">
+          <label for="bc_ref">Référence Bon de Commande</label>
+          <input type="text" id="bc_ref" class="form-control" [(ngModel)]="bc_ref" placeholder="ex: BC-2026-0010">
+        </div>
+
+        <!-- BL References -->
+        <div class="form-group" *ngIf="docType === 'invoice'">
+          <label for="bl_ref">Référence Bon de Livraison</label>
+          <input type="text" id="bl_ref" class="form-control" [(ngModel)]="bl_ref" placeholder="ex: BL-2026-0012">
         </div>
       </div>
     </div>
@@ -105,11 +153,11 @@
                 </div>
               </td>
               <td>
-                <input type="number" class="form-control text-right cell-number" [(ngModel)]="line.quantity" (change)="calculateLine(i)" min="0.01" step="any">
+                <input type="number" class="form-control text-right cell-number" [(ngModel)]="line.quantity" (change)="calculateLine(i)" [min]="is_avoir ? null : 0.01" step="any">
               </td>
               <td>
                 <div class="input-currency-wrapper">
-                  <input type="number" class="form-control text-right cell-number" [(ngModel)]="line.unit_price" (change)="calculateLine(i)" min="0" step="any">
+                  <input type="number" class="form-control text-right cell-number" [(ngModel)]="line.unit_price" (change)="calculateLine(i)" [min]="is_avoir ? null : 0" step="any">
                 </div>
               </td>
               <td>

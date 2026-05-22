@@ -100,3 +100,13 @@
      </table>
   </div>
 </div>
+
+<app-confirm-modal
+  [isOpen]="isConfirmModalOpen"
+  [title]="confirmModalTitle"
+  [message]="confirmModalMessage"
+  [isDanger]="true"
+  confirmText="Supprimer"
+  (confirm)="onConfirmDelete()"
+  (cancel)="onCancelDelete()">
+</app-confirm-modal>

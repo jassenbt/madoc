@@ -12,6 +12,12 @@ export interface CompanySettings {
   phone: string;
   address: string;
   logoText: string;
+  logoUrl: string;        // base64 data URL of the company logo
+  legalForm: string;
+  capitalSocial: string;
+  rc: string;
+  tp: string;
+  rib: string;
 }
 
 export interface PrintSettings {
@@ -27,13 +33,19 @@ export interface PrintSettings {
 })
 export class Settings implements OnInit {
   company: CompanySettings = {
-    name: 'MADOC Enterprise SARL',
-    taxId: 'IF-987654',
-    ice: 'ICE-112233445566',
+    name: 'MADOC Enterprise',
+    taxId: '98765432',
+    ice: '112233445566778',
     email: 'contact@madoc.ma',
     phone: '+212 522-123456',
     address: 'Boulevard Anfa, Résidence Fleurs, Casablanca, Maroc',
-    logoText: 'ME'
+    logoText: 'ME',
+    logoUrl: '',
+    legalForm: 'S.A.R.L.',
+    capitalSocial: '100 000 DHS',
+    rc: 'RC Casablanca 123456',
+    tp: '34123456',
+    rib: '007780000000000000000012'
   };
 
   print: PrintSettings = {
@@ -56,7 +68,11 @@ export class Settings implements OnInit {
     const savedCompany = localStorage.getItem('madoc_company_settings');
     if (savedCompany) {
       try {
-        this.company = JSON.parse(savedCompany);
+        const parsed = JSON.parse(savedCompany);
+        this.company = {
+          ...this.company,
+          ...parsed
+        };
       } catch (e) {
         console.error('Failed to parse company settings:', e);
       }
@@ -81,6 +97,35 @@ export class Settings implements OnInit {
   constructor(private toastService: ToastService) {}
 
   saveSettings() {
+    // Validate Moroccan Legal IDs
+    // 1. ICE: 15 digits
+    const cleanIce = this.company.ice ? this.company.ice.replace(/[\s-]/g, '') : '';
+    if (!/^\d{15}$/.test(cleanIce)) {
+      this.toastService.error("L'I.C.E. doit contenir exactement 15 chiffres.");
+      return;
+    }
+
+    // 2. IF: Up to 8 digits
+    const cleanTax = this.company.taxId ? this.company.taxId.replace(/[\s-]/g, '') : '';
+    if (!/^\d{1,8}$/.test(cleanTax)) {
+      this.toastService.error("L'Identifiant Fiscal (I.F.) doit contenir entre 1 et 8 chiffres.");
+      return;
+    }
+
+    // 3. TP: 8 digits
+    const cleanTp = this.company.tp ? this.company.tp.replace(/[\s-]/g, '') : '';
+    if (!/^\d{8}$/.test(cleanTp)) {
+      this.toastService.error("La Taxe Professionnelle (T.P.) doit contenir exactement 8 chiffres.");
+      return;
+    }
+
+    // 4. RIB: 24 digits
+    const cleanRib = this.company.rib ? this.company.rib.replace(/[\s-]/g, '') : '';
+    if (!/^\d{24}$/.test(cleanRib)) {
+      this.toastService.error("Le R.I.B. doit contenir exactement 24 chiffres.");
+      return;
+    }
+
     try {
       localStorage.setItem('madoc_company_settings', JSON.stringify(this.company));
       localStorage.setItem('madoc_print_settings', JSON.stringify(this.print));
@@ -96,5 +141,25 @@ export class Settings implements OnInit {
 
   selectAccentColor(color: string) {
     this.print.accentColor = color;
+  }
+
+  /** Reads an image file from a file-input and stores it as base64 in logoUrl */
+  uploadLogo(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input?.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.toastService.error('Veuillez sélectionner un fichier image (PNG, JPG, SVG…)');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e: ProgressEvent<FileReader>) => {
+      this.company.logoUrl = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  removeLogo() {
+    this.company.logoUrl = '';
   }
 }

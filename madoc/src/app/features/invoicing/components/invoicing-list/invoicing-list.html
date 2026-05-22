@@ -13,7 +13,7 @@
      </div>
   </header>
 
-  <!-- Summary Stats Dashboard Grid (Only for Invoices / Quotes / Purchases) -->
+  <!-- Summary Stats Dashboard Grid -->
   <div class="stats-dashboard-grid" *ngIf="documents.length > 0">
     <!-- Card 1: Total Amount -->
     <div class="stat-card total">
@@ -39,7 +39,6 @@
     </div>
 
     <!-- Card 2: Success states -->
-    <!-- Invoice/Bill Paid -->
     <div class="stat-card success" *ngIf="docType === 'invoice' || docType === 'bill'">
       <div class="stat-card-glow"></div>
       <div class="stat-icon">
@@ -48,11 +47,10 @@
         </svg>
       </div>
       <div class="stat-info">
-        <span class="stat-label">{{ docType === 'invoice' ? 'Encaissé (Payé)' : 'Décassé (Payé)' }}</span>
+        <span class="stat-label">{{ docType === 'invoice' ? 'Encaissé (Payé)' : 'Décaissé (Payé)' }}</span>
         <span class="stat-value">{{ totalPaid | number:'1.2-2' }} MAD</span>
       </div>
     </div>
-    <!-- Quote/PO Accepted -->
     <div class="stat-card success" *ngIf="docType === 'quote' || docType === 'purchase_order'">
       <div class="stat-card-glow"></div>
       <div class="stat-icon">
@@ -65,7 +63,6 @@
         <span class="stat-value">{{ totalAccepted | number:'1.2-2' }} MAD</span>
       </div>
     </div>
-    <!-- BL/Receipt Delivered -->
     <div class="stat-card success" *ngIf="docType === 'bl' || docType === 'receipt'">
       <div class="stat-card-glow"></div>
       <div class="stat-icon">
@@ -93,8 +90,7 @@
       </div>
     </div>
 
-    <!-- Card 4: Danger/Refused states -->
-    <!-- Invoice/Bill Overdue -->
+    <!-- Card 4: Danger states -->
     <div class="stat-card danger" *ngIf="docType === 'invoice' || docType === 'bill'">
       <div class="stat-card-glow"></div>
       <div class="stat-icon">
@@ -107,7 +103,6 @@
         <span class="stat-value">{{ totalOverdue | number:'1.2-2' }} MAD</span>
       </div>
     </div>
-    <!-- Quote Refused -->
     <div class="stat-card danger" *ngIf="docType === 'quote'">
       <div class="stat-card-glow"></div>
       <div class="stat-icon">
@@ -158,7 +153,7 @@
         </thead>
         <tbody>
           <tr *ngFor="let doc of filteredDocuments" class="table-row">
-            <td class="font-medium text-dark font-mono doc-number">{{ getDocNumberPrefix() }}{{ doc.id }}</td>
+            <td class="font-medium text-dark font-mono doc-number">{{ formatDocNumber(doc.type, doc.id, doc.is_avoir) }}</td>
             <td class="client-name-cell">{{ doc.contact_name }}</td>
             <td class="text-muted">{{ doc.issue_date }}</td>
             <td class="text-right font-medium amount-cell">{{ doc.total_amount | number:'1.2-2' }} MAD</td>
@@ -182,7 +177,7 @@
             </td>
           </tr>
           
-          <!-- No Results Cases -->
+          <!-- Empty States -->
           <tr *ngIf="documents.length === 0">
             <td colspan="6" class="text-center text-muted empty-state-row">
               <div class="empty-state-content">
@@ -209,137 +204,340 @@
    </div>
 </div>
 
-<!-- Print Preview Modal Overlay -->
+<!-- ════════════════════════════════════════════
+     PRINT PREVIEW MODAL
+════════════════════════════════════════════ -->
 <div class="print-preview-modal-overlay" *ngIf="showPrintModal && selectedDocDetails">
-  <!-- Modal Actions (Hidden during print) -->
+
+  <!-- Action bar (hidden on print) -->
   <div class="print-modal-actions no-print">
     <div class="modal-title">Aperçu avant Impression</div>
     <div class="modal-buttons">
       <button class="btn-secondary" (click)="closePrintModal()">Fermer</button>
+      <button class="btn-secondary" (click)="openPdf()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:16px;height:16px;margin-right:5px;vertical-align:middle;">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+        </svg>Ouvrir PDF
+      </button>
+      <button class="btn-secondary" (click)="downloadPdf()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:16px;height:16px;margin-right:5px;vertical-align:middle;">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>Télécharger PDF
+      </button>
       <button class="btn-primary" (click)="triggerPrint()">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 16px; height: 16px; margin-right: 6px; display: inline-block; vertical-align: middle;">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:16px;height:16px;margin-right:5px;vertical-align:middle;">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-        </svg>
-        Imprimer
+        </svg>Imprimer
       </button>
     </div>
   </div>
 
-  <!-- A4 Print Sheet Container -->
-  <div class="print-sheet-wrapper">
-    <div class="print-sheet" [ngClass]="[printSettings.template, 'accent-' + printSettings.accentColor]">
-      
-      <!-- Unified Header -->
-      <div class="invoice-header">
-        <div class="emitter-info">
-          <div class="company-name-title">{{ companySettings.name }}</div>
-          <div class="company-details-text">
-            <p>{{ companySettings.address }}</p>
-            <p>Tél: {{ companySettings.phone }} | Email: {{ companySettings.email }}</p>
-            <p>IF: {{ companySettings.taxId }} | ICE: {{ companySettings.ice }}</p>
-          </div>
-        </div>
+  <!-- Customize toolbar (hidden on print) -->
+  <div class="print-modal-customize-bar no-print">
+    <div class="customize-section">
+      <span class="section-label">Modèle :</span>
+      <select class="control-select" [(ngModel)]="printSettings.template" (ngModelChange)="savePrintOptions()">
+        <option value="modern">Moderne</option>
+        <option value="classic">Classique</option>
+        <option value="minimalist">Minimaliste</option>
+      </select>
+    </div>
+
+    <div class="customize-section" *ngIf="printSettings.template === 'modern'">
+      <span class="section-label">Couleur d'accent :</span>
+      <select class="control-select" [(ngModel)]="printSettings.accentColor" (ngModelChange)="savePrintOptions()">
+        <option value="indigo">Indigo Royal</option>
+        <option value="blue">Bleu Maroc</option>
+        <option value="emerald">Émeraude</option>
+        <option value="slate">Graphite</option>
+      </select>
+    </div>
+
+    <!-- Density control dropdown -->
+    <div class="customize-section">
+      <span class="section-label">Densité :</span>
+      <select class="control-select" [(ngModel)]="printOptions.density" (ngModelChange)="savePrintOptions()">
+        <option value="compact">Compacte (Étroit)</option>
+        <option value="normal">Normale (Standard)</option>
+        <option value="spacious">Aérée (Spacieux)</option>
+      </select>
+    </div>
+
+    <div class="customize-divider"></div>
+
+    <div class="customize-section options-section">
+      <label class="control-checkbox">
+        <input type="checkbox" [(ngModel)]="printOptions.showLogo" (ngModelChange)="savePrintOptions()">
+        <span>Logo</span>
+      </label>
+
+      <!-- Logo options sub-controls -->
+      <ng-container *ngIf="printOptions.showLogo">
+        <select class="control-select logo-sub-select" [(ngModel)]="printOptions.logoSize" (ngModelChange)="savePrintOptions()" title="Taille du Logo">
+          <option value="sm">Petit logo</option>
+          <option value="md">Moyen logo</option>
+          <option value="lg">Grand logo</option>
+        </select>
+        <select class="control-select logo-sub-select" [(ngModel)]="printOptions.logoAlign" (ngModelChange)="savePrintOptions()" title="Alignement du Logo">
+          <option value="left">Alignement Gauche</option>
+          <option value="center">Alignement Centré</option>
+          <option value="right">Alignement Droite</option>
+        </select>
         
-        <div class="document-metadata">
-          <h1 class="document-type-title">
-            {{ 
-              docType === 'invoice' ? 'FACTURE DE VENTE' : 
-              docType === 'quote' ? 'DEVIS' : 
-              docType === 'bl' ? 'BON DE LIVRAISON' : 
-              docType === 'purchase_order' ? 'BON DE COMMANDE FOURNISSEUR' :
-              docType === 'receipt' ? 'BON DE RÉCEPTION' :
-              'FACTURE D\'ACHAT'
-            }}
-          </h1>
-          <div class="metadata-grid">
-            <div class="meta-row">
-              <span class="label">N°:</span>
-              <span class="val font-mono">{{ getDocNumberPrefix() }}{{ selectedDocDetails.document.id }}</span>
+        <!-- Direct uploader button -->
+        <label for="direct_logo_uploader" class="btn-logo-upload-direct" title="Charger ou modifier le logo">
+          📷 {{ companySettings.logoUrl ? 'Changer logo' : 'Ajouter logo' }}
+        </label>
+        <input type="file" id="direct_logo_uploader" accept="image/*" style="display:none;" (change)="uploadLogoDirect($event)">
+      </ng-container>
+
+      <label class="control-checkbox">
+        <input type="checkbox" [(ngModel)]="printOptions.showSigs" (ngModelChange)="savePrintOptions()">
+        <span>Signatures</span>
+      </label>
+      <label class="control-checkbox" *ngIf="selectedDocDetails.document.type === 'invoice' || selectedDocDetails.document.type === 'bill'">
+        <input type="checkbox" [(ngModel)]="printOptions.showBank" (ngModelChange)="savePrintOptions()">
+        <span>RIB Bancaire</span>
+      </label>
+    </div>
+
+    <div class="customize-divider" *ngIf="selectedDocDetails.document.type === 'bill'"></div>
+
+    <!-- Bill Attachment Actions -->
+    <div class="customize-section attachment-section" *ngIf="selectedDocDetails.document.type === 'bill'">
+      <button class="btn-attach" (click)="attachFileToBill()" *ngIf="!billAttachmentPath" title="Attacher un document justificatif local">
+        📎 Attacher justificatif
+      </button>
+      <div class="attachment-active-group" *ngIf="billAttachmentPath">
+        <button class="btn-attach btn-active" (click)="openBillAttachment()" [title]="'Ouvrir la pièce jointe: ' + billAttachmentName">
+          📂 {{ billAttachmentName.length > 20 ? billAttachmentName.substring(0, 17) + '...' : billAttachmentName }}
+        </button>
+        <button class="btn-remove-attach" (click)="removeAttachment()" title="Supprimer la pièce jointe">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── A4 Sheet ── -->
+  <div class="print-sheet-wrapper">
+    <div id="print-sheet" class="print-sheet" [ngClass]="['tmpl-' + printSettings.template, 'color-' + printSettings.accentColor, 'density-' + printOptions.density, 'logo-align-' + printOptions.logoAlign, 'logo-size-' + printOptions.logoSize]">
+
+      <!-- Accent bar -->
+      <div class="ps-accent-bar"></div>
+
+      <!-- ── HEADER ── -->
+      <div class="ps-header">
+        <div class="ps-company">
+          <!-- Logo block -->
+          <div class="ps-logo-container" *ngIf="printOptions.showLogo && (companySettings.logoUrl || companySettings.logoText)">
+            <img *ngIf="companySettings.logoUrl" [src]="companySettings.logoUrl" class="ps-logo-img" alt="Logo">
+            <div *ngIf="!companySettings.logoUrl && companySettings.logoText" class="ps-logo-initials">
+              {{ companySettings.logoText }}
             </div>
-            <div class="meta-row">
-              <span class="label">Date:</span>
-              <span class="val">{{ selectedDocDetails.document.issue_date }}</span>
-            </div>
-            <div class="meta-row" *ngIf="docType !== 'bl' && docType !== 'receipt' && selectedDocDetails.document.due_date">
-              <span class="label">{{ docType === 'quote' ? 'Validité:' : 'Échéance:' }}</span>
-              <span class="val">{{ selectedDocDetails.document.due_date }}</span>
-            </div>
-            <div class="meta-row">
-              <span class="label">Statut:</span>
-              <span class="val uppercase">{{ getStatusDisplay(selectedDocDetails.document.status) }}</span>
-            </div>
+          </div>
+          <div class="ps-company-name" *ngIf="!printOptions.showLogo || (!companySettings.logoUrl && !companySettings.logoText)">
+            {{ companySettings.name }}
+          </div>
+          <div class="ps-company-meta">
+            <span class="ps-company-name-small" *ngIf="printOptions.showLogo && (companySettings.logoUrl || companySettings.logoText)">
+              {{ companySettings.name }}
+            </span><br *ngIf="printOptions.showLogo && (companySettings.logoUrl || companySettings.logoText)">
+            {{ companySettings.legalForm }} · Capital {{ companySettings.capitalSocial }}<br>
+            {{ companySettings.address }}
+          </div>
+        </div>
+        <div class="ps-docinfo">
+          <div class="ps-doctype">
+            <ng-container *ngIf="selectedDocDetails.document.type === 'invoice' && selectedDocDetails.document.is_avoir === 1">FACTURE D'AVOIR</ng-container>
+            <ng-container *ngIf="selectedDocDetails.document.type === 'invoice' && selectedDocDetails.document.is_avoir !== 1">FACTURE</ng-container>
+            <ng-container *ngIf="selectedDocDetails.document.type === 'quote'">DEVIS</ng-container>
+            <ng-container *ngIf="selectedDocDetails.document.type === 'bl'">BON DE LIVRAISON</ng-container>
+            <ng-container *ngIf="selectedDocDetails.document.type === 'purchase_order'">BON DE COMMANDE</ng-container>
+            <ng-container *ngIf="selectedDocDetails.document.type === 'receipt'">BON DE RÉCEPTION</ng-container>
+            <ng-container *ngIf="selectedDocDetails.document.type === 'bill'">FACTURE D'ACHAT</ng-container>
+          </div>
+          <table class="ps-meta-table">
+            <tr>
+              <td class="ps-meta-label">N°</td>
+              <td class="ps-meta-value ps-mono">{{ formatDocNumber(selectedDocDetails.document.type, selectedDocDetails.document.id, selectedDocDetails.document.is_avoir) }}</td>
+            </tr>
+            <tr>
+              <td class="ps-meta-label">Date</td>
+              <td class="ps-meta-value">{{ formatFrenchDate(selectedDocDetails.document.issue_date) }}</td>
+            </tr>
+            <tr *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt' && selectedDocDetails.document.due_date">
+              <td class="ps-meta-label">{{ selectedDocDetails.document.type === 'quote' ? 'Validité' : 'Échéance' }}</td>
+              <td class="ps-meta-value">{{ formatFrenchDate(selectedDocDetails.document.due_date) }}</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── DIVIDER ── -->
+      <div class="ps-divider"></div>
+
+      <!-- ── REFERENCES (conditional) ── -->
+      <div class="ps-references" *ngIf="selectedDocDetails.document.corrected_invoice_ref || selectedDocDetails.document.devis_ref || selectedDocDetails.document.bc_ref || selectedDocDetails.document.bl_ref">
+        <span *ngIf="selectedDocDetails.document.is_avoir === 1 && selectedDocDetails.document.corrected_invoice_ref">
+          ⚠ Annule et remplace : <strong class="ps-mono">{{ selectedDocDetails.document.corrected_invoice_ref }}</strong> &nbsp;
+        </span>
+        <span *ngIf="selectedDocDetails.document.devis_ref">Réf. Devis : <strong class="ps-mono">{{ selectedDocDetails.document.devis_ref }}</strong> &nbsp;</span>
+        <span *ngIf="selectedDocDetails.document.bc_ref">Réf. BC : <strong class="ps-mono">{{ selectedDocDetails.document.bc_ref }}</strong> &nbsp;</span>
+        <span *ngIf="selectedDocDetails.document.bl_ref">Réf. BL : <strong class="ps-mono">{{ selectedDocDetails.document.bl_ref }}</strong></span>
+      </div>
+
+      <!-- ── PARTIES ── -->
+      <div class="ps-parties">
+        <div class="ps-party-box">
+          <div class="ps-party-label">De</div>
+          <div class="ps-party-name">{{ companySettings.name }}</div>
+          <div class="ps-party-details">
+            <span *ngIf="companySettings.phone">Tél : {{ companySettings.phone }}</span>
+            <span *ngIf="companySettings.email">{{ companySettings.email }}</span>
+          </div>
+        </div>
+        <div class="ps-party-box ps-party-right">
+          <div class="ps-party-label">{{ (selectedDocDetails.document.type === 'purchase_order' || selectedDocDetails.document.type === 'receipt' || selectedDocDetails.document.type === 'bill') ? 'Fournisseur' : 'Facturé à' }}</div>
+          <div class="ps-party-name">{{ selectedDocDetails.document.contact_name }}</div>
+          <div class="ps-party-details" *ngIf="selectedContact">
+            <span *ngIf="selectedContact.address">{{ selectedContact.address }}</span>
+            <span *ngIf="selectedContact.email">{{ selectedContact.email }}</span>
+            <span *ngIf="selectedContact.tax_id">I.F : {{ selectedContact.tax_id }}</span>
+            <span *ngIf="selectedContact.ice">I.C.E : {{ selectedContact.ice }}</span>
           </div>
         </div>
       </div>
 
-      <div class="invoice-divider"></div>
-
-      <!-- Billing Section -->
-      <div class="billing-section">
-        <div class="billing-box">
-          <div class="billing-title">{{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'Fournisseur :' : 'Facturé à :' }}</div>
-          <div class="client-name-title">{{ selectedDocDetails.document.contact_name }}</div>
-          <div class="client-details-text" *ngIf="selectedContact">
-            <p *ngIf="selectedContact.address">{{ selectedContact.address }}</p>
-            <p *ngIf="selectedContact.email">Email: {{ selectedContact.email }}</p>
-            <p *ngIf="selectedContact.tax_id">{{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'IF / ICE Fournisseur:' : 'IF / ICE Client:' }} {{ selectedContact.tax_id }}</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Lines Table -->
-      <table class="invoice-lines-table">
+      <!-- ── LINES TABLE ── -->
+      <table class="ps-table">
         <thead>
           <tr>
-            <th>Description</th>
-            <th class="text-right" style="width: 70px;">Qté</th>
-            <th class="text-right" style="width: 110px;">P.U. HT</th>
-            <th class="text-right" style="width: 90px;" *ngIf="docType !== 'bl' && docType !== 'receipt'">Remise</th>
-            <th class="text-right" style="width: 120px;" *ngIf="docType !== 'bl' && docType !== 'receipt'">Total HT</th>
+            <th class="ps-th ps-th-desc">Désignation</th>
+            <th class="ps-th ps-th-num">Qté</th>
+            <th class="ps-th ps-th-num">P.U. HT</th>
+            <th class="ps-th ps-th-num" *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">Remise</th>
+            <th class="ps-th ps-th-num" *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">Total HT</th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let line of selectedDocDetails.lines">
-            <td>
-              <div class="line-sku font-medium">{{ line.item_sku }}</div>
-              <div class="line-description-text">{{ line.item_description }}</div>
+          <tr *ngFor="let line of selectedDocDetails.lines; let i = index" [class.ps-row-alt]="i % 2 === 1">
+            <td class="ps-td ps-td-desc">
+              <span class="ps-item-sku">{{ line.item_sku }}</span>
+              <span class="ps-item-desc" *ngIf="line.description || line.item_description">{{ line.description || line.item_description }}</span>
             </td>
-            <td class="text-right font-mono">{{ line.quantity }}</td>
-            <td class="text-right font-mono">{{ line.unit_price | number:'1.2-2' }}</td>
-            <td class="text-right font-mono text-muted" *ngIf="docType !== 'bl' && docType !== 'receipt'">
-              {{ (line.discount ? (line.discount | number:'1.2-2' + ' MAD') : '-') }}
+            <td class="ps-td ps-td-num ps-mono">{{ line.quantity }}</td>
+            <td class="ps-td ps-td-num ps-mono">{{ line.unit_price | number:'1.2-2' }}</td>
+            <td class="ps-td ps-td-num ps-mono ps-muted" *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
+              {{ line.discount ? (line.discount | number:'1.2-2') : '–' }}
             </td>
-            <td class="text-right font-mono font-medium" *ngIf="docType !== 'bl' && docType !== 'receipt'">
-              {{ (line.quantity * line.unit_price - (line.discount || 0)) | number:'1.2-2' }} MAD
+            <td class="ps-td ps-td-num ps-mono ps-bold" *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
+              {{ (line.quantity * line.unit_price - (line.discount || 0)) | number:'1.2-2' }}
             </td>
           </tr>
         </tbody>
       </table>
 
-      <!-- Totals Section -->
-      <div class="invoice-totals-section" *ngIf="docType !== 'bl' && docType !== 'receipt'">
-        <div class="totals-box">
-          <div class="total-row">
-            <span class="label">Sous-Total HT:</span>
-            <span class="val font-mono">{{ printSubtotal | number:'1.2-2' }} MAD</span>
+      <!-- ── BOTTOM: spelled amount + payment + totals ── -->
+      <div class="ps-bottom-section" *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
+        <div class="ps-bottom-left">
+          <div class="ps-spelled-label">Arrêtée la somme de :</div>
+          <div class="ps-spelled-amount">{{ getAmountInWords(selectedDocDetails.document.total_amount) }}</div>
+          <div class="ps-payment" *ngIf="selectedDocDetails.document.type === 'invoice' || selectedDocDetails.document.type === 'bill'">
+            <div class="ps-payment-row"><span class="ps-payment-label">Paiement</span> Virement Bancaire</div>
+            <div class="ps-payment-row" *ngIf="selectedDocDetails.document.due_date"><span class="ps-payment-label">Échéance</span> {{ formatFrenchDate(selectedDocDetails.document.due_date) }}</div>
+            <div class="ps-payment-row" *ngIf="printOptions.showBank"><span class="ps-payment-label">RIB</span> <span class="ps-mono">{{ formatRIB(companySettings.rib) }}</span></div>
           </div>
-          <div class="total-row">
-            <span class="label">TVA (20%):</span>
-            <span class="val font-mono">{{ printTax | number:'1.2-2' }} MAD</span>
+          <div class="ps-payment" *ngIf="selectedDocDetails.document.type === 'quote' && selectedDocDetails.document.due_date">
+            <div class="ps-payment-row"><span class="ps-payment-label">Validité</span> {{ formatFrenchDate(selectedDocDetails.document.due_date) }}</div>
           </div>
-          <div class="total-row grand-total">
-            <span class="label">Total TTC:</span>
-            <span class="val font-mono">{{ selectedDocDetails.document.total_amount | number:'1.2-2' }} MAD</span>
+        </div>
+        <div class="ps-totals">
+          <div class="ps-total-row">
+            <span>Sous-Total HT</span>
+            <span class="ps-mono">{{ printSubtotal | number:'1.2-2' }} MAD</span>
+          </div>
+          <div class="ps-total-row">
+            <span>TVA (20%)</span>
+            <span class="ps-mono">{{ printTax | number:'1.2-2' }} MAD</span>
+          </div>
+          <div class="ps-total-row ps-grand-total">
+            <span>Total TTC</span>
+            <span class="ps-mono">{{ selectedDocDetails.document.total_amount | number:'1.2-2' }} MAD</span>
           </div>
         </div>
       </div>
 
-      <!-- Simple Footer -->
-      <div class="invoice-footer">
-        <p>{{ companySettings.name }} | IF: {{ companySettings.taxId }} | ICE: {{ companySettings.ice }}</p>
-        <p class="thanks-note">Merci pour votre confiance !</p>
+      <!-- ── ATTACHMENT REFERENCE (conditional on bill) ── -->
+      <div class="ps-attachment-ref" *ngIf="selectedDocDetails.document.type === 'bill' && billAttachmentName">
+        <span class="ps-attach-label">Pièce jointe justificative :</span>
+        <span class="ps-attach-value">📎 {{ billAttachmentName }}</span>
       </div>
 
-    </div>
-  </div>
-</div>
+      <!-- ── SIGNATURES ── -->
+      <ng-container *ngIf="printOptions.showSigs" [ngSwitch]="selectedDocDetails.document.type">
+        <div *ngSwitchCase="'quote'" class="ps-sigs ps-sigs-two">
+          <div class="ps-sig-box">
+            <div class="ps-sig-label">Bon pour Accord — Client</div>
+            <div class="ps-sig-line"></div>
+            <div class="ps-sig-hint">Mention manuscrite « Bon pour accord »</div>
+          </div>
+          <div class="ps-sig-box">
+            <div class="ps-sig-label">Cachet &amp; Signature Émetteur</div>
+            <div class="ps-sig-line"></div>
+          </div>
+        </div>
+        <div *ngSwitchCase="'purchase_order'" class="ps-sigs ps-sigs-two">
+          <div class="ps-sig-box">
+            <div class="ps-sig-label">Signature Fournisseur</div>
+            <div class="ps-sig-line"></div>
+          </div>
+          <div class="ps-sig-box">
+            <div class="ps-sig-label">Cachet &amp; Signature Émetteur</div>
+            <div class="ps-sig-line"></div>
+          </div>
+        </div>
+        <div *ngSwitchCase="'bl'" class="ps-sigs ps-sigs-two">
+          <div class="ps-sig-box">
+            <div class="ps-sig-label">Réceptionnaire — Nom &amp; Date</div>
+            <div class="ps-sig-line"></div>
+            <div class="ps-sig-hint">« Lu et approuvé / Reçu conforme »</div>
+          </div>
+          <div class="ps-sig-box">
+            <div class="ps-sig-label">Visa Expéditeur</div>
+            <div class="ps-sig-line"></div>
+          </div>
+        </div>
+        <div *ngSwitchDefault class="ps-sigs ps-sigs-one">
+          <div class="ps-sig-box">
+            <div class="ps-sig-label">Cachet &amp; Signature</div>
+            <div class="ps-sig-line"></div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- ── LEGAL FOOTER ── -->
+      <div class="ps-footer">
+        <div class="ps-footer-rule"></div>
+        <div class="ps-footer-text">
+          <strong>{{ companySettings.name }}</strong> · {{ companySettings.legalForm }} au capital de {{ companySettings.capitalSocial }} · Siège : {{ companySettings.address }}
+        </div>
+        <div class="ps-footer-ids">
+          I.C.E : {{ companySettings.ice }} &nbsp;|&nbsp;
+          I.F : {{ companySettings.taxId }} &nbsp;|&nbsp;
+          R.C : {{ companySettings.rc }} &nbsp;|&nbsp;
+          T.P : {{ companySettings.tp }}
+        </div>
+      </div>
+
+    </div><!-- /print-sheet -->
+  </div><!-- /print-sheet-wrapper -->
+</div><!-- /modal -->
+
+<app-confirm-modal
+  [isOpen]="isConfirmModalOpen"
+  [title]="confirmModalTitle"
+  [message]="confirmModalMessage"
+  [isDanger]="true"
+  confirmText="Supprimer"
+  (confirm)="onConfirmDelete()"
+  (cancel)="onCancelDelete()">
+</app-confirm-modal>

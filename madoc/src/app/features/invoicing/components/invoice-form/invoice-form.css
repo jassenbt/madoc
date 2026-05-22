@@ -1,8 +1,9 @@
 /* --- Design System Variables --- */
 :host {
-  --primary-color: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-glow: rgba(79, 70, 229, 0.08);
+  --primary-color: #02343F;
+  --primary-hover: #034f60;
+  --primary-glow: rgba(2, 52, 63, 0.08);
+  --secondary-color: #F0EDCC;
   --success-color: #10b981;
   --success-hover: #059669;
   --danger-color: #ef4444;

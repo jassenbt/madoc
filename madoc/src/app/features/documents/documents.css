@@ -169,8 +169,8 @@
 }
 
 .tab-btn.active {
-  background: #f1f5f9;
-  color: #2563eb;
+  background: rgba(2, 52, 63, 0.08);
+  color: #02343F;
   font-weight: 600;
 }
 
@@ -267,13 +267,15 @@
 }
 
 .type-badge.client, .type-badge.good, .type-badge.asset {
-  background: #ecfdf5;
-  color: #065f46;
+  background: rgba(2, 52, 63, 0.08);
+  color: #02343F;
+  border: 1px solid rgba(2, 52, 63, 0.15);
 }
 
 .type-badge.supplier, .type-badge.service, .type-badge.liability {
-  background: #eff6ff;
-  color: #1e40af;
+  background: rgba(240, 237, 204, 0.25);
+  color: #8c895c;
+  border: 1px solid rgba(240, 237, 204, 0.8);
 }
 
 .type-badge.expense {
@@ -343,14 +345,14 @@
 }
 
 .form-control:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: #02343F;
+  box-shadow: 0 0 0 3px rgba(2, 52, 63, 0.1);
 }
 
 .btn-form-submit {
   width: 100%;
-  background: #2563eb;
-  color: white;
+  background: #02343F;
+  color: #F0EDCC;
   border: none;
   padding: 10px;
   border-radius: 6px;
@@ -362,7 +364,9 @@
 }
 
 .btn-form-submit:hover {
-  background: #1d4ed8;
+  background: #034f60;
+  color: #F0EDCC;
+  box-shadow: 0 4px 10px rgba(2, 52, 63, 0.2);
 }
 
 /* Ledger Journal styles */
@@ -478,8 +482,9 @@
 }
 
 .dashboard-nav-btn.active {
-  background: #eff6ff;
-  color: #2563eb;
+  background: #02343F;
+  color: #F0EDCC;
+  box-shadow: 0 4px 12px rgba(2, 52, 63, 0.25);
 }
 
 .tab-icon {
@@ -496,15 +501,22 @@
 .erp-card {
   position: relative;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(2, 52, 63, 0.08);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 4px 20px -2px rgba(2, 52, 63, 0.04), 0 2px 6px -1px rgba(2, 52, 63, 0.02);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .erp-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.05);
+  transform: translateY(-4px);
+  border-color: rgba(2, 52, 63, 0.2);
+  box-shadow: 0 12px 24px -4px rgba(2, 52, 63, 0.1), 0 4px 12px -2px rgba(240, 237, 204, 0.3);
 }
 
 .kpi-card-glow {
@@ -515,16 +527,18 @@
   height: 4px;
 }
 
-.sales .kpi-card-glow { background: #2563eb; }
-.purchases .kpi-card-glow { background: #f59e0b; }
+.sales .kpi-card-glow { background: #02343F; }
+.purchases .kpi-card-glow { background: #4ade80; }
 .margin .kpi-card-glow { background: #10b981; }
 .margin.negative .kpi-card-glow { background: #ef4444; }
-.receivables .kpi-card-glow { background: #db2777; }
-.payables .kpi-card-glow { background: #7c3aed; }
+.receivables .kpi-card-glow { background: #F0EDCC; }
+.payables .kpi-card-glow { background: #f43f5e; }
 
-.kpi-icon-wrapper.expenses { background: #fef3c7; color: #d97706; }
-.kpi-icon-wrapper.solde { background: #d1fae5; color: #059669; }
-.kpi-icon-wrapper.dettes { background: #f3e8ff; color: #7c3aed; }
+.kpi-icon-wrapper.rev { background: rgba(2, 52, 63, 0.08); color: #02343F; }
+.kpi-icon-wrapper.expenses { background: rgba(74, 222, 128, 0.12); color: #166534; }
+.kpi-icon-wrapper.solde { background: rgba(16, 185, 129, 0.1); color: #059669; }
+.kpi-icon-wrapper.outstanding { background: rgba(240, 237, 204, 0.2); color: #b5b288; }
+.kpi-icon-wrapper.dettes { background: rgba(244, 63, 94, 0.1); color: #e11d48; }
 
 /* Interactive SVG Chart Section */
 .chart-and-info-section {
@@ -532,11 +546,11 @@
 }
 
 .dashboard-chart-card {
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: #02343F;
+  border: 1px solid rgba(240, 237, 204, 0.2);
   border-radius: 16px;
   padding: 24px;
-  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03);
+  box-shadow: 0 10px 25px -5px rgba(2, 52, 63, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .chart-card-header {
@@ -549,13 +563,13 @@
 .chart-header-info h3 {
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: #F0EDCC;
   margin: 0 0 4px 0;
 }
 
 .chart-header-info p {
   font-size: 13px;
-  color: #64748b;
+  color: rgba(240, 237, 204, 0.7);
   margin: 0;
 }
 
@@ -570,7 +584,7 @@
   gap: 6px;
   font-size: 12px;
   font-weight: 500;
-  color: #475569;
+  color: rgba(240, 237, 204, 0.8);
 }
 
 .legend-dot {
@@ -579,8 +593,8 @@
   border-radius: 50%;
 }
 
-.legend-item.sales .legend-dot { background: #2563eb; }
-.legend-item.purchases .legend-dot { background: #f59e0b; }
+.legend-item.sales .legend-dot { background: #F0EDCC; }
+.legend-item.purchases .legend-dot { background: #4ade80; }
 
 .svg-chart {
   max-height: 280px;
@@ -588,13 +602,13 @@
 
 .chart-y-label {
   font-size: 10px;
-  fill: #94a3b8;
+  fill: rgba(240, 237, 204, 0.5);
   font-weight: 500;
 }
 
 .chart-x-label {
   font-size: 11px;
-  fill: #64748b;
+  fill: rgba(240, 237, 204, 0.7);
   font-weight: 600;
 }
 
@@ -612,14 +626,14 @@
 .chart-tooltip-floating {
   position: absolute;
   z-index: 100;
-  background: rgba(15, 23, 42, 0.95);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(2, 52, 63, 0.95);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(240, 237, 204, 0.25);
   border-radius: 8px;
   padding: 12px;
-  color: white;
+  color: #F0EDCC;
   width: 180px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
   pointer-events: none;
   transform: translate(-50%, -100%);
   transition: left 0.15s ease-out, top 0.15s ease-out;
@@ -627,11 +641,11 @@
 
 .tooltip-header {
   font-size: 11px;
-  color: #94a3b8;
+  color: rgba(240, 237, 204, 0.6);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin-bottom: 6px;
-  border-bottom: 1px solid rgba(255,255,255,0.1);
+  border-bottom: 1px solid rgba(240, 237, 204, 0.15);
   padding-bottom: 4px;
 }
 
@@ -660,13 +674,13 @@
   margin-right: 6px;
 }
 
-.bullet.sales { background: #3b82f6; }
-.bullet.purchases { background: #f59e0b; }
+.bullet.sales { background: #F0EDCC; }
+.bullet.purchases { background: #4ade80; }
 .bullet.margin { background: #10b981; }
 
 .tooltip-divider {
   height: 1px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(240, 237, 204, 0.15);
   margin: 6px 0;
 }
 

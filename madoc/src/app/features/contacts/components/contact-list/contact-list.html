@@ -106,7 +106,11 @@
             </a>
             <span *ngIf="!contact.email" class="text-light">-</span>
           </td>
-          <td class="font-mono">{{ contact.tax_id || '-' }}</td>
+          <td class="font-mono">
+            <div *ngIf="contact.tax_id" style="font-size: 0.85rem;"><span class="text-muted">IF:</span> {{ contact.tax_id }}</div>
+            <div *ngIf="contact.ice" style="font-size: 0.85rem;"><span class="text-muted">ICE:</span> {{ contact.ice }}</div>
+            <div *ngIf="!contact.tax_id && !contact.ice">-</div>
+          </td>
           <td class="address-cell text-muted" title="{{ contact.address }}">{{ contact.address || '-' }}</td>
           <td class="action-cell text-right">
             <button (click)="openEditModal(contact)" class="action-btn btn-primary-light" title="Modifier la fiche">
@@ -169,9 +173,15 @@
         <input type="email" id="modal-email" class="form-control" placeholder="client@domaine.ma" [(ngModel)]="email">
       </div>
 
-      <div class="form-group">
-        <label for="modal-tax">IF / ICE (Identifiant Fiscal)</label>
-        <input type="text" id="modal-tax" class="form-control" placeholder="Ex: IF-1234567, ICE-..." [(ngModel)]="tax_id">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="modal-tax">Identifiant Fiscal (I.F.)</label>
+          <input type="text" id="modal-tax" class="form-control" placeholder="Ex: 12345678" [(ngModel)]="tax_id">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="modal-ice">I.C.E. (15 chiffres)</label>
+          <input type="text" id="modal-ice" class="form-control" placeholder="Ex: 000213..." [(ngModel)]="ice">
+        </div>
       </div>
 
       <div class="form-group">
@@ -186,3 +196,13 @@
     </footer>
   </div>
 </div>
+
+<app-confirm-modal
+  [isOpen]="isConfirmModalOpen"
+  [title]="confirmModalTitle"
+  [message]="confirmModalMessage"
+  [isDanger]="true"
+  confirmText="Supprimer"
+  (confirm)="onConfirmDelete()"
+  (cancel)="onCancelDelete()">
+</app-confirm-modal>

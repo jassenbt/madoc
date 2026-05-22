@@ -4,10 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { DbService, Contact } from '../../../../core/services/db.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { ConfirmModal } from '../../../../shared/components/confirm-modal/confirm-modal';
 
 @Component({
   selector: 'app-contact-list',
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [CommonModule, RouterModule, FormsModule, ConfirmModal],
   templateUrl: './contact-list.html',
   styleUrl: './contact-list.css',
 })
@@ -24,6 +25,11 @@ export class ContactList implements OnInit {
   // Search & Filter
   searchTerm: string = '';
 
+  isConfirmModalOpen = false;
+  confirmModalTitle = '';
+  confirmModalMessage = '';
+  confirmContactToDelete: Contact | null = null;
+
   // KPI calculations
   totalCount = 0;
   activeCount = 0; // has email
@@ -37,6 +43,7 @@ export class ContactList implements OnInit {
   // Form bindings
   name: string = '';
   tax_id: string = '';
+  ice: string = '';
   email: string = '';
   address: string = '';
 
@@ -104,6 +111,7 @@ export class ContactList implements OnInit {
     this.editingContact = null;
     this.name = '';
     this.tax_id = '';
+    this.ice = '';
     this.email = '';
     this.address = '';
     this.showModal = true;
@@ -113,6 +121,7 @@ export class ContactList implements OnInit {
     this.editingContact = contact;
     this.name = contact.name;
     this.tax_id = contact.tax_id || '';
+    this.ice = contact.ice || '';
     this.email = contact.email || '';
     this.address = contact.address || '';
     this.showModal = true;
@@ -128,10 +137,23 @@ export class ContactList implements OnInit {
       return;
     }
 
+    const cleanIce = this.ice ? this.ice.replace(/[\s-]/g, '') : '';
+    if (cleanIce && !/^\d{15}$/.test(cleanIce)) {
+      this.toastService.warning("L'I.C.E. doit contenir exactement 15 chiffres.");
+      return;
+    }
+
+    const cleanTax = this.tax_id ? this.tax_id.replace(/[\s-]/g, '') : '';
+    if (cleanTax && !/^\d{1,8}$/.test(cleanTax)) {
+      this.toastService.warning("L'Identifiant Fiscal (I.F.) doit contenir entre 1 et 8 chiffres.");
+      return;
+    }
+
     const payload: Contact = {
       name: this.name.trim(),
       type: this.contactType,
-      tax_id: this.tax_id.trim() !== '' ? this.tax_id.trim() : undefined,
+      tax_id: cleanTax !== '' ? cleanTax : undefined,
+      ice: cleanIce !== '' ? cleanIce : undefined,
       email: this.email.trim() !== '' ? this.email.trim() : undefined,
       address: this.address.trim() !== '' ? this.address.trim() : undefined,
     };
@@ -152,18 +174,33 @@ export class ContactList implements OnInit {
     }
   }
 
-  async deleteContact(contact: Contact) {
+  deleteContact(contact: Contact) {
     if (!contact.id) return;
     
     const label = this.contactType === 'client' ? 'ce client' : 'ce fournisseur';
-    if (confirm(`Voulez-vous vraiment supprimer ${label} "${contact.name}" ?`)) {
+    this.confirmModalTitle = 'Supprimer le contact';
+    this.confirmModalMessage = `Voulez-vous vraiment supprimer ${label} "${contact.name}" ? Cette action est irréversible.`;
+    this.confirmContactToDelete = contact;
+    this.isConfirmModalOpen = true;
+  }
+
+  async onConfirmDelete() {
+    if (this.confirmContactToDelete && this.confirmContactToDelete.id) {
       try {
-        await this.dbService.deleteContact(contact.id);
+        await this.dbService.deleteContact(this.confirmContactToDelete.id);
         this.toastService.success('Contact supprimé avec succès.');
         await this.loadContacts();
       } catch (e) {
-        this.toastService.error('Erreur lors de la suppression: ' + e);
+        this.toastService.error('Erreur lors de la suppression (ce contact est probablement lié à des documents existants) : ' + e);
+      } finally {
+        this.isConfirmModalOpen = false;
+        this.confirmContactToDelete = null;
       }
     }
+  }
+
+  onCancelDelete() {
+    this.isConfirmModalOpen = false;
+    this.confirmContactToDelete = null;
   }
 }
