@@ -169,6 +169,144 @@ fn open_pdf_file(app: tauri::AppHandle, bytes: Vec<u8>, filename: String) -> Res
 }
 
 #[command]
+fn db_export_database(app_handle: tauri::AppHandle) -> Result<Vec<u8>, String> {
+    let mut app_dir = app_handle.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    app_dir.push("madoc.db");
+    std::fs::read(&app_dir).map_err(|e| format!("Impossible de lire la base de données : {}", e))
+}
+
+#[command]
+fn db_import_database(
+    state: State<'_, DbState>,
+    app_handle: tauri::AppHandle,
+    bytes: Vec<u8>,
+) -> Result<(), String> {
+    let mut conn_lock = state.0.lock().map_err(|e| e.to_string())?;
+    let mut app_dir = app_handle.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    app_dir.push("madoc.db");
+
+    // Close database by replacing with dummy in-memory connection
+    let dummy_conn = rusqlite::Connection::open_in_memory().map_err(|e| e.to_string())?;
+    let old_conn = std::mem::replace(&mut *conn_lock, dummy_conn);
+    drop(old_conn); // Explicitly close active file handles
+
+    // Overwrite database file
+    std::fs::write(&app_dir, bytes).map_err(|e| format!("Impossible d'écrire la base de données : {}", e))?;
+
+    // Reopen connection
+    let new_conn = rusqlite::Connection::open(&app_dir).map_err(|e| e.to_string())?;
+    new_conn.execute("PRAGMA foreign_keys = ON;", []).map_err(|e| e.to_string())?;
+    *conn_lock = new_conn;
+
+    Ok(())
+}
+
+#[command]
+fn db_save_backup_file(path: String, bytes: Vec<u8>) -> Result<(), String> {
+    std::fs::write(&path, bytes).map_err(|e| format!("Impossible d'enregistrer la sauvegarde : {}", e))
+}
+
+#[command]
+fn db_read_backup_file(path: String) -> Result<Vec<u8>, String> {
+    std::fs::read(&path).map_err(|e| format!("Impossible de lire la sauvegarde : {}", e))
+}
+
+#[command]
+fn db_delete_backup_file(path: String) -> Result<(), String> {
+    std::fs::remove_file(&path).map_err(|e| format!("Impossible de supprimer le fichier de sauvegarde : {}", e))
+}
+
+
+#[derive(serde::Serialize)]
+struct AutoBackupFileInfo {
+    name: String,
+    path: String,
+    size: u64,
+    modified_time: u64,
+}
+
+#[command]
+fn db_save_auto_backup(
+    app_handle: tauri::AppHandle,
+    bytes: Vec<u8>,
+    filename: String,
+    max_backups: usize,
+) -> Result<String, String> {
+    let mut backup_dir = app_handle.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    backup_dir.push("auto_backups");
+    
+    std::fs::create_dir_all(&backup_dir).map_err(|e| format!("Impossible de créer le dossier d'auto-sauvegarde : {}", e))?;
+    let file_path = backup_dir.join(&filename);
+    
+    std::fs::write(&file_path, bytes).map_err(|e| format!("Impossible d'enregistrer la sauvegarde automatique : {}", e))?;
+    
+    if max_backups > 0 {
+        if let Ok(entries) = std::fs::read_dir(&backup_dir) {
+            let mut files = entries
+                .filter_map(|res| res.ok())
+                .filter(|entry| entry.path().is_file())
+                .map(|entry| {
+                    let path = entry.path();
+                    let mtime = entry.metadata().ok()
+                        .and_then(|m| m.modified().ok())
+                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map(|d| d.as_secs())
+                        .unwrap_or(0);
+                    (path, mtime)
+                })
+                .collect::<Vec<_>>();
+                
+            files.sort_by_key(|x| x.1); // Oldest first
+            
+            if files.len() > max_backups {
+                let to_delete = files.len() - max_backups;
+                for i in 0..to_delete {
+                    let _ = std::fs::remove_file(&files[i].0);
+                }
+            }
+        }
+    }
+    
+    Ok(file_path.to_string_lossy().into_owned())
+}
+
+#[command]
+fn db_list_auto_backups(app_handle: tauri::AppHandle) -> Result<Vec<AutoBackupFileInfo>, String> {
+    let mut backup_dir = app_handle.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    backup_dir.push("auto_backups");
+    
+    if !backup_dir.exists() {
+        return Ok(Vec::new());
+    }
+    
+    let mut files = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(&backup_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_file() && path.extension().map_or(false, |ext| ext == "madoc") {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if let Ok(metadata) = entry.metadata() {
+                    let size = metadata.len();
+                    let modified_time = metadata.modified().ok()
+                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map(|d| d.as_secs())
+                        .unwrap_or(0);
+                    files.push(AutoBackupFileInfo {
+                        name,
+                        path: path.to_string_lossy().into_owned(),
+                        size,
+                        modified_time,
+                    });
+                }
+            }
+        }
+    }
+    
+    files.sort_by(|a, b| b.modified_time.cmp(&a.modified_time)); // Newest first
+    Ok(files)
+}
+
+#[command]
 fn log_js(message: String) {
     println!("[JS LOG] {}", message);
 }
@@ -202,6 +340,13 @@ pub fn run() {
             db_create_account,
             db_get_journal_entries,
             db_create_journal_entry,
+            db_export_database,
+            db_import_database,
+            db_save_backup_file,
+            db_read_backup_file,
+            db_delete_backup_file,
+            db_save_auto_backup,
+            db_list_auto_backups,
             save_pdf_file,
             open_pdf_file,
             log_js,
@@ -209,3 +354,4 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
+

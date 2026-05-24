@@ -98,7 +98,7 @@
         </div>
 
         <!-- Quote References -->
-        <div class="form-group" *ngIf="docType === 'invoice' || docType === 'bl' || docType === 'purchase_order'">
+        <div class="form-group" *ngIf="docType === 'invoice' || docType === 'bl' || docType === 'purchase_order' || docType === 'bc'">
           <label for="devis_ref">Référence du Devis</label>
           <input type="text" id="devis_ref" class="form-control" [(ngModel)]="devis_ref" placeholder="ex: DEV-2026-0002">
         </div>
@@ -113,6 +113,27 @@
         <div class="form-group" *ngIf="docType === 'invoice'">
           <label for="bl_ref">Référence Bon de Livraison</label>
           <input type="text" id="bl_ref" class="form-control" [(ngModel)]="bl_ref" placeholder="ex: BL-2026-0012">
+        </div>
+      </div>
+    </div>
+
+    <!-- Dynamic Custom Metadata Fields Card -->
+    <div class="form-card metadata-card" *ngIf="metadataFields && metadataFields.length > 0" style="margin-top: 20px; margin-bottom: 20px;">
+      <div class="card-header">
+        <svg xmlns="http://www.w3.org/2000/svg" class="card-header-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <h3>Informations Complémentaires</h3>
+      </div>
+      
+      <div class="form-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 16px;">
+        <div class="form-group" *ngFor="let field of metadataFields">
+          <label [for]="field.key">
+            {{ field.label }} <span class="required" *ngIf="field.required">*</span>
+          </label>
+          <input *ngIf="field.type === 'text'" type="text" [id]="field.key" class="form-control" [(ngModel)]="metadataValues[field.key]" [placeholder]="'Saisir ' + field.label.toLowerCase() + '...'">
+          <input *ngIf="field.type === 'number'" type="number" [id]="field.key" class="form-control" [(ngModel)]="metadataValues[field.key]" placeholder="0">
+          <input *ngIf="field.type === 'date'" type="date" [id]="field.key" class="form-control" [(ngModel)]="metadataValues[field.key]">
         </div>
       </div>
     </div>

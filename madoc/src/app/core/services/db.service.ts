@@ -22,7 +22,7 @@ export interface Item {
 
 export interface Document {
   id?: number;
-  type: 'quote' | 'invoice' | 'bl' | 'purchase_order' | 'receipt' | 'bill';
+  type: 'quote' | 'invoice' | 'bl' | 'purchase_order' | 'receipt' | 'bill' | 'bc';
   contact_id: number;
   contact_name?: string;
   issue_date: string;
@@ -120,8 +120,8 @@ export class DbService {
   }
 
   // --- Documents ---
-  async getDocuments(docType?: 'quote' | 'invoice' | 'bl' | 'purchase_order' | 'receipt' | 'bill'): Promise<Document[]> {
-    return invoke<Document[]>('db_get_documents', { doc_type: docType });
+  async getDocuments(docType?: 'quote' | 'invoice' | 'bl' | 'purchase_order' | 'receipt' | 'bill' | 'bc'): Promise<Document[]> {
+    return invoke<Document[]>('db_get_documents', { docType: docType });
   }
 
   async getDocumentDetails(id: number): Promise<DocumentDetails> {
@@ -157,4 +157,35 @@ export class DbService {
   async createJournalEntry(entry: JournalEntry, lines: JournalLine[]): Promise<JournalEntry> {
     return invoke<JournalEntry>('db_create_journal_entry', { entry, lines });
   }
+
+  // --- Database Sync & Backup ---
+  async exportDatabase(): Promise<number[]> {
+    return invoke<number[]>('db_export_database');
+  }
+
+  async importDatabase(bytes: number[]): Promise<void> {
+    return invoke<void>('db_import_database', { bytes });
+  }
+
+  async saveBackupFile(path: string, bytes: number[]): Promise<void> {
+    return invoke<void>('db_save_backup_file', { path, bytes });
+  }
+
+  async readBackupFile(path: string): Promise<number[]> {
+    return invoke<number[]>('db_read_backup_file', { path });
+  }
+
+  async saveAutoBackup(bytes: number[], filename: string, maxBackups: number): Promise<string> {
+    return invoke<string>('db_save_auto_backup', { bytes, filename, maxBackups });
+  }
+
+  async listAutoBackups(): Promise<any[]> {
+    return invoke<any[]>('db_list_auto_backups');
+  }
+
+  async deleteBackupFile(path: string): Promise<void> {
+    return invoke<void>('db_delete_backup_file', { path });
+  }
 }
+
+

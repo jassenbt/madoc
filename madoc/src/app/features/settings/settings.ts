@@ -3,6 +3,8 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ToastService } from '../../core/services/toast.service';
+import { DbService } from '../../core/services/db.service';
+import { GDriveService, GDriveBackupFile } from '../../core/services/gdrive.service';
 
 export interface CompanySettings {
   name: string;
@@ -23,6 +25,18 @@ export interface CompanySettings {
 export interface PrintSettings {
   template: 'classic' | 'modern' | 'minimalist';
   accentColor: string;
+}
+
+export interface MetadataField {
+  label: string;
+  key: string;
+  type: 'text' | 'number' | 'date';
+  required: boolean;
+}
+
+export interface DocumentMetadataSetting {
+  docType: string;
+  fields: MetadataField[];
 }
 
 @Component({
@@ -60,9 +74,50 @@ export class Settings implements OnInit {
     { value: 'slate', label: 'Graphite', hex: '#64748b' }
   ];
 
+  // Custom Metadata Settings
+  metadataSettings: DocumentMetadataSetting[] = [];
+  activeMetaDocType: string = 'quote';
+  newMetaLabel: string = '';
+  newMetaType: 'text' | 'number' | 'date' = 'text';
+  newMetaRequired: boolean = false;
+
+  // Backup & Google Drive Sync State
+  isGDriveConnected = false;
+  gdriveEmail = '';
+  authCode = '';
+  clientId = ''; // Will load from localStorage or default
+  clientSecret = ''; // Will load from localStorage or default
+  showOAuthSettings = false;
+  isGDriveBackingUp = false;
+  isGDriveLoadingBackups = false;
+  gdriveBackups: GDriveBackupFile[] = [];
+  selectedGDriveBackupId = '';
+
+  // Automatic Backup State
+  autoBackupEnabled = false;
+  autoBackupInterval: 'startup' | 'hourly' | 'daily' | 'weekly' = 'daily';
+  autoBackupTarget: 'local' | 'gdrive' | 'both' = 'local';
+  maxRetention = 10;
+  lastBackupTimeStr = 'Jamais';
+  localAutoBackups: any[] = [];
+
+  // Tabbed Navigation
+  activeTab: string = 'profile';
+
+  setActiveTab(tab: string) {
+    this.activeTab = tab;
+    if (tab === 'backup') {
+      this.loadLocalAutoBackups();
+      if (this.isGDriveConnected) {
+        this.listGDriveBackups();
+      }
+    }
+  }
+
   ngOnInit() {
     this.loadSettings();
   }
+
 
   loadSettings() {
     const savedCompany = localStorage.getItem('madoc_company_settings');
@@ -92,9 +147,64 @@ export class Settings implements OnInit {
       // Seed default
       localStorage.setItem('madoc_print_settings', JSON.stringify(this.print));
     }
+
+    const savedMeta = localStorage.getItem('madoc_document_metadata_settings');
+    if (savedMeta) {
+      try {
+        this.metadataSettings = JSON.parse(savedMeta);
+      } catch (e) {
+        console.error('Failed to parse metadata settings:', e);
+      }
+    } else {
+      // Seed default metadata settings
+      this.metadataSettings = [
+        {
+          docType: 'quote',
+          fields: [{ label: 'Agent Commercial', key: 'agent_commercial', type: 'text', required: false }]
+        },
+        {
+          docType: 'bc',
+          fields: [{ label: 'N° Commande Externe', key: 'no_commande_externe', type: 'text', required: false }]
+        },
+        {
+          docType: 'bl',
+          fields: [{ label: 'Livreur', key: 'livreur', type: 'text', required: false }]
+        },
+        {
+          docType: 'invoice',
+          fields: [{ label: 'N° Contrat', key: 'no_contrat', type: 'text', required: false }]
+        }
+      ];
+      localStorage.setItem('madoc_document_metadata_settings', JSON.stringify(this.metadataSettings));
+    }
+
+    // Load Google Drive & OAuth Settings
+    this.clientId = localStorage.getItem('madoc_gdrive_client_id') || '364807490284-9r0j39a09s8f0a9sf80saf8saf8safas.apps.googleusercontent.com';
+    this.clientSecret = localStorage.getItem('madoc_gdrive_client_secret') || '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f';
+    this.isGDriveConnected = localStorage.getItem('madoc_gdrive_connected') === 'true';
+    this.gdriveEmail = localStorage.getItem('madoc_gdrive_email') || '';
+
+    if (this.isGDriveConnected) {
+      this.listGDriveBackups();
+    }
+
+    // Load Automatic Backup Settings
+    this.autoBackupEnabled = localStorage.getItem('madoc_backup_auto_enabled') === 'true';
+    this.autoBackupInterval = (localStorage.getItem('madoc_backup_auto_interval') as any) || 'daily';
+    this.autoBackupTarget = (localStorage.getItem('madoc_backup_auto_target') as any) || 'local';
+    const retentionVal = localStorage.getItem('madoc_backup_max_retention');
+    this.maxRetention = retentionVal ? parseInt(retentionVal, 10) : 10;
+    const lastTime = localStorage.getItem('madoc_backup_last_time');
+    this.lastBackupTimeStr = lastTime ? new Date(lastTime).toLocaleString() : 'Jamais';
+
+    this.loadLocalAutoBackups();
   }
 
-  constructor(private toastService: ToastService) {}
+  constructor(
+    private toastService: ToastService,
+    private dbService: DbService,
+    private gdriveService: GDriveService
+  ) { }
 
   saveSettings() {
     // Validate Moroccan Legal IDs
@@ -129,6 +239,14 @@ export class Settings implements OnInit {
     try {
       localStorage.setItem('madoc_company_settings', JSON.stringify(this.company));
       localStorage.setItem('madoc_print_settings', JSON.stringify(this.print));
+      localStorage.setItem('madoc_document_metadata_settings', JSON.stringify(this.metadataSettings));
+
+      // Save Automatic Backup Settings
+      localStorage.setItem('madoc_backup_auto_enabled', String(this.autoBackupEnabled));
+      localStorage.setItem('madoc_backup_auto_interval', this.autoBackupInterval);
+      localStorage.setItem('madoc_backup_auto_target', this.autoBackupTarget);
+      localStorage.setItem('madoc_backup_max_retention', String(this.maxRetention));
+
       this.toastService.success('Paramètres enregistrés avec succès !');
     } catch (e) {
       this.toastService.error('Erreur lors de la sauvegarde: ' + e);
@@ -161,5 +279,459 @@ export class Settings implements OnInit {
 
   removeLogo() {
     this.company.logoUrl = '';
+  }
+
+  getActiveMetaFields(): MetadataField[] {
+    const setting = this.metadataSettings.find(s => s.docType === this.activeMetaDocType);
+    return setting ? setting.fields : [];
+  }
+
+  addMetadataField() {
+    if (!this.newMetaLabel.trim()) {
+      this.toastService.error("Veuillez saisir un libellé de champ.");
+      return;
+    }
+
+    let setting = this.metadataSettings.find(s => s.docType === this.activeMetaDocType);
+    if (!setting) {
+      setting = { docType: this.activeMetaDocType, fields: [] };
+      this.metadataSettings.push(setting);
+    }
+
+    const key = this.newMetaLabel.toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '') // remove accents
+      .replace(/[^a-z0-9]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_+|_+$/g, '');
+
+    if (setting.fields.some(f => f.key === key)) {
+      this.toastService.error("Un champ avec ce libellé existe déjà.");
+      return;
+    }
+
+    setting.fields.push({
+      label: this.newMetaLabel.trim(),
+      key,
+      type: this.newMetaType,
+      required: this.newMetaRequired
+    });
+
+    this.newMetaLabel = '';
+    this.newMetaType = 'text';
+    this.newMetaRequired = false;
+    this.toastService.success("Champ de métadonnée ajouté.");
+  }
+
+  removeMetadataField(key: string) {
+    const setting = this.metadataSettings.find(s => s.docType === this.activeMetaDocType);
+    if (setting) {
+      setting.fields = setting.fields.filter(f => f.key !== key);
+      this.toastService.success("Champ de métadonnée supprimé.");
+    }
+  }
+
+  // ==========================================
+  // LOCAL BACKUP & RESTORE METHODS
+  // ==========================================
+
+  async exportLocalBackup() {
+    try {
+      this.toastService.success('Préparation de la sauvegarde...');
+      // 1. Export database bytes from SQLite
+      const dbBytes = await this.dbService.exportDatabase();
+
+      // 2. Scan localStorage for any madoc settings
+      const settingsKeys = [
+        'madoc_company_settings',
+        'madoc_print_settings',
+        'madoc_print_options',
+        'madoc_document_metadata_settings',
+        'madoc_gdrive_connected',
+        'madoc_gdrive_email',
+        'madoc_gdrive_refresh_token',
+        'madoc_gdrive_client_id',
+        'madoc_gdrive_client_secret'
+      ];
+
+      const settings: { [key: string]: string | null } = {};
+      for (const key of settingsKeys) {
+        settings[key] = localStorage.getItem(key);
+      }
+
+      // Add dynamic metadata document values and attachments
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('madoc_doc_metadata_values_') || key.startsWith('madoc_bill_attachment_'))) {
+          settings[key] = localStorage.getItem(key);
+        }
+      }
+
+      const backupBundle = {
+        version: '1.0',
+        backup_date: new Date().toISOString(),
+        db_bytes: dbBytes,
+        settings: settings
+      };
+
+      // 3. Open save dialog
+      const { save } = await import('@tauri-apps/plugin-dialog');
+      const filePath = await save({
+        title: 'Enregistrer la Sauvegarde',
+        defaultPath: `madoc_backup_${new Date().toISOString().split('T')[0]}_${Date.now()}.madoc`,
+        filters: [{ name: 'MADOC Backup', extensions: ['madoc'] }]
+      });
+
+      if (!filePath) {
+        this.toastService.warning('Sauvegarde annulée.');
+        return;
+      }
+
+      // 4. Convert bundle to string/bytes and write file
+      const bundleString = JSON.stringify(backupBundle);
+      const encoder = new TextEncoder();
+      const bytesArray = Array.from(encoder.encode(bundleString));
+
+      await this.dbService.saveBackupFile(filePath, bytesArray);
+      this.toastService.success('Sauvegarde locale créée avec succès !');
+    } catch (e: any) {
+      console.error(e);
+      this.toastService.error('Erreur lors de la sauvegarde : ' + (e.message || e));
+    }
+  }
+
+  async importLocalBackup() {
+    try {
+      const { open } = await import('@tauri-apps/plugin-dialog');
+      const selected = await open({
+        title: 'Sélectionner une Sauvegarde',
+        multiple: false,
+        filters: [{ name: 'MADOC Backup', extensions: ['madoc'] }]
+      });
+
+      if (!selected) {
+        this.toastService.warning('Restauration annulée.');
+        return;
+      }
+
+      const filePath = typeof selected === 'string' ? selected : (selected as any).path ?? '';
+      this.toastService.success('Lecture de la sauvegarde...');
+
+      const bytesArray = await this.dbService.readBackupFile(filePath);
+      const decoder = new TextDecoder();
+      const bundleString = decoder.decode(new Uint8Array(bytesArray));
+      const backupBundle = JSON.parse(bundleString);
+
+      if (backupBundle.version !== '1.0' || !backupBundle.db_bytes || !backupBundle.settings) {
+        throw new Error('Format de sauvegarde invalide.');
+      }
+
+      this.toastService.success('Restauration des données SQLite et LocalStorage...');
+
+      // 1. Restore localStorage keys
+      const settings = backupBundle.settings;
+      for (const key of Object.keys(settings)) {
+        if (settings[key] !== null) {
+          localStorage.setItem(key, settings[key]);
+        } else {
+          localStorage.removeItem(key);
+        }
+      }
+
+      // 2. Restore database in Rust
+      await this.dbService.importDatabase(backupBundle.db_bytes);
+
+      this.toastService.success('Données restaurées ! Rechargement de l\'application...');
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
+
+    } catch (e: any) {
+      console.error(e);
+      this.toastService.error('Échec de la restauration : ' + (e.message || e));
+    }
+  }
+
+  // ==========================================
+  // GOOGLE DRIVE SYNC METHODS
+  // ==========================================
+
+  getGoogleAuthUrl() {
+    const scope = encodeURIComponent('https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email');
+    const redirectUri = encodeURIComponent('http://localhost');
+    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${this.clientId}&redirect_uri=${redirectUri}&response_type=code&scope=${scope}&access_type=offline&prompt=select_account`;
+
+    // Open in browser
+    import('@tauri-apps/plugin-opener').then(m => {
+      m.openUrl(authUrl);
+      this.toastService.success('Page d\'autorisation ouverte dans votre navigateur.');
+    }).catch(e => {
+      console.error(e);
+      window.open(authUrl, '_blank');
+    });
+  }
+
+  async connectGDrive() {
+    if (!this.authCode.trim()) {
+      this.toastService.error('Veuillez saisir le code d\'autorisation Google ou l\'adresse URL complète.');
+      return;
+    }
+
+    try {
+      this.toastService.success('Connexion à Google Drive en cours...');
+
+      let code = this.authCode.trim();
+      if (code.includes('code=')) {
+        try {
+          const urlParams = new URLSearchParams(code.split('?')[1]);
+          code = urlParams.get('code') || code;
+        } catch (e) {
+          console.error('Failed to parse URL query params', e);
+        }
+      }
+
+      // Save OAuth config in localStorage
+      localStorage.setItem('madoc_gdrive_client_id', this.clientId);
+      localStorage.setItem('madoc_gdrive_client_secret', this.clientSecret);
+
+      // Exchange code for tokens
+      const tokenData = await this.gdriveService.exchangeAuthCode(code, this.clientId, this.clientSecret);
+      const refreshToken = tokenData.refresh_token;
+      const accessToken = tokenData.access_token;
+
+      if (!refreshToken) {
+        throw new Error('Aucun Refresh Token reçu. Si vous vous êtes déjà connecté auparavant, révoquez d\'abord l\'accès dans vos paramètres Google ou utilisez une fenêtre privée.');
+      }
+
+      // Fetch user profile email
+      const userInfo = await this.gdriveService.getUserInfo(accessToken);
+      const email = userInfo.email || 'Utilisateur Google';
+
+      // Persist credentials
+      localStorage.setItem('madoc_gdrive_connected', 'true');
+      localStorage.setItem('madoc_gdrive_email', email);
+      localStorage.setItem('madoc_gdrive_refresh_token', refreshToken);
+
+      this.isGDriveConnected = true;
+      this.gdriveEmail = email;
+      this.authCode = '';
+
+      this.toastService.success(`Connecté avec succès en tant que ${email} !`);
+
+      // Auto list backups
+      await this.listGDriveBackups();
+
+    } catch (e: any) {
+      console.error(e);
+      this.toastService.error('Erreur de connexion : ' + (e.message || e));
+    }
+  }
+
+  disconnectGDrive() {
+    localStorage.removeItem('madoc_gdrive_connected');
+    localStorage.removeItem('madoc_gdrive_email');
+    localStorage.removeItem('madoc_gdrive_refresh_token');
+
+    this.isGDriveConnected = false;
+    this.gdriveEmail = '';
+    this.gdriveBackups = [];
+    this.selectedGDriveBackupId = '';
+
+    this.toastService.success('Déconnecté de Google Drive.');
+  }
+
+  async getActiveAccessToken(): Promise<string> {
+    const refreshToken = localStorage.getItem('madoc_gdrive_refresh_token');
+    if (!refreshToken) {
+      throw new Error('Non connecté à Google Drive.');
+    }
+
+    const refreshData = await this.gdriveService.refreshAccessToken(refreshToken, this.clientId, this.clientSecret);
+    return refreshData.access_token;
+  }
+
+  async backupToGDrive() {
+    this.isGDriveBackingUp = true;
+    this.toastService.success('Préparation et envoi de la sauvegarde...');
+
+    try {
+      const accessToken = await this.getActiveAccessToken();
+      const folderId = await this.gdriveService.getOrCreateBackupsFolder(accessToken);
+
+      // 1. Export database bytes
+      const dbBytes = await this.dbService.exportDatabase();
+
+      // 2. Scan localStorage settings
+      const settingsKeys = [
+        'madoc_company_settings',
+        'madoc_print_settings',
+        'madoc_print_options',
+        'madoc_document_metadata_settings',
+        'madoc_gdrive_connected',
+        'madoc_gdrive_email',
+        'madoc_gdrive_refresh_token',
+        'madoc_gdrive_client_id',
+        'madoc_gdrive_client_secret'
+      ];
+
+      const settings: { [key: string]: string | null } = {};
+      for (const key of settingsKeys) {
+        settings[key] = localStorage.getItem(key);
+      }
+
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('madoc_doc_metadata_values_') || key.startsWith('madoc_bill_attachment_'))) {
+          settings[key] = localStorage.getItem(key);
+        }
+      }
+
+      const backupBundle = {
+        version: '1.0',
+        backup_date: new Date().toISOString(),
+        db_bytes: dbBytes,
+        settings: settings
+      };
+
+      const fileName = `madoc_backup_${new Date().toISOString().split('T')[0]}_${Date.now()}.madoc`;
+
+      // 3. Upload file
+      await this.gdriveService.uploadBackup(accessToken, folderId, fileName, backupBundle);
+
+      this.toastService.success('Sauvegarde synchronisée sur votre Google Drive !');
+      await this.listGDriveBackups();
+
+    } catch (e: any) {
+      console.error(e);
+      this.toastService.error('Échec de la sauvegarde Google Drive : ' + (e.message || e));
+    } finally {
+      this.isGDriveBackingUp = false;
+    }
+  }
+
+  async listGDriveBackups() {
+    this.isGDriveLoadingBackups = true;
+    try {
+      const accessToken = await this.getActiveAccessToken();
+      const folderId = await this.gdriveService.getOrCreateBackupsFolder(accessToken);
+      this.gdriveBackups = await this.gdriveService.listBackups(accessToken, folderId);
+    } catch (e: any) {
+      console.error('Failed to list backups:', e);
+    } finally {
+      this.isGDriveLoadingBackups = false;
+    }
+  }
+
+  async restoreFromGDrive() {
+    if (!this.selectedGDriveBackupId) {
+      this.toastService.error('Veuillez sélectionner un fichier de sauvegarde à restaurer.');
+      return;
+    }
+
+    if (!confirm('Attention : Cette opération écrasera toutes vos données actuelles (base de données SQLite et paramètres). Voulez-vous continuer ?')) {
+      return;
+    }
+
+    try {
+      this.toastService.success('Téléchargement de la sauvegarde depuis Google Drive...');
+      const accessToken = await this.getActiveAccessToken();
+      const backupBundle = await this.gdriveService.downloadBackup(accessToken, this.selectedGDriveBackupId);
+
+      if (backupBundle.version !== '1.0' || !backupBundle.db_bytes || !backupBundle.settings) {
+        throw new Error('Format de sauvegarde Google Drive invalide.');
+      }
+
+      this.toastService.success('Restauration des données SQLite et LocalStorage...');
+
+      // 1. Restore settings
+      const settings = backupBundle.settings;
+      for (const key of Object.keys(settings)) {
+        if (settings[key] !== null) {
+          localStorage.setItem(key, settings[key]);
+        } else {
+          localStorage.removeItem(key);
+        }
+      }
+
+      // 2. Restore database in Rust
+      await this.dbService.importDatabase(backupBundle.db_bytes);
+
+      this.toastService.success('Données Google Drive restaurées avec succès ! Rechargement...');
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
+
+    } catch (e: any) {
+      console.error(e);
+      this.toastService.error('Échec de la restauration Cloud : ' + (e.message || e));
+    }
+  }
+
+  // ==========================================
+  // AUTOMATED BACKUP MANAGEMENT
+  // ==========================================
+
+  async loadLocalAutoBackups() {
+    try {
+      this.localAutoBackups = await this.dbService.listAutoBackups();
+    } catch (e) {
+      console.error('Failed to load local auto backups:', e);
+    }
+  }
+
+  async deleteLocalAutoBackup(filePath: string) {
+    if (!confirm('Voulez-vous vraiment supprimer définitivement cette sauvegarde automatique ?')) {
+      return;
+    }
+
+    try {
+      await this.dbService.deleteBackupFile(filePath);
+      this.toastService.success('Sauvegarde automatique supprimée.');
+      await this.loadLocalAutoBackups();
+    } catch (e: any) {
+      console.error(e);
+      this.toastService.error('Erreur lors de la suppression : ' + (e.message || e));
+    }
+  }
+
+  async restoreLocalAutoBackup(filePath: string) {
+    if (!confirm('Attention : Cette opération écrasera toutes vos données actuelles (base de données SQLite et paramètres). Voulez-vous continuer ?')) {
+      return;
+    }
+
+    try {
+      this.toastService.success('Restauration depuis la sauvegarde automatique locale...');
+
+      const bytesArray = await this.dbService.readBackupFile(filePath);
+      const decoder = new TextDecoder();
+      const bundleString = decoder.decode(new Uint8Array(bytesArray));
+      const backupBundle = JSON.parse(bundleString);
+
+      if (backupBundle.version !== '1.0' || !backupBundle.db_bytes || !backupBundle.settings) {
+        throw new Error('Format de sauvegarde automatique invalide.');
+      }
+
+      // 1. Restore localStorage keys
+      const settings = backupBundle.settings;
+      for (const key of Object.keys(settings)) {
+        if (settings[key] !== null) {
+          localStorage.setItem(key, settings[key]);
+        } else {
+          localStorage.removeItem(key);
+        }
+      }
+
+      // 2. Restore database in Rust
+      await this.dbService.importDatabase(backupBundle.db_bytes);
+
+      this.toastService.success('Données restaurées avec succès ! Rechargement de l\'application...');
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
+
+    } catch (e: any) {
+      console.error(e);
+      this.toastService.error('Échec de la restauration : ' + (e.message || e));
+    }
   }
 }

@@ -1,8 +1,9 @@
 import { CommonModule } from "@angular/common";
-import { Component } from "@angular/core";
+import { Component, OnInit } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { invoke } from "@tauri-apps/api/core";
 import { DashboardLayout } from "./layout/dashboard-layout/dashboard-layout";
+import { BackupSchedulerService } from "./core/services/backup-scheduler.service";
 
 @Component({
   selector: "app-root",
@@ -10,7 +11,13 @@ import { DashboardLayout } from "./layout/dashboard-layout/dashboard-layout";
   templateUrl: "./app.component.html",
   styleUrl: "./app.component.css",
 })
-export class AppComponent {
+export class AppComponent implements OnInit {
+  constructor(private backupScheduler: BackupSchedulerService) {}
+
+  ngOnInit() {
+    this.backupScheduler.initScheduler();
+  }
+
  // Key Performance Indicators
   kpiMetrics = [
     { title: 'Monthly Revenue', value: '124,500 MAD', trend: '+12%', isPositive: true },

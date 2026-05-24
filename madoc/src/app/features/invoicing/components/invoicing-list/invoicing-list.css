@@ -490,194 +490,71 @@
   gap: 12px;
 }
 
-/* ══════════════════════════════════════════
-   PRINT SHEET — clean single-page design
-   ps-* prefix keeps it isolated
-   color-* and tmpl-* for flex configurations
-   ══════════════════════════════════════════ */
+/* ==========================================================================
+   PRINT SHEET  – Professional clean invoice layout
+   All classes prefixed ps-* to avoid collision
+   ========================================================================== */
 
+/* ── CSS variables (color themes) ── */
 .print-sheet {
-  --ps-primary: #02343F;
-  --ps-primary-light: #f8fafc;
-  --ps-border-color: #cbd5e1;
-  --ps-accent-bar-display: block;
-  --ps-meta-background: #f8fafc;
-  --ps-party-right-bg: #f0f9ff;
-  --ps-party-right-border: #bae6fd;
+  --ps-primary:        #02343F;
+  --ps-primary-dim:    rgba(2,52,63,0.06);
+  --ps-border:         #e2e8f0;
+  --ps-border-strong:  #c8d3de;
+  --ps-text:           #111827;
+  --ps-muted-text:     #6b7280;
+  --ps-faint-text:     #9ca3af;
+  --ps-row-even:       #f9fafb;
+  --ps-accent-bar-h:   4px;
+}
+.print-sheet.color-indigo  { --ps-primary: #4338ca; --ps-primary-dim: rgba(67,56,202,0.05); }
+.print-sheet.color-blue    { --ps-primary: #1d4ed8; --ps-primary-dim: rgba(29,78,216,0.05); }
+.print-sheet.color-emerald { --ps-primary: #047857; --ps-primary-dim: rgba(4,120,87,0.05);  }
+.print-sheet.color-slate   { --ps-primary: #374151; --ps-primary-dim: rgba(55,65,81,0.05);  }
 
+/* ── Base sheet ── */
+.print-sheet {
   background: #fff;
   width: 210mm;
-  min-height: 297mm;
+  min-height: 294mm;
   padding: 14mm 16mm 12mm;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+  box-shadow: 0 20px 56px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.05);
   border-radius: 3px;
-  color: #1a1a2e;
+  color: var(--ps-text);
   box-sizing: border-box;
-  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
-  font-size: 11px;
-  line-height: 1.45;
+  font-family: 'Inter', 'Helvetica Neue', 'Segoe UI', Arial, sans-serif;
+  font-size: 10px;
+  line-height: 1.55;
   position: relative;
   display: flex;
   flex-direction: column;
+  overflow: visible;
 }
 
-/* --- Accent Colors System --- */
-.print-sheet.color-indigo {
-  --ps-primary: #4f46e5;
-  --ps-primary-light: #f5f3ff;
-  --ps-border-color: #ddd6fe;
-  --ps-party-right-bg: #f5f3ff;
-  --ps-party-right-border: #c7d2fe;
-}
-.print-sheet.color-blue {
-  --ps-primary: #2563eb;
-  --ps-primary-light: #eff6ff;
-  --ps-border-color: #bfdbfe;
-  --ps-party-right-bg: #eff6ff;
-  --ps-party-right-border: #93c5fd;
-}
-.print-sheet.color-emerald {
-  --ps-primary: #059669;
-  --ps-primary-light: #ecfdf5;
-  --ps-border-color: #a7f3d0;
-  --ps-party-right-bg: #ecfdf5;
-  --ps-party-right-border: #6ee7b7;
-}
-.print-sheet.color-slate {
-  --ps-primary: #475569;
-  --ps-primary-light: #f8fafc;
-  --ps-border-color: #cbd5e1;
-  --ps-party-right-bg: #f1f5f9;
-  --ps-party-right-border: #cbd5e1;
-}
-
-/* --- Template Overrides --- */
-
-/* 1. Classic Template Style */
-.print-sheet.tmpl-classic {
-  border: 1px solid var(--ps-border-color);
-  padding: 16mm 18mm 14mm;
-}
-.print-sheet.tmpl-classic .ps-accent-bar {
-  display: none;
-}
-.print-sheet.tmpl-classic .ps-table th {
-  background: var(--ps-primary);
-}
-.print-sheet.tmpl-classic .ps-party-box {
-  background: #fff;
-  border: 1px solid var(--ps-border-color);
-}
-.print-sheet.tmpl-classic .ps-party-right {
-  background: #fff;
-  border: 1.5px solid var(--ps-primary);
-}
-
-/* 2. Minimalist Template Style */
-.print-sheet.tmpl-minimalist {
-  --ps-primary: #000000;
-  --ps-primary-light: #ffffff;
-  --ps-border-color: #cbd5e1;
-  --ps-meta-background: #ffffff;
-  --ps-party-right-bg: #ffffff;
-  --ps-party-right-border: #cbd5e1;
-  padding: 14mm 14mm 12mm;
-}
-.print-sheet.tmpl-minimalist .ps-accent-bar {
-  display: none;
-}
-.print-sheet.tmpl-minimalist .ps-divider {
-  background: #000000;
-  height: 1px;
-}
-.print-sheet.tmpl-minimalist .ps-party-box {
-  background: transparent !important;
-  border-color: #cbd5e1;
-}
-.print-sheet.tmpl-minimalist .ps-table th {
-  background: transparent;
-  color: #000000;
-  font-weight: 700;
-  border-bottom: 2px solid #000000;
-  padding: 6px 4px;
-}
-.print-sheet.tmpl-minimalist .ps-table td {
-  border-bottom: 1px solid #cbd5e1;
-  padding: 6px 4px;
-}
-.print-sheet.tmpl-minimalist .ps-grand-total {
-  background: #000000 !important;
-  color: #ffffff !important;
-}
-
-/* 3. Modern Template Style */
-.print-sheet.tmpl-modern .ps-th {
-  background: var(--ps-primary-light) !important;
-  color: var(--ps-primary) !important;
-  border-bottom: 2px solid var(--ps-primary) !important;
-  font-weight: 700 !important;
-}
-.print-sheet.tmpl-modern .ps-row-alt td {
-  background: var(--ps-primary-light) !important;
-}
-
-/* Page break optimization for PDF generation & printing */
-.ps-table tr,
-.ps-bottom-section,
-.ps-sigs,
-.ps-footer {
-  page-break-inside: avoid !important;
-  break-inside: avoid !important;
-}
-
-
-/* — Accent bar — */
-.ps-accent-bar {
-  height: 4px;
-  background: var(--ps-primary);
-  border-radius: 2px;
-  margin-bottom: 14px;
-  display: var(--ps-accent-bar-display);
-}
-
-/* — Header — */
-.ps-header {
+/* ==========================================================================
+   HEADER BAND
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.ps-header-band {
   display: flex;
-  justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 12px;
+  justify-content: space-between;
   gap: 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ps-primary);
+  margin-bottom: 10px;
 }
 
-.ps-company {
+/* Left brand block */
+.ps-brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   flex: 1;
 }
 
-.ps-company-name {
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--ps-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin-bottom: 4px;
-}
-
-.ps-company-meta {
-  font-size: 9.5px;
-  color: #64748b;
-  line-height: 1.5;
-}
-
-/* Logo & Initials Styles */
-.ps-logo-container {
-  display: flex;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
 .ps-logo-img {
-  height: 52px;
-  max-width: 160px;
+  height: 48px;
+  max-width: 150px;
   object-fit: contain;
 }
 
@@ -685,360 +562,520 @@
   width: 44px;
   height: 44px;
   background: var(--ps-primary);
-  color: #ffffff;
+  color: #fff;
   border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
   letter-spacing: 0.05em;
+  flex-shrink: 0;
 }
 
-.ps-company-name-small {
-  font-size: 12px;
-  font-weight: 700;
+.ps-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ps-company-name {
+  font-size: 15px;
+  font-weight: 800;
   color: var(--ps-primary);
   text-transform: uppercase;
-  display: inline-block;
-  margin-top: 4px;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
 }
 
+.ps-company-sub {
+  font-size: 8.5px;
+  color: var(--ps-muted-text);
+  line-height: 1.5;
+}
+
+/* Right document info */
 .ps-docinfo {
   text-align: right;
   flex-shrink: 0;
 }
 
-.ps-doctype {
-  font-size: 20px;
-  font-weight: 900;
-  color: var(--ps-primary);
+.ps-doctype-badge {
+  display: inline-block;
+  background: var(--ps-primary);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  padding: 5px 16px;
+  border-radius: 2px;
   margin-bottom: 8px;
 }
 
-.ps-meta-table {
-  border-collapse: collapse;
-  margin-left: auto;
+.ps-doc-metas {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
-.ps-meta-table td {
-  padding: 2px 0;
-  font-size: 10px;
+.ps-doc-meta-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
-.ps-meta-label {
-  color: #94a3b8;
-  font-weight: 600;
+.ps-doc-meta-key {
+  font-size: 8px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  padding-right: 14px !important;
-  white-space: nowrap;
-}
-
-.ps-meta-value {
-  color: #1e293b;
-  font-weight: 600;
+  letter-spacing: 0.07em;
+  color: var(--ps-faint-text);
+  min-width: 48px;
   text-align: right;
 }
 
-/* — Divider — */
-.ps-divider {
-  height: 1.5px;
-  background: var(--ps-primary);
-  margin-bottom: 10px;
-  border-radius: 1px;
+.ps-doc-meta-val {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ps-text);
 }
 
-/* — References — */
-.ps-references {
-  background: #fef3c7;
-  border-left: 3px solid #f59e0b;
-  padding: 5px 10px;
-  font-size: 9.5px;
-  color: #78350f;
-  border-radius: 0 3px 3px 0;
-  margin-bottom: 10px;
-}
-
-/* — Parties — */
-.ps-parties {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   PARTIES STRIP  (slim inline)
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.ps-parties-strip {
+  display: flex;
+  align-items: flex-start;
   gap: 12px;
-  margin-bottom: 14px;
-}
-
-.ps-party-box {
-  border: 1px solid var(--ps-border-color);
+  padding: 8px 12px;
+  background: var(--ps-primary-dim);
   border-radius: 4px;
-  padding: 8px 11px;
-  background: #f8fafc;
+  margin-bottom: 8px;
 }
 
-.ps-party-right {
-  background: var(--ps-party-right-bg) !important;
-  border-color: var(--ps-party-right-border) !important;
+.ps-party-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
 }
 
-.ps-party-label {
-  font-size: 8.5px;
-  font-weight: 700;
+.ps-party-col-right {
+  text-align: right;
+  align-items: flex-end;
+}
+
+.ps-party-arrow {
+  font-size: 16px;
+  color: var(--ps-faint-text);
+  align-self: center;
+  flex-shrink: 0;
+}
+
+.ps-party-kicker {
+  font-size: 7.5px;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #94a3b8;
-  margin-bottom: 3px;
+  letter-spacing: 0.1em;
+  color: var(--ps-faint-text);
 }
 
 .ps-party-name {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 800;
   color: var(--ps-primary);
-  margin-bottom: 3px;
+  line-height: 1.3;
 }
 
-.ps-party-details {
+.ps-party-sub {
+  font-size: 8.5px;
+  color: var(--ps-muted-text);
+  line-height: 1.5;
+}
+
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   REFS CHIPS
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.ps-refs-row {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  font-size: 9.5px;
-  color: #64748b;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 
-/* — Table — */
+.ps-ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #78350f;
+  font-size: 8.5px;
+  padding: 2px 8px;
+  border-radius: 3px;
+}
+
+.ps-ref-chip-meta {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   ITEMS TABLE  (the hero)
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .ps-table {
   width: 100%;
   border-collapse: collapse;
   margin-bottom: 10px;
+  flex: 1;  /* grow to fill remaining space */
 }
 
+/* Header row */
 .ps-th {
   background: var(--ps-primary);
   color: #fff;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 8.5px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 7px 10px;
+  letter-spacing: 0.08em;
+  padding: 8px 11px;
+  white-space: nowrap;
 }
 
-.ps-th-desc { text-align: left; border-radius: 3px 0 0 0; }
-.ps-th-num  { text-align: right; }
-.ps-th:last-child { border-radius: 0 3px 0 0; }
+.ps-th-desc  { text-align: left;  width: 46%; }
+.ps-th-num   { text-align: right; }
+.ps-th-total { text-align: right; }
+
+/* Body rows - clean, no zebra */
+.ps-row td {
+  border-bottom: 1px solid var(--ps-border);
+}
+.ps-row:last-child td {
+  border-bottom: 1.5px solid var(--ps-border-strong);
+}
 
 .ps-td {
-  padding: 7px 10px;
-  border-bottom: 1px solid #f1f5f9;
-  vertical-align: top;
-  font-size: 9.5px;
+  padding: 8px 11px;
+  vertical-align: middle;
+  font-size: 10px;
 }
 
-.ps-td-desc { text-align: left; }
-.ps-td-num  { text-align: right; white-space: nowrap; }
+.ps-td-desc  { text-align: left; }
+.ps-td-num   { text-align: right; white-space: nowrap; color: var(--ps-muted-text); }
+.ps-td-total {
+  text-align: right;
+  font-weight: 700;
+  color: var(--ps-text);
+  white-space: nowrap;
+}
 
-.ps-row-alt td { background: #f8fafc; }
-
-.ps-item-sku {
-  display: block;
+.ps-item-name {
+  font-size: 10px;
   font-weight: 600;
-  color: #1e293b;
-  font-size: 11px;
+  color: var(--ps-text);
+  line-height: 1.4;
 }
 
 .ps-item-desc {
-  display: block;
-  font-size: 9px;
-  color: #94a3b8;
-  margin-top: 1.5px;
+  font-size: 8.5px;
+  color: var(--ps-faint-text);
+  margin-top: 2px;
+  line-height: 1.4;
 }
 
-/* — Bottom section: spelled + payment (left) + totals (right) — */
-.ps-bottom-section {
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   BOTTOM: payment info + totals box
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.ps-bottom {
   display: flex;
   align-items: flex-start;
   gap: 16px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .ps-bottom-left {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.ps-spelled-label {
-  font-size: 8px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #94a3b8;
-  margin-bottom: 2px;
-}
-
-.ps-spelled-amount {
-  font-size: 9.5px;
-  font-style: italic;
-  color: #1e293b;
-  font-weight: 600;
-  margin-bottom: 8px;
-  line-height: 1.4;
-}
-
-.ps-payment {
-  font-size: 8.5px;
-  color: #475569;
+.ps-spelled {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding: 7px 10px;
+  background: #f9fafb;
+  border: 1px solid var(--ps-border);
+  border-radius: 3px;
 }
 
-.ps-payment-row {
-  display: flex;
-  gap: 6px;
-}
-
-.ps-payment-label {
+.ps-spelled-label {
+  font-size: 7px;
   font-weight: 700;
-  color: #64748b;
-  min-width: 70px;
-  flex-shrink: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ps-faint-text);
 }
 
-/* — Totals box — */
-.ps-totals {
+.ps-spelled-val {
+  font-size: 9.5px;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--ps-text);
+  line-height: 1.4;
+}
+
+.ps-pay-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ps-pay-row {
+  display: flex;
+  gap: 8px;
+  font-size: 9px;
+  color: var(--ps-muted-text);
+  align-items: baseline;
+  border-bottom: 1px dotted var(--ps-border);
+  padding-bottom: 3px;
+}
+
+.ps-pay-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+.ps-pay-row span { min-width: 110px; font-size: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+.ps-pay-row strong {
+  color: var(--ps-text);
+  font-weight: 700;
+}
+
+.ps-rib-row strong {
+  font-family: 'Courier New', monospace;
+  font-size: 8px;
+  letter-spacing: 0.03em;
+}
+
+/* Totals box */
+.ps-totals-box {
   width: 220px;
   flex-shrink: 0;
-  border: 1px solid #e2e8f0;
-  border-radius: 4px;
+  border: 1px solid var(--ps-border-strong);
+  border-radius: 3px;
   overflow: hidden;
 }
 
 .ps-total-row {
   display: flex;
   justify-content: space-between;
-  padding: 4px 8px;
-  font-size: 9.5px;
-  color: #64748b;
-  border-bottom: 1px solid #f1f5f9;
+  align-items: center;
+  padding: 6px 12px;
+  font-size: 9px;
+  color: var(--ps-muted-text);
+  border-bottom: 1px solid var(--ps-border);
+  background: #fff;
+}
+
+.ps-total-row span:first-child {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 7.5px;
+}
+
+.ps-total-row span:last-child {
+  font-weight: 700;
+  color: var(--ps-text);
+  font-variant-numeric: tabular-nums;
+  font-family: 'Courier New', monospace;
+  font-size: 10px;
 }
 
 .ps-total-row:last-child { border-bottom: none; }
 
-.ps-grand-total {
-  background: var(--ps-primary);
+.ps-total-grand {
+  background: var(--ps-primary) !important;
   color: #fff !important;
-  font-weight: 700;
-  font-size: 11px !important;
+  padding: 9px 12px !important;
+  border-bottom: none !important;
 }
 
-.ps-grand-total span { color: #fff !important; }
+.ps-total-grand span:first-child {
+  font-size: 8px !important;
+  font-weight: 800 !important;
+  color: rgba(255,255,255,0.85) !important;
+  letter-spacing: 0.1em !important;
+}
 
-/* Attachment Reference inside sheet */
-.ps-attachment-ref {
-  margin-top: 6px;
-  margin-bottom: 14px;
-  padding: 6px 12px;
-  background: #f8fafc;
-  border: 1px dashed var(--ps-border-color);
-  border-radius: 4px;
-  font-size: 9.5px;
-  color: #475569;
+.ps-total-grand span:last-child {
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  color: #fff !important;
+}
+
+/* Attachment row */
+.ps-attach-row {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-bottom: 8px;
+  padding: 5px 10px;
+  background: #f8fafc;
+  border: 1px dashed var(--ps-border-strong);
+  border-radius: 4px;
+  font-size: 9px;
 }
 
-.ps-attach-label {
-  font-weight: 700;
-  text-transform: uppercase;
-  font-size: 8.5px;
-  color: #94a3b8;
-  letter-spacing: 0.04em;
-}
+.ps-attach-label { font-weight: 700; text-transform: uppercase; font-size: 8px; color: var(--ps-faint-text); letter-spacing: 0.06em; }
+.ps-attach-val   { font-weight: 600; color: var(--ps-text); }
 
-.ps-attach-value {
-  font-weight: 600;
-  color: #1e293b;
-}
-
-/* — Signatures — */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   SIGNATURES
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .ps-sigs {
   display: flex;
-  gap: 16px;
-  margin-bottom: 14px;
+  gap: 12px;
+  margin-bottom: 10px;
 }
 
 .ps-sigs-one { justify-content: flex-end; }
-.ps-sigs-one .ps-sig-box { width: 200px; }
+.ps-sigs-one .ps-sig-box { width: 180px; }
 .ps-sigs-two .ps-sig-box { flex: 1; }
 
 .ps-sig-box {
-  border: 1px dashed #cbd5e1;
-  border-radius: 4px;
+  border: 1px solid var(--ps-border-strong);
+  border-radius: 2px;
   padding: 8px 10px;
-  min-height: 70px;
+  min-height: 56px;
 }
 
 .ps-sig-label {
-  font-size: 8.5px;
+  font-size: 7.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #64748b;
-  border-bottom: 1px solid #e2e8f0;
+  letter-spacing: 0.06em;
+  color: var(--ps-muted-text);
   padding-bottom: 4px;
   margin-bottom: 0;
 }
 
 .ps-sig-line {
-  height: 30px;
+  height: 26px;
+  border-bottom: 1px solid var(--ps-border-strong);
+  margin: 4px 0;
 }
 
 .ps-sig-hint {
-  font-size: 8px;
+  font-size: 7px;
   font-style: italic;
-  color: #94a3b8;
+  color: var(--ps-faint-text);
   margin-top: 2px;
 }
 
-/* — Footer — */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   FOOTER
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .ps-footer {
   margin-top: auto;
+  padding-top: 10px;
 }
 
-.ps-footer-rule {
-  height: 1px;
-  background: var(--ps-primary);
+.ps-footer-bar {
+  height: 1.5px;
+  background: var(--ps-border-strong);
   margin-bottom: 6px;
 }
 
-.ps-footer-text {
-  font-size: 8.5px;
-  color: #475569;
+.ps-footer-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 7px;
+  color: var(--ps-faint-text);
   text-align: center;
-  margin-bottom: 2px;
+  line-height: 1.6;
 }
 
 .ps-footer-ids {
-  font-size: 8px;
-  color: var(--ps-primary);
-  text-align: center;
-  font-weight: 600;
+  color: var(--ps-faint-text);
+  font-weight: 500;
   letter-spacing: 0.02em;
 }
 
-/* — Utilities — */
-.ps-mono { font-family: 'Courier New', monospace; }
-.ps-muted { color: #94a3b8; }
-.ps-bold  { font-weight: 700; }
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   UTILITIES
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.ps-mono  { font-family: 'Courier New', monospace; }
+.ps-muted { color: var(--ps-faint-text); }
 
-/* ── Print sheet wrapper (screen) ── */
-.print-sheet-wrapper {
-  width: 100%;
-  max-width: 830px;
-  display: flex;
-  justify-content: center;
-  padding-bottom: 40px;
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   TEMPLATE VARIANTS
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* Classic: bordered sheet, table header uses solid accent */
+.print-sheet.tmpl-classic {
+  border: 1.5px solid var(--ps-primary);
 }
+.print-sheet.tmpl-classic .ps-header-band {
+  border-bottom-color: var(--ps-primary);
+}
+
+/* Minimalist: grayscale, no color fills */
+.print-sheet.tmpl-minimalist {
+  --ps-primary:      #111827;
+  --ps-primary-dim:  #f9fafb;
+  --ps-row-even:     #f9fafb;
+}
+.print-sheet.tmpl-minimalist .ps-doctype-badge {
+  background: #111827;
+}
+.print-sheet.tmpl-minimalist .ps-footer-bar {
+  background: #111827;
+}
+.print-sheet.tmpl-minimalist .ps-total-grand {
+  background: #111827 !important;
+}
+
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   DENSITY VARIANTS
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.print-sheet.density-compact {
+  padding: 7mm 10mm 6mm !important;
+  font-size: 9px !important;
+  line-height: 1.3 !important;
+}
+.print-sheet.density-compact .ps-th,
+.print-sheet.density-compact .ps-td { padding: 5px 8px !important; font-size: 8.5px !important; }
+.print-sheet.density-compact .ps-item-name { font-size: 9px !important; }
+.print-sheet.density-compact .ps-item-desc { font-size: 7.5px !important; }
+.print-sheet.density-compact .ps-parties-strip { padding: 5px 8px !important; margin-bottom: 5px !important; }
+.print-sheet.density-compact .ps-total-row { padding: 3px 8px !important; font-size: 8.5px !important; }
+.print-sheet.density-compact .ps-total-grand { padding: 5px 8px !important; }
+
+.print-sheet.density-spacious {
+  padding: 15mm 17mm 12mm !important;
+  font-size: 11px !important;
+}
+.print-sheet.density-spacious .ps-th,
+.print-sheet.density-spacious .ps-td { padding: 11px 14px !important; font-size: 11px !important; }
+.print-sheet.density-spacious .ps-item-name { font-size: 11.5px !important; }
+.print-sheet.density-spacious .ps-total-row { padding: 7px 14px !important; font-size: 10.5px !important; }
+.print-sheet.density-spacious .ps-total-grand { font-size: 12px !important; }
+
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   LOGO SIZES
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.logo-size-sm .ps-logo-img { height: 30px !important; max-width: 90px !important; }
+.logo-size-sm .ps-logo-initials { width: 30px !important; height: 30px !important; font-size: 12px !important; }
+.logo-size-md .ps-logo-img { height: 48px !important; max-width: 150px !important; }
+.logo-size-md .ps-logo-initials { width: 44px !important; height: 44px !important; font-size: 16px !important; }
+.logo-size-lg .ps-logo-img { height: 68px !important; max-width: 210px !important; }
+.logo-size-lg .ps-logo-initials { width: 58px !important; height: 58px !important; font-size: 22px !important; }
+
 
 /* — Customize Control Bar (no-print) — */
 .print-modal-customize-bar {
@@ -1256,9 +1293,11 @@
 
 /* 1. Compact Density (Ink & single-page optimization) */
 .print-sheet.density-compact {
-  min-height: 297mm !important;
-  overflow: visible !important;
-  padding: 8mm 10mm 6mm !important;
+  height: 294mm !important;
+  min-height: 294mm !important;
+  max-height: 294mm !important;
+  overflow: hidden !important;
+  padding: 6mm 10mm 6mm !important;
   font-size: 9px !important;
   line-height: 1.3 !important;
 }
@@ -1266,17 +1305,17 @@
   margin-bottom: 6px !important;
 }
 .print-sheet.density-compact .ps-accent-bar {
-  margin-bottom: 8px !important;
+  margin-bottom: 6px !important;
 }
 .print-sheet.density-compact .ps-parties {
-  margin-bottom: 8px !important;
+  margin-bottom: 6px !important;
   gap: 8px !important;
 }
 .print-sheet.density-compact .ps-party-box {
   padding: 4px 8px !important;
 }
 .print-sheet.density-compact .ps-table {
-  margin-bottom: 8px !important;
+  margin-bottom: 6px !important;
 }
 .print-sheet.density-compact .ps-th,
 .print-sheet.density-compact .ps-td {
@@ -1326,78 +1365,82 @@
 
 /* 2. Normal Density */
 .print-sheet.density-normal {
-  min-height: 297mm !important;
-  overflow: visible !important;
+  height: 294mm !important;
+  min-height: 294mm !important;
+  max-height: 294mm !important;
+  overflow: hidden !important;
 }
 
 /* 3. Spacious Density */
 .print-sheet.density-spacious {
-  min-height: 297mm !important;
-  overflow: visible !important;
-  padding: 18mm 20mm 16mm !important;
+  height: 294mm !important;
+  min-height: 294mm !important;
+  max-height: 294mm !important;
+  overflow: hidden !important;
+  padding: 12mm 14mm 10mm !important;
   font-size: 11px !important;
-  line-height: 1.55 !important;
+  line-height: 1.45 !important;
 }
 .print-sheet.density-spacious .ps-header {
-  margin-bottom: 20px !important;
+  margin-bottom: 14px !important;
 }
 .print-sheet.density-spacious .ps-accent-bar {
-  margin-bottom: 20px !important;
+  margin-bottom: 14px !important;
 }
 .print-sheet.density-spacious .ps-parties {
-  margin-bottom: 20px !important;
-  gap: 20px !important;
+  margin-bottom: 14px !important;
+  gap: 16px !important;
 }
 .print-sheet.density-spacious .ps-party-box {
-  padding: 12px 16px !important;
+  padding: 10px 14px !important;
 }
 .print-sheet.density-spacious .ps-table {
-  margin-bottom: 20px !important;
+  margin-bottom: 14px !important;
 }
 .print-sheet.density-spacious .ps-th,
 .print-sheet.density-spacious .ps-td {
-  padding: 12px 16px !important;
-  font-size: 12px !important;
-}
-.print-sheet.density-spacious .ps-item-sku {
-  font-size: 13px !important;
-}
-.print-sheet.density-spacious .ps-item-desc {
-  font-size: 10.5px !important;
-}
-.print-sheet.density-spacious .ps-spelled-label {
-  font-size: 9.5px !important;
-}
-.print-sheet.density-spacious .ps-spelled-amount {
-  font-size: 12px !important;
-}
-.print-sheet.density-spacious .ps-payment {
+  padding: 8px 12px !important;
   font-size: 11px !important;
 }
-.print-sheet.density-spacious .ps-bottom-section {
-  margin-bottom: 20px !important;
-  gap: 24px !important;
-}
-.print-sheet.density-spacious .ps-totals {
-  width: 250px !important;
-}
-.print-sheet.density-spacious .ps-total-row {
-  padding: 7px 14px !important;
+.print-sheet.density-spacious .ps-item-sku {
   font-size: 11.5px !important;
 }
-.print-sheet.density-spacious .ps-grand-total {
-  font-size: 13px !important;
+.print-sheet.density-spacious .ps-item-desc {
+  font-size: 9.5px !important;
 }
-.print-sheet.density-spacious .ps-sigs {
-  margin-bottom: 20px !important;
+.print-sheet.density-spacious .ps-spelled-label {
+  font-size: 9px !important;
+}
+.print-sheet.density-spacious .ps-spelled-amount {
+  font-size: 11px !important;
+}
+.print-sheet.density-spacious .ps-payment {
+  font-size: 10px !important;
+}
+.print-sheet.density-spacious .ps-bottom-section {
+  margin-bottom: 14px !important;
   gap: 20px !important;
 }
+.print-sheet.density-spacious .ps-totals {
+  width: 230px !important;
+}
+.print-sheet.density-spacious .ps-total-row {
+  padding: 5px 10px !important;
+  font-size: 10.5px !important;
+}
+.print-sheet.density-spacious .ps-grand-total {
+  font-size: 11.5px !important;
+}
+.print-sheet.density-spacious .ps-sigs {
+  margin-bottom: 14px !important;
+  gap: 16px !important;
+}
 .print-sheet.density-spacious .ps-sig-box {
-  min-height: 90px !important;
-  padding: 12px 14px !important;
+  min-height: 70px !important;
+  padding: 8px 10px !important;
 }
 .print-sheet.density-spacious .ps-sig-line {
-  height: 44px !important;
+  height: 36px !important;
 }
 
 /* ── Customize Bar Sub-controls & Inline Uploader Styling ── */
@@ -1434,10 +1477,17 @@
    PRINT MEDIA QUERY
    ══════════════════════════════════════════ */
 @media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
   body, html {
     background: white !important;
     overflow: visible !important;
     height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   .no-print,
@@ -1447,14 +1497,29 @@
   .sidebar,
   .sidebar-footer,
   .main-wrapper > header,
-  .page-container {
+  .page-container,
+  .topbar,
+  app-toast-container {
     display: none !important;
   }
 
+  .app-layout,
+  .main-wrapper,
+  .content-area,
+  main.container {
+    display: block !important;
+    height: auto !important;
+    min-height: auto !important;
+    width: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
   .print-preview-modal-overlay {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
+    position: static !important;
     width: 100% !important;
     height: auto !important;
     background: white !important;
@@ -1463,7 +1528,7 @@
     overflow: visible !important;
     display: block !important;
     backdrop-filter: none !important;
-    z-index: 1 !important;
+    z-index: auto !important;
   }
 
   .print-sheet-wrapper {
@@ -1477,10 +1542,14 @@
   .print-sheet {
     box-shadow: none !important;
     border-radius: 0 !important;
-    width: 100% !important;
-    min-height: auto !important;
-    padding: 10mm 12mm !important;
+    width: 210mm !important;
+    height: 294mm !important;
+    min-height: 294mm !important;
+    max-height: 294mm !important;
+    padding: 10mm 12mm 8mm !important;
     margin: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
   }
 
   * {

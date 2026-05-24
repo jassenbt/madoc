@@ -6,7 +6,7 @@ export const routes: Routes = [
     path: "",
     loadComponent: () => import("./features/documents/documents").then(m => m.Documents)
   },
-  
+
   // Sales - Quotes (Devis)
   {
     path: "sales/quotes",
@@ -17,10 +17,14 @@ export const routes: Routes = [
     loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
   },
 
-  // Sales - Orders (BC) -> Placeholder
+  // Sales - Orders (BC)
   {
     path: "sales/orders",
-    loadComponent: () => import("./shared/components/coming-soon/coming-soon").then(m => m.ComingSoon)
+    loadComponent: () => import("./features/invoicing/components/invoicing-list/invoicing-list").then(m => m.InvoicingList)
+  },
+  {
+    path: "sales/orders/new",
+    loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
   },
 
   // Sales - Deliveries (BL)

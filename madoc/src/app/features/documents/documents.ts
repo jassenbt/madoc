@@ -204,6 +204,7 @@ export class Documents implements OnInit {
     switch (type) {
       case 'quote': return 'DEV-2026-0';
       case 'bl': return 'BL-2026-0';
+      case 'bc': return 'BC-2026-0';
       case 'purchase_order': return 'BC-ACH-2026-0';
       case 'receipt': return 'BR-2026-0';
       case 'bill': return 'FAC-ACH-2026-0';
@@ -216,6 +217,7 @@ export class Documents implements OnInit {
       case 'quote': return 'Devis client';
       case 'invoice': return 'Facture de vente';
       case 'bl': return 'Bon de livraison';
+      case 'bc': return 'Bon de commande client';
       case 'purchase_order': return 'Commande fournisseur';
       case 'receipt': return 'Bon de réception';
       case 'bill': return 'Facture d\'achat';

@@ -139,7 +139,7 @@ pub fn init_db(
     conn.execute(
         "CREATE TABLE IF NOT EXISTS documents (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            type TEXT NOT NULL CHECK(type IN ('quote', 'invoice', 'bl', 'purchase_order', 'receipt', 'bill')),
+            type TEXT NOT NULL CHECK(type IN ('quote', 'invoice', 'bl', 'purchase_order', 'receipt', 'bill', 'bc')),
             contact_id INTEGER NOT NULL,
             issue_date TEXT NOT NULL,
             due_date TEXT,
@@ -306,14 +306,14 @@ pub fn init_db(
             |r| r.get(0),
         )
         .unwrap_or_default();
-    if !sql.is_empty() && !sql.contains("purchase_order") {
-        // Run migration to recreate documents table with updated check constraint
+    if !sql.is_empty() && (!sql.contains("purchase_order") || !sql.contains("'bc'")) {
+        // Run migration to recreate documents table with updated check constraint including 'bc'
         let migration_steps = [
             "PRAGMA foreign_keys = OFF;",
             "ALTER TABLE documents RENAME TO documents_old;",
             "CREATE TABLE documents (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                type TEXT NOT NULL CHECK(type IN ('quote', 'invoice', 'bl', 'purchase_order', 'receipt', 'bill')),
+                type TEXT NOT NULL CHECK(type IN ('quote', 'invoice', 'bl', 'purchase_order', 'receipt', 'bill', 'bc')),
                 contact_id INTEGER NOT NULL,
                 issue_date TEXT NOT NULL,
                 due_date TEXT,
@@ -326,8 +326,8 @@ pub fn init_db(
                 bl_ref TEXT,
                 FOREIGN KEY(contact_id) REFERENCES contacts(id)
             );",
-            "INSERT INTO documents (id, type, contact_id, issue_date, due_date, status, total_amount)
-             SELECT id, type, contact_id, issue_date, due_date, status, total_amount FROM documents_old;",
+            "INSERT INTO documents (id, type, contact_id, issue_date, due_date, status, total_amount, is_avoir, corrected_invoice_ref, devis_ref, bc_ref, bl_ref)
+             SELECT id, type, contact_id, issue_date, due_date, status, total_amount, is_avoir, corrected_invoice_ref, devis_ref, bc_ref, bl_ref FROM documents_old;",
             "DROP TABLE documents_old;",
             "PRAGMA foreign_keys = ON;",
         ];

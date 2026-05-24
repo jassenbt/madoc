@@ -1,211 +1,696 @@
 <div class="page-container">
+
+  <!-- ── Top Header Bar ───────────────────────────────────────────── -->
   <header class="page-header">
-     <div class="header-titles">
-       <h2>Paramètres Généraux</h2>
-       <p>Configurez l'identité de votre entreprise et personnalisez le style d'impression de vos factures.</p>
-     </div>
-     <div class="header-actions">
-       <button class="btn-primary" (click)="saveSettings()">Enregistrer les Modifications</button>
-     </div>
+    <div class="header-titles">
+      <h2>Paramètres</h2>
+      <p>Configurez votre profil entreprise, l'impression, les métadonnées et les sauvegardes.</p>
+    </div>
+    <div>
+      <button class="btn-primary" (click)="saveSettings()">
+        <!-- Heroicon: check -->
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" style="width:16px;height:16px;">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+        </svg>
+        Enregistrer les modifications
+      </button>
+    </div>
   </header>
 
-  <div class="settings-grid">
-    <!-- Left Panel: Company Settings -->
-    <div class="settings-card">
-      <div class="card-header">
-        <svg xmlns="http://www.w3.org/2000/svg" class="card-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+  <!-- ── Main Layout ──────────────────────────────────────────────── -->
+  <div class="settings-layout">
+
+    <!-- ── Sidebar ──────────────────────────────────────────────── -->
+    <aside class="settings-sidebar">
+      <span class="sidebar-section-label">Général</span>
+
+      <button class="sidebar-tab-btn" [class.active]="activeTab === 'profile'" (click)="setActiveTab('profile')">
+        <!-- Heroicon: building-office-2 -->
+        <svg class="tab-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/>
         </svg>
-        <h3>Identité de l'Entreprise</h3>
-      </div>
-      <p class="card-subtitle">Ces informations figureront sur l'en-tête de vos devis et factures imprimés.</p>
-      
-      <div class="form-vertical">
-        <div class="form-group">
-          <label for="comp_name">Raison Sociale / Nom <span class="required">*</span></label>
-          <input type="text" id="comp_name" class="form-control" [(ngModel)]="company.name" placeholder="ex: Atlas Distribution SARL">
-        </div>
+        Profil Entreprise
+      </button>
 
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="comp_tax">Identifiant Fiscal (I.F.) <span class="required">*</span></label>
-            <input type="text" id="comp_tax" class="form-control" [(ngModel)]="company.taxId" placeholder="ex: IF-12345678">
-          </div>
-          <div class="form-group">
-            <label for="comp_ice">I.C.E. <span class="required">*</span></label>
-            <input type="text" id="comp_ice" class="form-control" [(ngModel)]="company.ice" placeholder="ex: ICE-000213...">
-          </div>
-        </div>
-
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="comp_email">Email professionnel</label>
-            <input type="email" id="comp_email" class="form-control" [(ngModel)]="company.email" placeholder="ex: finance@entreprise.ma">
-          </div>
-          <div class="form-group">
-            <label for="comp_phone">Téléphone</label>
-            <input type="text" id="comp_phone" class="form-control" [(ngModel)]="company.phone" placeholder="ex: +212 522-XXXXXX">
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="comp_addr">Adresse du Siège Social</label>
-          <textarea id="comp_addr" class="form-control" rows="3" [(ngModel)]="company.address" placeholder="ex: 42 Boulevard Zerktouni, Casablanca"></textarea>
-        </div>
-
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="comp_legal">Forme Juridique <span class="required">*</span></label>
-            <select id="comp_legal" class="form-control" [(ngModel)]="company.legalForm">
-              <option value="SARL">S.A.R.L.</option>
-              <option value="SARL AU">S.A.R.L. A.U.</option>
-              <option value="SA">S.A.</option>
-              <option value="SNC">S.N.C.</option>
-              <option value="Auto-entrepreneur">Auto-entrepreneur</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="comp_capital">Capital Social <span class="required">*</span></label>
-            <input type="text" id="comp_capital" class="form-control" [(ngModel)]="company.capitalSocial" placeholder="ex: 100 000 DHS">
-          </div>
-        </div>
-
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="comp_rc">N° RC + Ville <span class="required">*</span></label>
-            <input type="text" id="comp_rc" class="form-control" [(ngModel)]="company.rc" placeholder="ex: RC Casablanca 123456">
-          </div>
-          <div class="form-group">
-            <label for="comp_tp">Taxe Professionnelle (T.P.) <span class="required">*</span></label>
-            <input type="text" id="comp_tp" class="form-control" [(ngModel)]="company.tp" placeholder="ex: 34123456">
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="comp_rib">R.I.B. (24 chiffres) <span class="required">*</span></label>
-          <input type="text" id="comp_rib" class="form-control" [(ngModel)]="company.rib" placeholder="ex: 011780000012345678901234">
-        </div>
-
-        <!-- Logo Upload -->
-        <div class="form-group">
-          <label>Logo de l'Entreprise (Impression)</label>
-          <div class="logo-upload-zone">
-            <div class="logo-preview" *ngIf="company.logoUrl">
-              <img [src]="company.logoUrl" alt="Logo" class="logo-preview-img">
-              <div class="logo-preview-actions">
-                <label for="logo_file_input" class="btn-logo-change">Changer</label>
-                <button type="button" class="btn-logo-remove" (click)="removeLogo()">Supprimer</button>
-              </div>
-            </div>
-            <label for="logo_file_input" class="logo-drop-area" *ngIf="!company.logoUrl">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:32px;height:32px;color:#94a3b8;margin-bottom:8px;">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <span style="font-size:0.85rem;color:#64748b;font-weight:500;">Cliquer pour importer</span>
-              <span style="font-size:0.75rem;color:#94a3b8;">PNG, JPG, SVG — max 2 Mo</span>
-            </label>
-            <input type="file" id="logo_file_input" accept="image/*" style="display:none;" (change)="uploadLogo($event)">
-          </div>
-          <span style="font-size:0.75rem;color:#94a3b8;margin-top:4px;display:block;">Si pas de logo, les initiales seront utilisées à la place.</span>
-        </div>
-
-        <div class="form-group">
-          <label for="comp_logo">Initiales Logo (si pas d'image)</label>
-          <input type="text" id="comp_logo" class="form-control" style="width: 80px; text-transform: uppercase;" maxlength="3" [(ngModel)]="company.logoText">
-        </div>
-
-      </div>
-    </div>
-
-    <!-- Right Panel: Print Templates Selection -->
-    <div class="settings-card">
-      <div class="card-header">
-        <svg xmlns="http://www.w3.org/2000/svg" class="card-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+      <button class="sidebar-tab-btn" [class.active]="activeTab === 'design'" (click)="setActiveTab('design')">
+        <!-- Heroicon: printer -->
+        <svg class="tab-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/>
         </svg>
-        <h3>Modèles d'Impression Facture</h3>
-      </div>
-      <p class="card-subtitle">Sélectionnez le modèle visuel pour le rendu PDF et l'impression physique.</p>
+        Impression &amp; Design
+      </button>
 
-      <div class="templates-list">
-        <!-- Modern Template Option -->
-        <div class="template-option-card" [class.selected]="print.template === 'modern'" (click)="selectTemplate('modern')">
-          <div class="mockup modern-mock">
-            <div class="mock-header" [style.background-color]="print.template === 'modern' ? (print.accentColor === 'indigo' ? '#4f46e5' : print.accentColor === 'blue' ? '#2563eb' : print.accentColor === 'emerald' ? '#059669' : '#475569') : '#cbd5e1'"></div>
-            <div class="mock-lines">
-              <div class="mock-line short"></div>
-              <div class="mock-line medium"></div>
-              <div class="mock-table">
-                <div class="mock-row"></div>
-                <div class="mock-row"></div>
-              </div>
-            </div>
-          </div>
-          <div class="template-info">
-            <span class="tmpl-name">Modèle Moderne</span>
-            <span class="tmpl-desc">En-tête colorée élégante, design contemporain épuré, parfait pour l'image technologique.</span>
-          </div>
-        </div>
+      <span class="sidebar-section-label">Documents</span>
 
-        <!-- Classic Template Option -->
-        <div class="template-option-card" [class.selected]="print.template === 'classic'" (click)="selectTemplate('classic')">
-          <div class="mockup classic-mock">
-            <div class="mock-lines">
-              <div class="mock-line long" style="margin-top: 8px;"></div>
-              <div class="mock-line short"></div>
-              <div class="mock-table border-grid">
-                <div class="mock-row header-row"></div>
-                <div class="mock-row"></div>
-                <div class="mock-row"></div>
-              </div>
-            </div>
-          </div>
-          <div class="template-info">
-            <span class="tmpl-name">Modèle Classique</span>
-            <span class="tmpl-desc">Grille structurée traditionnelle, mise en page corporate soignée et professionnelle.</span>
-          </div>
-        </div>
+      <button class="sidebar-tab-btn" [class.active]="activeTab === 'metadata'" (click)="setActiveTab('metadata')">
+        <!-- Heroicon: tag -->
+        <svg class="tab-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6z"/>
+        </svg>
+        Champs Personnalisés
+      </button>
 
-        <!-- Minimalist Template Option -->
-        <div class="template-option-card" [class.selected]="print.template === 'minimalist'" (click)="selectTemplate('minimalist')">
-          <div class="mockup minimalist-mock">
-            <div class="mock-lines">
-              <div class="mock-line short" style="margin-top: 12px; background: #000;"></div>
-              <div class="mock-line long" style="background: #e2e8f0;"></div>
-              <div class="mock-table no-border">
-                <div class="mock-row" style="background: transparent;"></div>
-                <div class="mock-row" style="background: transparent;"></div>
-              </div>
-            </div>
-          </div>
-          <div class="template-info">
-            <span class="tmpl-name">Modèle Minimaliste</span>
-            <span class="tmpl-desc">Design ultra-épuré noir et blanc, contrastes typographiques, compact et économe en encre.</span>
-          </div>
-        </div>
-      </div>
+      <span class="sidebar-section-label">Données</span>
 
-      <!-- Accent Color Selection (Only shown for modern template) -->
-      <div class="accent-color-section" *ngIf="print.template === 'modern'">
-        <h4>Couleur d'Accentuation</h4>
-        <div class="color-picker-row">
-          <button 
-            *ngFor="let col of accentColors" 
-            class="color-dot-btn" 
-            [class.active]="print.accentColor === col.value"
-            (click)="selectAccentColor(col.value)"
-            [style.background-color]="col.hex"
-            [title]="col.label"
-          >
-            <svg *ngIf="print.accentColor === col.value" xmlns="http://www.w3.org/2000/svg" class="check-icon" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+      <button class="sidebar-tab-btn" [class.active]="activeTab === 'backup'" (click)="setActiveTab('backup')">
+        <!-- Heroicon: cloud-arrow-up -->
+        <svg class="tab-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"/>
+        </svg>
+        Sauvegarde &amp; Cloud
+      </button>
+    </aside>
+
+    <!-- ── Content Pane ──────────────────────────────────────────── -->
+    <main class="settings-content">
+
+      <!-- ═══════════════════════════════════════════════════════
+           TAB: COMPANY PROFILE
+           ═══════════════════════════════════════════════════════ -->
+      <section class="settings-card" *ngIf="activeTab === 'profile'">
+        <div class="section-header">
+          <div class="section-icon-box">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/>
             </svg>
-          </button>
-          <span class="selected-color-name">
-            {{ print.accentColor === 'indigo' ? 'Indigo Royal' : print.accentColor === 'blue' ? 'Bleu Maroc' : print.accentColor === 'emerald' ? 'Émeraude' : 'Graphite' }}
-          </span>
+          </div>
+          <div class="section-title-group">
+            <h3>Identité de l'Entreprise</h3>
+            <p>Informations légales imprimées sur tous vos documents commerciaux.</p>
+          </div>
         </div>
-      </div>
-    </div>
+
+        <div class="form-vertical">
+          <!-- Company name -->
+          <div class="form-group">
+            <label for="comp_name">Raison Sociale <span class="required">*</span></label>
+            <input type="text" id="comp_name" class="form-control" [(ngModel)]="company.name" placeholder="ex: Atlas Distribution S.A.R.L.">
+          </div>
+
+          <!-- IF + ICE -->
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="comp_tax">Identifiant Fiscal (I.F.) <span class="required">*</span></label>
+              <input type="text" id="comp_tax" class="form-control" [(ngModel)]="company.taxId" placeholder="ex: 12345678">
+              <span class="field-hint">Max 8 chiffres</span>
+            </div>
+            <div class="form-group">
+              <label for="comp_ice">I.C.E. <span class="required">*</span></label>
+              <input type="text" id="comp_ice" class="form-control" [(ngModel)]="company.ice" placeholder="ex: 000213894879001">
+              <span class="field-hint">Exactement 15 chiffres</span>
+            </div>
+          </div>
+
+          <!-- Email + Phone -->
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="comp_email">Email professionnel</label>
+              <input type="email" id="comp_email" class="form-control" [(ngModel)]="company.email" placeholder="ex: contact@societe.ma">
+            </div>
+            <div class="form-group">
+              <label for="comp_phone">Téléphone</label>
+              <input type="text" id="comp_phone" class="form-control" [(ngModel)]="company.phone" placeholder="ex: +212 522-XXXXXX">
+            </div>
+          </div>
+
+          <!-- Address -->
+          <div class="form-group">
+            <label for="comp_addr">Adresse du Siège Social</label>
+            <textarea id="comp_addr" class="form-control" rows="3" [(ngModel)]="company.address" placeholder="ex: Bd Zerktouni, Résidence Fleurs, Casablanca"></textarea>
+          </div>
+
+          <!-- Legal form + Capital -->
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="comp_legal">Forme Juridique <span class="required">*</span></label>
+              <select id="comp_legal" class="form-control" [(ngModel)]="company.legalForm">
+                <option value="SARL">S.A.R.L.</option>
+                <option value="SARL AU">S.A.R.L. A.U.</option>
+                <option value="SA">S.A.</option>
+                <option value="SNC">S.N.C.</option>
+                <option value="Auto-entrepreneur">Auto-entrepreneur</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="comp_capital">Capital Social <span class="required">*</span></label>
+              <input type="text" id="comp_capital" class="form-control" [(ngModel)]="company.capitalSocial" placeholder="ex: 100 000 DHS">
+            </div>
+          </div>
+
+          <!-- RC + TP -->
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="comp_rc">N° RC + Ville <span class="required">*</span></label>
+              <input type="text" id="comp_rc" class="form-control" [(ngModel)]="company.rc" placeholder="ex: RC Casablanca 123456">
+            </div>
+            <div class="form-group">
+              <label for="comp_tp">Taxe Professionnelle (T.P.) <span class="required">*</span></label>
+              <input type="text" id="comp_tp" class="form-control" [(ngModel)]="company.tp" placeholder="ex: 34123456">
+              <span class="field-hint">Exactement 8 chiffres</span>
+            </div>
+          </div>
+
+          <!-- RIB -->
+          <div class="form-group">
+            <label for="comp_rib">R.I.B. Bancaire <span class="required">*</span></label>
+            <input type="text" id="comp_rib" class="form-control" [(ngModel)]="company.rib" placeholder="ex: 011780000012345678901234">
+            <span class="field-hint">Exactement 24 chiffres</span>
+          </div>
+
+          <!-- ── Logo ── -->
+          <div class="subsection">
+            <p class="subsection-title">Logo d'impression</p>
+            <div class="logo-zone">
+              <!-- Preview state -->
+              <div class="logo-preview-row" *ngIf="company.logoUrl">
+                <img [src]="company.logoUrl" alt="Logo entreprise" class="logo-preview-img">
+                <div class="logo-actions">
+                  <label for="logo_file_input" class="btn-secondary btn-sm" style="cursor:pointer;">
+                    <!-- Heroicon: arrow-path -->
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:14px;height:14px;">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
+                    </svg>
+                    Remplacer
+                  </label>
+                  <button type="button" class="btn-danger-outline btn-sm" (click)="removeLogo()">
+                    <!-- Heroicon: trash -->
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:13px;height:13px;">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+                    </svg>
+                    Supprimer
+                  </button>
+                </div>
+              </div>
+              <!-- Drop zone -->
+              <label for="logo_file_input" class="logo-droparea" *ngIf="!company.logoUrl">
+                <!-- Heroicon: photo -->
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.4" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                </svg>
+                <span class="logo-droparea-title">Cliquez pour choisir un fichier</span>
+                <span class="logo-droparea-sub">PNG, JPG, SVG — max 2 Mo</span>
+              </label>
+              <input type="file" id="logo_file_input" accept="image/*" style="display:none;" (change)="uploadLogo($event)">
+            </div>
+          </div>
+
+          <!-- Initials fallback -->
+          <div class="form-group" style="max-width:180px;">
+            <label for="comp_logo">Initiales (si pas de logo)</label>
+            <input type="text" id="comp_logo" class="form-control" style="text-transform:uppercase; letter-spacing:0.1em; font-weight:700;" maxlength="3" [(ngModel)]="company.logoText" placeholder="ex: ME">
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════
+           TAB: PRINT & DESIGN
+           ═══════════════════════════════════════════════════════ -->
+      <section class="settings-card" *ngIf="activeTab === 'design'">
+        <div class="section-header">
+          <div class="section-icon-box">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/>
+            </svg>
+          </div>
+          <div class="section-title-group">
+            <h3>Impression &amp; Design</h3>
+            <p>Choisissez l'apparence visuelle de vos factures, devis et bons de commande générés en PDF.</p>
+          </div>
+        </div>
+
+        <!-- Template Grid -->
+        <div class="template-grid">
+          <!-- Modern -->
+          <div class="template-card" [class.selected]="print.template === 'modern'" (click)="selectTemplate('modern')">
+            <div class="template-check">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+              </svg>
+            </div>
+            <div class="template-preview">
+              <div class="preview-header-bar"
+                [style.color]="print.template === 'modern'
+                  ? (print.accentColor === 'indigo' ? '#4f46e5'
+                    : print.accentColor === 'blue' ? '#2563eb'
+                    : print.accentColor === 'emerald' ? '#059669' : '#475569')
+                  : '#e2e8f0'">
+              </div>
+              <div class="preview-line w-30"></div>
+              <div class="preview-line w-50"></div>
+              <div class="preview-table">
+                <div class="preview-row w-full"></div>
+                <div class="preview-row w-full"></div>
+              </div>
+            </div>
+            <div class="template-info">
+              <p class="template-name">Moderne</p>
+              <p class="template-desc">En-tête colorée, design contemporain élégant.</p>
+            </div>
+          </div>
+
+          <!-- Classic -->
+          <div class="template-card" [class.selected]="print.template === 'classic'" (click)="selectTemplate('classic')">
+            <div class="template-check">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+              </svg>
+            </div>
+            <div class="template-preview">
+              <div class="preview-line w-70" style="margin-top:8px;"></div>
+              <div class="preview-line w-30"></div>
+              <div class="preview-table" style="border:1px solid #e2e8f0; border-radius:2px; padding:3px;">
+                <div class="preview-row header w-full"></div>
+                <div class="preview-row w-full"></div>
+                <div class="preview-row w-full"></div>
+              </div>
+            </div>
+            <div class="template-info">
+              <p class="template-name">Classique</p>
+              <p class="template-desc">Grille structurée, style corporatif traditionnel.</p>
+            </div>
+          </div>
+
+          <!-- Minimalist -->
+          <div class="template-card" [class.selected]="print.template === 'minimalist'" (click)="selectTemplate('minimalist')">
+            <div class="template-check">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+              </svg>
+            </div>
+            <div class="template-preview">
+              <div class="preview-line w-50" style="background:#1e293b; margin-top:12px; height:6px;"></div>
+              <div class="preview-line w-85" style="background:#cbd5e1;"></div>
+              <div class="preview-table" style="border-top:2px solid #1e293b; padding-top:6px;">
+                <div class="preview-row w-full" style="background:transparent; border-bottom:1px solid #e2e8f0; height:1px; margin-bottom:5px;"></div>
+                <div class="preview-row w-full" style="background:#f1f5f9;"></div>
+              </div>
+            </div>
+            <div class="template-info">
+              <p class="template-name">Minimaliste</p>
+              <p class="template-desc">Noir &amp; blanc épuré, économie d'encre maximale.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accent Color Picker (Modern only) -->
+        <div class="accent-color-section" *ngIf="print.template === 'modern'">
+          <p class="color-picker-label">Couleur d'accentuation</p>
+          <div class="color-picker-row">
+            <button *ngFor="let col of accentColors"
+              class="color-swatch"
+              [class.active]="print.accentColor === col.value"
+              (click)="selectAccentColor(col.value)"
+              [style.background-color]="col.hex"
+              [title]="col.label">
+              <svg *ngIf="print.accentColor === col.value" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+              </svg>
+            </button>
+            <span class="selected-color-name">
+              {{ print.accentColor === 'indigo' ? 'Indigo Royal' : print.accentColor === 'blue' ? 'Bleu Maroc' : print.accentColor === 'emerald' ? 'Émeraude' : 'Graphite' }}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════
+           TAB: CUSTOM METADATA
+           ═══════════════════════════════════════════════════════ -->
+      <section class="settings-card" *ngIf="activeTab === 'metadata'">
+        <div class="section-header">
+          <div class="section-icon-box">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6z"/>
+            </svg>
+          </div>
+          <div class="section-title-group">
+            <h3>Champs Personnalisés</h3>
+            <p>Ajoutez des informations spécifiques à chaque type de document de facturation.</p>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start;">
+          <!-- Add field panel -->
+          <div style="flex:0 0 280px; background:var(--surface-alt); border:1px solid var(--border); border-radius:var(--radius-md); padding:20px; display:flex; flex-direction:column; gap:14px;">
+            <p class="subsection-title" style="margin:0;">Nouveau champ</p>
+
+            <div class="form-group">
+              <label for="meta_doc_type">Type de Document</label>
+              <select id="meta_doc_type" class="form-control" [(ngModel)]="activeMetaDocType">
+                <option value="quote">Devis client</option>
+                <option value="bc">Bon de commande client</option>
+                <option value="bl">Bon de livraison client</option>
+                <option value="invoice">Facture client</option>
+                <option value="purchase_order">BC Fournisseur</option>
+                <option value="receipt">Bon de réception</option>
+                <option value="bill">Facture fournisseur</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Libellé</label>
+              <input type="text" class="form-control" [(ngModel)]="newMetaLabel" placeholder="ex: Agent commercial">
+            </div>
+
+            <div class="form-group">
+              <label>Type de valeur</label>
+              <select class="form-control" [(ngModel)]="newMetaType">
+                <option value="text">Texte libre</option>
+                <option value="number">Nombre</option>
+                <option value="date">Date</option>
+              </select>
+            </div>
+
+            <div class="toggle-row">
+              <label class="switch" for="meta_req_toggle">
+                <input id="meta_req_toggle" type="checkbox" [(ngModel)]="newMetaRequired">
+                <span class="slider"></span>
+              </label>
+              <div>
+                <span class="toggle-label">Champ requis</span>
+              </div>
+            </div>
+
+            <button type="button" class="btn-primary" style="width:100%; margin-top:4px;" (click)="addMetadataField()">
+              <!-- Heroicon: plus -->
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" style="width:15px;height:15px;">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+              </svg>
+              Ajouter le champ
+            </button>
+          </div>
+
+          <!-- Field list -->
+          <div style="flex:1; min-width:300px;">
+            <p class="subsection-title">Champs actifs pour ce type de document</p>
+            <div class="table-box">
+              <table class="table-premium">
+                <thead>
+                  <tr>
+                    <th>Libellé</th>
+                    <th>Clé</th>
+                    <th>Type</th>
+                    <th style="text-align:center;">Requis</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let field of getActiveMetaFields()">
+                    <td style="font-weight:600;">{{ field.label }}</td>
+                    <td class="cell-mono">{{ field.key }}</td>
+                    <td>
+                      <span class="badge badge-neutral">{{ field.type === 'text' ? 'Texte' : field.type === 'number' ? 'Nombre' : 'Date' }}</span>
+                    </td>
+                    <td style="text-align:center;">
+                      <span *ngIf="field.required" class="badge badge-success">Oui</span>
+                      <span *ngIf="!field.required" style="color:var(--text-muted);font-size:12px;">—</span>
+                    </td>
+                    <td>
+                      <button type="button" class="btn-danger-outline btn-sm" (click)="removeMetadataField(field.key)">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:12px;height:12px;">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+                        </svg>
+                        Supprimer
+                      </button>
+                    </td>
+                  </tr>
+                  <tr *ngIf="getActiveMetaFields().length === 0">
+                    <td colspan="5" class="table-empty">Aucun champ configuré pour ce type de document.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════
+           TAB: BACKUP & CLOUD SYNC
+           ═══════════════════════════════════════════════════════ -->
+      <section class="settings-card" *ngIf="activeTab === 'backup'">
+        <div class="section-header">
+          <div class="section-icon-box">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"/>
+            </svg>
+          </div>
+          <div class="section-title-group">
+            <h3>Sauvegarde &amp; Cloud</h3>
+            <p>Protégez vos données commerciales en local et synchronisez-les sur Google Drive.</p>
+          </div>
+        </div>
+
+        <!-- ── Manual Backup & GDrive ── -->
+        <div class="two-col-split">
+          <!-- Left: local backup -->
+          <div class="divider-col">
+            <p class="subsection-title">Sauvegarde manuelle locale</p>
+            <p style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin:0 0 16px;">
+              Exportez la base SQLite complète et vos paramètres dans un fichier archive <code style="background:var(--border-light);padding:1px 5px;border-radius:4px;font-size:12px;">.madoc</code>, ou restaurez depuis un fichier existant.
+            </p>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <button type="button" class="btn-secondary" (click)="exportLocalBackup()">
+                <!-- Heroicon: arrow-down-tray -->
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:16px;height:16px;">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+                </svg>
+                Exporter la base de données
+              </button>
+              <button type="button" class="btn-secondary" (click)="importLocalBackup()">
+                <!-- Heroicon: arrow-up-tray -->
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:16px;height:16px;">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+                </svg>
+                Importer et restaurer
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Google Drive -->
+          <div>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+              <p class="subsection-title" style="margin:0;">Google Drive</p>
+              <span class="badge badge-success" *ngIf="isGDriveConnected">
+                <span class="badge-dot"></span>Connecté
+              </span>
+              <span class="badge badge-neutral" *ngIf="!isGDriveConnected">
+                <span class="badge-dot"></span>Déconnecté
+              </span>
+            </div>
+
+            <!-- Connected dashboard -->
+            <div *ngIf="isGDriveConnected" style="display:flex;flex-direction:column;gap:12px;">
+              <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <div>
+                  <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin:0 0 2px;">Compte connecté</p>
+                  <p style="font-size:14px;font-weight:700;color:var(--text-primary);margin:0;">{{ gdriveEmail }}</p>
+                </div>
+                <button type="button" class="btn-danger-outline" (click)="disconnectGDrive()">Déconnecter</button>
+              </div>
+
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn-primary" (click)="backupToGDrive()" [disabled]="isGDriveBackingUp">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:15px;height:15px;">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"/>
+                  </svg>
+                  {{ isGDriveBackingUp ? 'Envoi en cours…' : 'Sauvegarder maintenant' }}
+                </button>
+                <button type="button" class="btn-secondary" (click)="listGDriveBackups()" [disabled]="isGDriveLoadingBackups">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:14px;height:14px;">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
+                  </svg>
+                  {{ isGDriveLoadingBackups ? 'Actualisation…' : 'Actualiser' }}
+                </button>
+              </div>
+
+              <!-- Restore selector -->
+              <div *ngIf="gdriveBackups.length > 0" class="info-bar info-bar-green" style="flex-direction:column; align-items:stretch;">
+                <p style="font-size:12.5px;font-weight:700;margin:0 0 8px;">Restaurer depuis Drive</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <select class="form-control" style="flex:1;" [(ngModel)]="selectedGDriveBackupId">
+                    <option value="" disabled selected>Sélectionner une sauvegarde…</option>
+                    <option *ngFor="let file of gdriveBackups" [value]="file.id">
+                      {{ file.name }} — {{ file.createdTime | date:'dd/MM/yyyy HH:mm' }}
+                    </option>
+                  </select>
+                  <button type="button" class="btn-primary" style="background:#166534;" (click)="restoreFromGDrive()">Restaurer</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Disconnected wizard -->
+            <div *ngIf="!isGDriveConnected" style="display:flex;flex-direction:column;gap:16px;">
+              <p style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin:0;">
+                Synchronisez automatiquement vos archives vers un dossier <code style="background:var(--border-light);padding:1px 5px;border-radius:4px;font-size:12px;">MADOC_Backups</code> sur votre espace Drive personnel.
+              </p>
+
+              <!-- Step 1 -->
+              <div class="wizard-step">
+                <div class="wizard-step-num">1</div>
+                <div class="wizard-step-body">
+                  <span class="wizard-step-label">Autoriser l'accès Google</span>
+                  <button type="button" class="btn-primary" style="margin-top:6px;" (click)="getGoogleAuthUrl()">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:15px;height:15px;">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
+                    </svg>
+                    Ouvrir l'autorisation Google
+                  </button>
+                </div>
+              </div>
+
+              <!-- Step 2 -->
+              <div class="wizard-step">
+                <div class="wizard-step-num">2</div>
+                <div class="wizard-step-body">
+                  <span class="wizard-step-label">Coller l'URL ou le code retourné</span>
+                  <input type="text" class="form-control" style="margin-top:6px;" [(ngModel)]="authCode" placeholder="Collez l'URL ou le code d'autorisation ici…">
+                  <span class="field-hint">Copiez l'adresse complète dans la barre de votre navigateur après avoir validé les permissions.</span>
+                </div>
+              </div>
+
+              <button type="button" class="btn-primary" style="width:100%;" (click)="connectGDrive()">
+                Valider la connexion
+              </button>
+
+              <!-- Advanced OAuth toggle -->
+              <div style="border-top:1px solid var(--border-light);padding-top:12px;">
+                <button type="button" style="background:transparent;border:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--text-muted);display:flex;align-items:center;gap:6px;" (click)="showOAuthSettings = !showOAuthSettings">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:14px;height:14px;">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                  {{ showOAuthSettings ? 'Masquer les paramètres avancés' : 'Utiliser mes propres identifiants API' }}
+                </button>
+
+                <div *ngIf="showOAuthSettings" style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+                  <div class="form-group">
+                    <label>Google API Client ID</label>
+                    <input type="text" class="form-control" [(ngModel)]="clientId" style="font-size:12px;font-family:monospace;">
+                  </div>
+                  <div class="form-group">
+                    <label>Google API Client Secret</label>
+                    <input type="password" class="form-control" [(ngModel)]="clientSecret" style="font-size:12px;font-family:monospace;">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Automatic Scheduler ── -->
+        <div class="subsection">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+            <div>
+              <p class="subsection-title" style="margin:0 0 4px;">Planification automatique</p>
+              <p style="font-size:13px;color:var(--text-secondary);margin:0;">Laissez le système créer des archives en arrière-plan selon la fréquence que vous choisissez.</p>
+            </div>
+            <span class="badge badge-success" *ngIf="autoBackupEnabled">
+              <span class="badge-dot"></span>Actif
+            </span>
+            <span class="badge badge-neutral" *ngIf="!autoBackupEnabled">
+              <span class="badge-dot"></span>Inactif
+            </span>
+          </div>
+
+          <div class="scheduler-grid">
+            <!-- Enable toggle card -->
+            <div class="scheduler-toggle-card">
+              <div class="card-top">
+                <span class="card-top-label">Activation</span>
+                <label class="switch">
+                  <input type="checkbox" [(ngModel)]="autoBackupEnabled">
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <p style="font-size:12px;color:var(--text-muted);margin:0;line-height:1.5;">Activer les sauvegardes planifiées silencieuses</p>
+            </div>
+
+            <!-- Interval -->
+            <div class="form-group">
+              <label>Fréquence</label>
+              <select class="form-control" [(ngModel)]="autoBackupInterval" [disabled]="!autoBackupEnabled">
+                <option value="startup">Au démarrage</option>
+                <option value="hourly">Toutes les heures</option>
+                <option value="daily">Chaque jour</option>
+                <option value="weekly">Chaque semaine</option>
+              </select>
+            </div>
+
+            <!-- Destination -->
+            <div class="form-group">
+              <label>Destination</label>
+              <select class="form-control" [(ngModel)]="autoBackupTarget" [disabled]="!autoBackupEnabled">
+                <option value="local">Dossier local</option>
+                <option value="gdrive" [disabled]="!isGDriveConnected">Google Drive</option>
+                <option value="both" [disabled]="!isGDriveConnected">Local + Drive</option>
+              </select>
+            </div>
+
+            <!-- Retention -->
+            <div class="form-group" *ngIf="autoBackupTarget !== 'gdrive'">
+              <label>Rétention maximale</label>
+              <input type="number" class="form-control" [(ngModel)]="maxRetention" min="1" max="50" [disabled]="!autoBackupEnabled">
+              <span class="field-hint">Conserver les {{ maxRetention }} versions locales les plus récentes.</span>
+            </div>
+          </div>
+
+          <!-- Last run info bar -->
+          <div class="info-bar info-bar-accent" style="margin-bottom:20px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <!-- Heroicon: clock -->
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:16px;height:16px;flex-shrink:0;">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span>Dernière sauvegarde automatique : <strong>{{ lastBackupTimeStr }}</strong></span>
+            </div>
+            <span *ngIf="autoBackupEnabled" class="badge badge-info">Moteur actif</span>
+          </div>
+
+          <!-- Local auto backups history table -->
+          <div *ngIf="localAutoBackups.length > 0">
+            <p class="subsection-title">Historique des archives automatiques locales</p>
+            <div class="table-box" style="max-height:260px;overflow-y:auto;">
+              <table class="table-premium">
+                <thead>
+                  <tr style="position:sticky;top:0;z-index:5;">
+                    <th>Nom du fichier</th>
+                    <th>Chemin</th>
+                    <th>Taille</th>
+                    <th>Date</th>
+                    <th style="text-align:right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let file of localAutoBackups">
+                    <td style="font-weight:600;color:var(--accent);">{{ file.name }}</td>
+                    <td class="cell-mono" [title]="file.path">{{ file.path }}</td>
+                    <td style="white-space:nowrap;">{{ (file.size / 1024) | number:'1.0-1' }} Ko</td>
+                    <td style="white-space:nowrap;">{{ (file.modified_time * 1000) | date:'dd/MM/yy HH:mm' }}</td>
+                    <td>
+                      <div class="cell-actions">
+                        <button type="button" class="btn-primary btn-sm" (click)="restoreLocalAutoBackup(file.path)">
+                          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" style="width:12px;height:12px;">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/>
+                          </svg>
+                          Restaurer
+                        </button>
+                        <button type="button" class="btn-danger-outline btn-sm" (click)="deleteLocalAutoBackup(file.path)">
+                          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" style="width:12px;height:12px;">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
   </div>
 </div>
