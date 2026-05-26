@@ -18,6 +18,7 @@ export interface Item {
   price: number;
   tax_rate_id?: string;
   type: 'good' | 'service';
+  unit?: string;
 }
 
 export interface Document {
@@ -47,6 +48,7 @@ export interface DocumentLine {
   unit_price: number;
   discount: number;
   tax_amount: number;
+  unit?: string;
 }
 
 export interface DocumentDetails {

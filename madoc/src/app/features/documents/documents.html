@@ -362,6 +362,7 @@
                   <th>ID</th>
                   <th>SKU (Réf)</th>
                   <th>Désignation</th>
+                  <th>Unité</th>
                   <th>Prix Unitaire</th>
                   <th>Code TVA</th>
                   <th>Type</th>
@@ -373,6 +374,7 @@
                   <td class="font-bold text-slate-400">#{{ item.id }}</td>
                   <td class="font-mono text-blue-600 font-medium">{{ item.sku }}</td>
                   <td>{{ item.description }}</td>
+                  <td class="font-mono font-semibold text-slate-700">{{ item.unit || '-' }}</td>
                   <td class="font-medium text-slate-800">{{ item.price | number:'1.2-2' }} MAD</td>
                   <td>{{ item.tax_rate_id }}%</td>
                   <td>
@@ -417,6 +419,10 @@
                 <option value="good">Marchandise (Bien physique)</option>
                 <option value="service">Prestation de service</option>
               </select>
+            </div>
+            <div class="form-group">
+              <label>Unité de mesure</label>
+              <input type="text" class="form-control" [(ngModel)]="newItem.unit" placeholder="ex: U, kg, h, pcs">
             </div>
             <button class="btn-form-submit" (click)="addItem()">Insérer dans SQLite</button>
           </div>

@@ -151,13 +151,14 @@
         <table class="lines-table">
           <thead>
             <tr>
-              <th style="width: 40%;">Article & Description</th>
+              <th style="width: 32%;">Article & Description</th>
+              <th class="text-center" style="width: 10%;">Unité</th>
               <th class="text-right" style="width: 10%;">Quantité</th>
               <th class="text-right" style="width: 15%;">Prix Unitaire (HT)</th>
               <th class="text-right" style="width: 12%;">Remise</th>
               <th class="text-right" style="width: 11%;">TVA (20%)</th>
               <th class="text-right" style="width: 12%;">Total TTC</th>
-              <th style="width: 5%;"></th>
+              <th style="width: 8%;"></th>
             </tr>
           </thead>
           <tbody>
@@ -172,6 +173,9 @@
                   </select>
                   <input type="text" class="form-control description-input" [(ngModel)]="line.description" placeholder="Ajouter des précisions ou description spécifique de la ligne...">
                 </div>
+              </td>
+              <td>
+                <input type="text" class="form-control text-center cell-number" [(ngModel)]="line.unit" placeholder="ex: U, kg, h">
               </td>
               <td>
                 <input type="number" class="form-control text-right cell-number" [(ngModel)]="line.quantity" (change)="calculateLine(i)" [min]="is_avoir ? null : 0.01" step="any">

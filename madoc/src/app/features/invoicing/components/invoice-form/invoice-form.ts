@@ -14,6 +14,7 @@ interface FormLine {
   discount: number;
   tax_amount: number;
   total_line: number;
+  unit?: string;
 }
 
 @Component({
@@ -57,14 +58,14 @@ export class InvoiceForm implements OnInit {
   cancelLink: string = '/sales/invoices';
 
   constructor(
-    private dbService: DbService, 
+    private dbService: DbService,
     private router: Router,
     private route: ActivatedRoute,
     private toastService: ToastService
   ) {
     const today = new Date();
     this.issue_date = today.toISOString().substring(0, 10);
-    
+
     const thirtyDaysLater = new Date(today);
     thirtyDaysLater.setDate(today.getDate() + 30);
     this.due_date = thirtyDaysLater.toISOString().substring(0, 10);
@@ -141,7 +142,7 @@ export class InvoiceForm implements OnInit {
         } else {
           this.contacts = allContacts.filter(c => c.type === 'client');
         }
-        
+
         this.items = await this.dbService.getItems();
 
         // Load custom metadata fields for active docType
@@ -160,7 +161,7 @@ export class InvoiceForm implements OnInit {
             console.error('Failed to load metadata fields:', e);
           }
         }
-        
+
         // Try to load prefilled document if fromDocId is passed
         const fromDocIdStr = queryParams['fromDocId'];
         if (fromDocIdStr) {
@@ -168,7 +169,7 @@ export class InvoiceForm implements OnInit {
           if (!isNaN(fromDocId)) {
             try {
               const details = await this.dbService.getDocumentDetails(fromDocId);
-              
+
               // Pre-fill contact
               this.contact_id = details.document.contact_id;
               this.onContactChange();
@@ -206,7 +207,8 @@ export class InvoiceForm implements OnInit {
                 unit_price: Math.abs(line.unit_price),
                 discount: line.discount || 0,
                 tax_amount: Math.abs(line.tax_amount || 0),
-                total_line: (Math.abs(line.quantity) * Math.abs(line.unit_price) - (line.discount || 0)) + Math.abs(line.tax_amount || 0)
+                total_line: (Math.abs(line.quantity) * Math.abs(line.unit_price) - (line.discount || 0)) + Math.abs(line.tax_amount || 0),
+                unit: line.unit || ''
               }));
               this.calculateTotals();
             } catch (e) {
@@ -235,7 +237,8 @@ export class InvoiceForm implements OnInit {
       unit_price: 0,
       discount: 0,
       tax_amount: 0,
-      total_line: 0
+      total_line: 0,
+      unit: ''
     });
     this.calculateTotals();
   }
@@ -254,6 +257,7 @@ export class InvoiceForm implements OnInit {
     if (selectedItem) {
       line.unit_price = selectedItem.price;
       line.description = selectedItem.description || '';
+      line.unit = selectedItem.unit || '';
       this.calculateLine(index);
     }
   }
@@ -271,11 +275,11 @@ export class InvoiceForm implements OnInit {
     const line = this.lines[index];
     const selectedItem = this.items.find(i => i.id === +line.item_id);
     const taxRate = selectedItem && selectedItem.tax_rate_id ? parseFloat(selectedItem.tax_rate_id) / 100 : 0.20; // Default 20%
-    
+
     const base = line.quantity * line.unit_price - line.discount;
     line.tax_amount = base * taxRate;
     line.total_line = base + line.tax_amount;
-    
+
     this.calculateTotals();
   }
 
@@ -295,8 +299,8 @@ export class InvoiceForm implements OnInit {
   async saveInvoice() {
     if (!this.contact_id || +this.contact_id === 0) {
       this.toastService.error(
-        (this.docType === 'purchase_order' || this.docType === 'receipt' || this.docType === 'bill') 
-          ? 'Veuillez sélectionner un fournisseur.' 
+        (this.docType === 'purchase_order' || this.docType === 'receipt' || this.docType === 'bill')
+          ? 'Veuillez sélectionner un fournisseur.'
           : 'Veuillez sélectionner un client.'
       );
       return;
@@ -337,7 +341,8 @@ export class InvoiceForm implements OnInit {
         quantity: qty,
         unit_price: price,
         discount: l.discount,
-        tax_amount: this.is_avoir ? -Math.abs(l.tax_amount) : l.tax_amount
+        tax_amount: this.is_avoir ? -Math.abs(l.tax_amount) : l.tax_amount,
+        unit: l.unit || undefined
       };
     });
 
@@ -360,7 +365,7 @@ export class InvoiceForm implements OnInit {
       if (savedDoc && savedDoc.id) {
         localStorage.setItem(`madoc_doc_metadata_values_${savedDoc.id}`, JSON.stringify(this.metadataValues));
       }
-      
+
       let msg = 'Document enregistré dans SQLite avec succès !';
       if (this.docType === 'invoice') {
         msg = 'Facture de vente enregistrée et journal comptable généré avec succès !';

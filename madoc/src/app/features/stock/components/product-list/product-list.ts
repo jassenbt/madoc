@@ -15,7 +15,7 @@ export class ProductList implements OnInit {
   items: Item[] = [];
   
   // Form Binding
-  newItem = { sku: '', description: '', price: 0, tax_rate_id: '20', type: 'good' as 'good'|'service' };
+  newItem = { sku: '', description: '', price: 0, tax_rate_id: '20', type: 'good' as 'good'|'service', unit: '' };
   
   // UI States
   showForm: boolean = false;
@@ -51,7 +51,7 @@ export class ProductList implements OnInit {
     
     try {
       await this.dbService.createItem(this.newItem);
-      this.newItem = { sku: '', description: '', price: 0, tax_rate_id: '20', type: 'good' };
+      this.newItem = { sku: '', description: '', price: 0, tax_rate_id: '20', type: 'good', unit: '' };
       this.showForm = false;
       await this.loadProducts();
       this.toastService.success('Article ajouté au catalogue avec succès !');

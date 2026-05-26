@@ -45,6 +45,10 @@
             <option value="service">Service (Prestation immatérielle)</option>
           </select>
         </div>
+        <div class="form-group">
+          <label>Unité de mesure</label>
+          <input type="text" class="form-control" [(ngModel)]="newItem.unit" placeholder="ex: U, kg, h, pcs">
+        </div>
       </div>
       <div class="form-actions-row">
         <button class="btn-secondary" (click)="toggleForm()">Annuler</button>
@@ -65,38 +69,40 @@
      </div>
 
      <!-- Product Table -->
-     <table class="data-table">
-       <thead>
-         <tr>
-           <th>ID</th>
-           <th>Référence (SKU)</th>
-           <th>Description</th>
-           <th class="text-right">Prix de vente HT</th>
-           <th>Taux TVA</th>
-           <th>Catégorie</th>
-           <th class="text-right">Actions</th>
-         </tr>
-       </thead>
-       <tbody>
-         <tr *ngFor="let item of items">
-           <td class="text-muted font-mono">#{{ item.id }}</td>
-           <td class="font-bold font-mono text-blue">{{ item.sku }}</td>
-           <td class="font-medium text-dark">{{ item.description }}</td>
-           <td class="text-right font-semibold">{{ item.price | number:'1.2-2' }} MAD</td>
-           <td>{{ item.tax_rate_id }}%</td>
-           <td>
-             <span class="category-badge" [ngClass]="item.type">
-               {{ item.type === 'good' ? 'Bien' : 'Service' }}
-             </span>
-           </td>
-           <td class="action-cell text-right">
-             <button (click)="deleteProduct(item.id!)" class="btn-link text-danger" style="background: none; border: none; cursor: pointer; color: #ef4444; font-weight: 500; font-size: 13px;">Retirer</button>
-           </td>
-         </tr>
-         <tr *ngIf="items.length === 0">
-           <td colspan="7" class="text-center text-muted" style="padding: 32px 0;">Aucun article dans le catalogue. Créez votre première référence.</td>
-         </tr>
-       </tbody>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Référence (SKU)</th>
+            <th>Description</th>
+            <th>Unité</th>
+            <th class="text-right">Prix de vente HT</th>
+            <th>Taux TVA</th>
+            <th>Catégorie</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of items">
+            <td class="text-muted font-mono">#{{ item.id }}</td>
+            <td class="font-bold font-mono text-blue">{{ item.sku }}</td>
+            <td class="font-medium text-dark">{{ item.description }}</td>
+            <td class="font-semibold text-slate-700 font-mono">{{ item.unit || '-' }}</td>
+            <td class="text-right font-semibold">{{ item.price | number:'1.2-2' }} MAD</td>
+            <td>{{ item.tax_rate_id }}%</td>
+            <td>
+              <span class="category-badge" [ngClass]="item.type">
+                {{ item.type === 'good' ? 'Bien' : 'Service' }}
+              </span>
+            </td>
+            <td class="action-cell text-right">
+              <button (click)="deleteProduct(item.id!)" class="btn-link text-danger" style="background: none; border: none; cursor: pointer; color: #ef4444; font-weight: 500; font-size: 13px;">Retirer</button>
+            </td>
+          </tr>
+          <tr *ngIf="items.length === 0">
+            <td colspan="8" class="text-center text-muted" style="padding: 32px 0;">Aucun article dans le catalogue. Créez votre première référence.</td>
+          </tr>
+        </tbody>
      </table>
   </div>
 </div>

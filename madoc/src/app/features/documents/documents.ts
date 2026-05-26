@@ -48,7 +48,7 @@ export class Documents implements OnInit {
 
   // Forms Binding Models
   newContact = { name: '', type: 'client' as 'client'|'supplier', tax_id: '', email: '', address: '' };
-  newItem = { sku: '', description: '', price: 0, tax_rate_id: '20', type: 'good' as 'good'|'service' };
+  newItem = { sku: '', description: '', price: 0, tax_rate_id: '20', type: 'good' as 'good'|'service', unit: '' };
   newAccount = { code: '', name: '', type: 'asset' as any };
 
   constructor(
@@ -274,7 +274,7 @@ export class Documents implements OnInit {
     }
     try {
       await this.db.createItem(this.newItem);
-      this.newItem = { sku: '', description: '', price: 0, tax_rate_id: '20', type: 'good' };
+      this.newItem = { sku: '', description: '', price: 0, tax_rate_id: '20', type: 'good', unit: '' };
       await this.refreshAll();
       this.toastService.success('Article ajouté au catalogue !');
     } catch (e) {

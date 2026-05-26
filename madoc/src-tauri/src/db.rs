@@ -25,6 +25,7 @@ pub struct Item {
     pub price: f64,
     pub tax_rate_id: Option<String>,
     pub r#type: String, // 'good' or 'service'
+    pub unit: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -56,6 +57,7 @@ pub struct DocumentLine {
     pub unit_price: f64,
     pub discount: f64,
     pub tax_amount: f64,
+    pub unit: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -131,7 +133,8 @@ pub fn init_db(
             description TEXT,
             price REAL NOT NULL,
             tax_rate_id TEXT,
-            type TEXT NOT NULL CHECK(type IN ('good', 'service'))
+            type TEXT NOT NULL CHECK(type IN ('good', 'service')),
+            unit TEXT
         );",
         [],
     )?;
@@ -165,6 +168,7 @@ pub fn init_db(
             unit_price REAL NOT NULL,
             discount REAL NOT NULL DEFAULT 0.0,
             tax_amount REAL NOT NULL DEFAULT 0.0,
+            unit TEXT,
             FOREIGN KEY(document_id) REFERENCES documents(id) ON DELETE CASCADE,
             FOREIGN KEY(item_id) REFERENCES items(id)
         );",
@@ -219,6 +223,32 @@ pub fn init_db(
             "ALTER TABLE document_lines ADD COLUMN description TEXT;",
             [],
         );
+    }
+
+    // Run migration to add unit column to items if it doesn't exist
+    let has_items_unit_col: bool = conn
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('items') WHERE name='unit'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0)
+        > 0;
+    if !has_items_unit_col {
+        let _ = conn.execute("ALTER TABLE items ADD COLUMN unit TEXT;", []);
+    }
+
+    // Run migration to add unit column to document_lines if it doesn't exist
+    let has_lines_unit_col: bool = conn
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('document_lines') WHERE name='unit'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0)
+        > 0;
+    if !has_lines_unit_col {
+        let _ = conn.execute("ALTER TABLE document_lines ADD COLUMN unit TEXT;", []);
     }
 
     // Run migrations to add ice column to contacts
@@ -470,14 +500,15 @@ fn seed_database(conn: &Connection) -> Result<()> {
 
     // 3. Seed Items
     let seed_items = vec![
-        ("PRD-001", "Piles Duracell AA x4", 45.0, "20", "good"),
-        ("PRD-002", "Papier A4 Double A 80g", 65.0, "20", "good"),
+        ("PRD-001", "Piles Duracell AA x4", 45.0, "20", "good", "U"),
+        ("PRD-002", "Papier A4 Double A 80g", 65.0, "20", "good", "U"),
         (
             "SRV-CON",
             "Consulting Accompagnement Mensuel",
             8000.0,
             "20",
             "service",
+            "h",
         ),
         (
             "SRV-DEV",
@@ -485,12 +516,13 @@ fn seed_database(conn: &Connection) -> Result<()> {
             12000.0,
             "20",
             "service",
+            "h",
         ),
     ];
-    for (sku, desc, price, tax_rate_id, r#type) in seed_items {
+    for (sku, desc, price, tax_rate_id, r#type, unit) in seed_items {
         conn.execute(
-            "INSERT INTO items (sku, description, price, tax_rate_id, type) VALUES (?, ?, ?, ?, ?)",
-            params![sku, desc, price, tax_rate_id, r#type],
+            "INSERT INTO items (sku, description, price, tax_rate_id, type, unit) VALUES (?, ?, ?, ?, ?, ?)",
+            params![sku, desc, price, tax_rate_id, r#type, unit],
         )?;
     }
 
@@ -652,7 +684,7 @@ pub fn delete_contact(conn: &Connection, id: i64) -> Result<()> {
 // Items
 pub fn get_items(conn: &Connection) -> Result<Vec<Item>> {
     let mut stmt = conn.prepare(
-        "SELECT id, sku, description, price, tax_rate_id, type FROM items ORDER BY sku ASC",
+        "SELECT id, sku, description, price, tax_rate_id, type, unit FROM items ORDER BY sku ASC",
     )?;
     let item_iter = stmt.query_map([], |row| {
         Ok(Item {
@@ -662,6 +694,7 @@ pub fn get_items(conn: &Connection) -> Result<Vec<Item>> {
             price: row.get(3)?,
             tax_rate_id: row.get(4)?,
             r#type: row.get(5)?,
+            unit: row.get(6)?,
         })
     })?;
     let mut list = Vec::new();
@@ -673,13 +706,14 @@ pub fn get_items(conn: &Connection) -> Result<Vec<Item>> {
 
 pub fn create_item(conn: &Connection, item: Item) -> Result<Item> {
     conn.execute(
-        "INSERT INTO items (sku, description, price, tax_rate_id, type) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO items (sku, description, price, tax_rate_id, type, unit) VALUES (?, ?, ?, ?, ?, ?)",
         params![
             item.sku,
             item.description,
             item.price,
             item.tax_rate_id,
-            item.r#type
+            item.r#type,
+            item.unit
         ],
     )?;
     let id = conn.last_insert_rowid();
@@ -691,8 +725,8 @@ pub fn create_item(conn: &Connection, item: Item) -> Result<Item> {
 
 pub fn update_item(conn: &Connection, item: Item) -> Result<()> {
     conn.execute(
-        "UPDATE items SET sku = ?, description = ?, price = ?, tax_rate_id = ?, type = ? WHERE id = ?",
-        params![item.sku, item.description, item.price, item.tax_rate_id, item.r#type, item.id],
+        "UPDATE items SET sku = ?, description = ?, price = ?, tax_rate_id = ?, type = ?, unit = ? WHERE id = ?",
+        params![item.sku, item.description, item.price, item.tax_rate_id, item.r#type, item.unit, item.id],
     )?;
     Ok(())
 }
@@ -793,7 +827,7 @@ pub fn get_document_details(conn: &Connection, doc_id: i64) -> Result<DocumentDe
     )?;
 
     let mut stmt = conn.prepare(
-        "SELECT dl.id, dl.document_id, dl.item_id, i.sku, COALESCE(dl.description, i.description), dl.description, dl.quantity, dl.unit_price, dl.discount, dl.tax_amount 
+        "SELECT dl.id, dl.document_id, dl.item_id, i.sku, COALESCE(dl.description, i.description), dl.description, dl.quantity, dl.unit_price, dl.discount, dl.tax_amount, dl.unit 
          FROM document_lines dl
          JOIN items i ON dl.item_id = i.id
          WHERE dl.document_id = ?",
@@ -811,6 +845,7 @@ pub fn get_document_details(conn: &Connection, doc_id: i64) -> Result<DocumentDe
             unit_price: row.get(7)?,
             discount: row.get(8)?,
             tax_amount: row.get(9)?,
+            unit: row.get(10)?,
         })
     })?;
 
@@ -853,8 +888,8 @@ pub fn create_document(
     // 2. Insert Lines
     for line in &lines {
         tx.execute(
-            "INSERT INTO document_lines (document_id, item_id, description, quantity, unit_price, discount, tax_amount) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            params![doc_id, line.item_id, line.description, line.quantity, line.unit_price, line.discount, line.tax_amount],
+            "INSERT INTO document_lines (document_id, item_id, description, quantity, unit_price, discount, tax_amount, unit) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            params![doc_id, line.item_id, line.description, line.quantity, line.unit_price, line.discount, line.tax_amount, line.unit],
         )?;
     }
 
