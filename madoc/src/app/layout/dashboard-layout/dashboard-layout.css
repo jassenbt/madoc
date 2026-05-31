@@ -71,11 +71,17 @@
   user-select: none;
 }
 
-.logo svg {
-  width: 28px;
-  height: 28px;
-  color: #6366f1;
-  filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.5));
+.logo img, .logo-img {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: 0 0 12px rgba(240, 237, 204, 0.2);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.logo:hover img, .logo:hover .logo-img {
+  transform: rotate(6deg) scale(1.08);
 }
 
 .collapse-toggle-btn {
@@ -419,82 +425,59 @@
   box-shadow: 0 0 10px currentColor;
 }
 
-/* User Profile Card */
+/* User Profile Pinned Settings Button */
 .user-profile {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px;
-  background-color: rgba(255, 255, 255, 0.02);
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  padding: 4px;
+  background-color: transparent;
+  border: none;
   transition: all 0.3s ease;
 }
 
 .user-profile.collapsed-profile {
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 4px;
-  background: none;
-  border: none;
-}
-
-.avatar {
-  width: 36px;
-  height: 36px;
-  background: var(--primary-gradient);
-  color: white;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  font-size: 0.875rem;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
-  transition: all 0.2s ease;
-}
-
-.user-profile.collapsed-profile .avatar {
-  width: 40px;
-  height: 40px;
-  font-size: 1rem;
-}
-
-.user-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.user-name {
-  color: white;
-  font-weight: 500;
-  font-size: 0.875rem;
-}
-
-.user-role {
-  font-size: 0.75rem;
-  color: var(--sidebar-text);
-  margin-top: 1px;
+  padding: 4px 0;
 }
 
 .settings-btn {
-  background: none;
-  border: none;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.04);
   color: var(--sidebar-text);
   cursor: pointer;
-  padding: 4px;
-  transition: all 0.2s ease;
+  padding: 10px 14px;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 4px;
+  gap: 12px;
+  border-radius: 8px;
+  width: 100%;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+  user-select: none;
+}
+
+.settings-btn svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  transition: transform 0.3s ease;
 }
 
 .settings-btn:hover {
-  color: white;
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--sidebar-active);
+  background: var(--sidebar-hover);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.settings-btn:hover svg {
+  transform: rotate(45deg);
+}
+
+.sidebar.collapsed .settings-btn {
+  justify-content: center;
+  padding: 10px 0;
+  border-radius: 8px;
 }
 
 .settings-btn svg {

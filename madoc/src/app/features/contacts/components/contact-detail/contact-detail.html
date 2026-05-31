@@ -1,0 +1,306 @@
+<div class="page-container" *ngIf="!loading && contact && kpis" [ngClass]="contactType">
+
+  <!-- Back Button & Header -->
+  <header class="page-header">
+    <div class="header-nav">
+      <a [routerLink]="[backUrl]" class="btn-back">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Retour à la liste des {{ contactType === 'client' ? 'Clients' : 'Fournisseurs' }}
+      </a>
+    </div>
+
+    <div class="header-title-row">
+      <div class="title-left">
+        <h2>{{ contact.name }}</h2>
+        <span class="role-badge" [ngClass]="contactType">
+          {{ contactType === 'client' ? 'Fiche Client' : 'Fiche Fournisseur' }}
+        </span>
+      </div>
+
+      <!-- Contact Details Metadata Row -->
+      <div class="contact-meta-grid">
+        <div class="meta-item" *ngIf="contact.email">
+          <span class="meta-label">Email</span>
+          <a href="mailto:{{ contact.email }}" class="meta-value text-link">{{ contact.email }}</a>
+        </div>
+        <div class="meta-item" *ngIf="contact.tax_id">
+          <span class="meta-label">Identifiant Fiscal (I.F.)</span>
+          <span class="meta-value font-mono">{{ contact.tax_id }}</span>
+        </div>
+        <div class="meta-item" *ngIf="contact.ice">
+          <span class="meta-label">I.C.E.</span>
+          <span class="meta-value font-mono">{{ contact.ice }}</span>
+        </div>
+        <div class="meta-item address-item" *ngIf="contact.address">
+          <span class="meta-label">Adresse</span>
+          <span class="meta-value">{{ contact.address }}</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- KPI Cards Grid -->
+  <section class="kpi-grid">
+
+    <!-- 1. Chiffre d'affaires / Achats TTC -->
+    <div class="kpi-card glass CA">
+      <div class="card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div class="card-content">
+        <h3>{{ contactType === 'client' ? 'Chiffre d’affaires TTC' : 'Volume d’achats TTC' }}</h3>
+        <div class="card-value">{{ kpis.total_billed | number:'1.2-2' }} MAD</div>
+        <p class="card-sub">{{ contactType === 'client' ? 'Total facturé validé (avoirs déduits)' : 'Total des factures
+          d\'achat reçues' }}</p>
+      </div>
+    </div>
+
+    <!-- 2. Factures Impayées (Encours) -->
+    <div class="kpi-card glass Unpaid" [class.has-debt]="kpis.total_unpaid > 0">
+      <div class="card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <div class="card-content">
+        <h3>{{ contactType === 'client' ? 'Factures Impayées (Encours)' : 'Factures non réglées' }}</h3>
+        <div class="card-value" [class.text-danger]="kpis.total_unpaid > 0">{{ kpis.total_unpaid | number:'1.2-2' }} MAD
+        </div>
+        <p class="card-sub">{{ contactType === 'client' ? 'Montant restant à recouvrer' : 'Dette fournisseur en attente
+          de règlement' }}</p>
+      </div>
+    </div>
+
+    <!-- 3. Nombre de Factures -->
+    <div class="kpi-card glass Count">
+      <div class="card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </div>
+      <div class="card-content">
+        <h3>Documents Validés</h3>
+        <div class="card-value">{{ kpis.document_count }}</div>
+        <p class="card-sub">Nombre total de factures et bons émis</p>
+      </div>
+    </div>
+
+    <!-- 4. Nombre de Devis -->
+    <div class="kpi-card glass Quotes">
+      <div class="card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <div class="card-content">
+        <h3>{{ contactType === 'client' ? 'Devis Proposés' : 'Demandes de devis' }}</h3>
+        <div class="card-value">{{ kpis.quote_count }}</div>
+        <p class="card-sub">{{ contactType === 'client' ? 'Estimations commerciales transmises' : 'Offres de prix
+          cataloguées' }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sales/Billing Trend Custom SVG Chart -->
+  <section class="chart-section glass-panel">
+    <div class="section-header">
+      <div class="section-title-wrap">
+        <h3>{{ contactType === 'client' ? 'Évolution du Chiffre d’Affaires' : 'Évolution des Dépenses' }}</h3>
+        <p>Suivi cumulatif des transactions financières consolidées par date de facturation.</p>
+      </div>
+    </div>
+
+    <div class="chart-container">
+      <ng-container *ngIf="kpis.billing_trend.length > 0; else emptyChart">
+        <div class="chart-wrapper">
+          <!-- Custom SVG Chart -->
+          <svg [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" class="trend-svg">
+            <defs>
+              <!-- Line Gradient dynamically matching client (Blue) vs supplier (Emerald) -->
+              <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" [attr.stop-color]="contactType === 'client' ? '#4f46e5' : '#059669'" />
+                <stop offset="100%" [attr.stop-color]="contactType === 'client' ? '#06b6d4' : '#10b981'" />
+              </linearGradient>
+              <!-- Area Gradient -->
+              <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" [attr.stop-color]="contactType === 'client' ? '#4f46e5' : '#059669'"
+                  stop-opacity="0.25" />
+                <stop offset="100%" [attr.stop-color]="contactType === 'client' ? '#4f46e5' : '#059669'"
+                  stop-opacity="0.00" />
+              </linearGradient>
+              <!-- Bar Gradient dynamically matching client (Indigo) vs supplier (Emerald) -->
+              <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" [attr.stop-color]="contactType === 'client' ? '#818cf8' : '#34d399'"
+                  stop-opacity="0.45" />
+                <stop offset="100%" [attr.stop-color]="contactType === 'client' ? '#4f46e5' : '#059669'"
+                  stop-opacity="0.08" />
+              </linearGradient>
+            </defs>
+
+            <!-- Chart Horizontal Gridlines (Backdrop) -->
+            <line [attr.x1]="chartPadding" [attr.y1]="chartPadding" [attr.x2]="chartWidth - chartPadding"
+              [attr.y2]="chartPadding" class="grid-line" />
+            <line [attr.x1]="chartPadding" [attr.y1]="chartHeight / 2" [attr.x2]="chartWidth - chartPadding"
+              [attr.y2]="chartHeight / 2" class="grid-line" />
+            <line [attr.x1]="chartPadding" [attr.y1]="chartHeight - chartPadding" [attr.x2]="chartWidth - chartPadding"
+              [attr.y2]="chartHeight - chartPadding" class="grid-line" />
+
+            <!-- Y-Axis labels -->
+            <text [attr.x]="chartPadding - 5" [attr.y]="chartPadding + 4" class="grid-label text-right">Max</text>
+            <text [attr.x]="chartPadding - 5" [attr.y]="chartHeight / 2 + 4" class="grid-label text-right">Moy</text>
+            <text [attr.x]="chartPadding - 5" [attr.y]="chartHeight - chartPadding + 4"
+              class="grid-label text-right">Min</text>
+
+            <!-- Rounded Daily Columns (Background Layer) -->
+            <g *ngFor="let pt of chartPoints">
+              <!-- Background hover highlight vertical guide bar -->
+              <rect [attr.x]="pt.x - 20" [attr.y]="chartPadding" [attr.width]="40"
+                [attr.height]="chartHeight - 2 * chartPadding" class="chart-vertical-guide"
+                [class.active]="hoveredPoint === pt" />
+
+              <!-- Rounded Vertical Bar (Daily Transaction Volume) -->
+              <rect [attr.x]="pt.x - 12" [attr.y]="pt.yBar" [attr.width]="24"
+                [attr.height]="chartHeight - chartPadding - pt.yBar" rx="6" ry="6" fill="url(#barGrad)"
+                class="chart-column-bar" />
+            </g>
+
+            <!-- Area Path -->
+            <path [attr.d]="areaPath" fill="url(#areaGrad)" />
+
+            <!-- Line Path -->
+            <path [attr.d]="linePath" fill="none" stroke="url(#lineGrad)" stroke-width="3.5" stroke-linecap="round"
+              stroke-linejoin="round" />
+
+            <!-- Data Point Circles -->
+            <g *ngFor="let pt of chartPoints">
+              <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="5" class="chart-dot"
+                [style.stroke]="contactType === 'client' ? '#4f46e5' : '#059669'" />
+              <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="14" class="chart-dot-trigger" (mouseenter)="showTooltip(pt)"
+                (mouseleave)="hideTooltip()" />
+            </g>
+          </svg>
+
+          <!-- SVG Chart Tooltip (Floating Div) -->
+          <div class="chart-tooltip" *ngIf="hoveredPoint" [style.left.px]="hoveredPoint.x + 10"
+            [style.top.px]="hoveredPoint.y - 75">
+            <div class="tooltip-date">{{ hoveredPoint.formattedDate }}</div>
+            <div class="tooltip-metrics">
+              <div class="tooltip-metric">
+                <span class="dot bar-dot" [style.background]="contactType === 'client' ? '#818cf8' : '#34d399'"></span>
+                {{ contactType === 'client' ? 'Vente du jour' : 'Achat du jour' }}: <strong>{{ hoveredPoint.amount |
+                  number:'1.2-2' }} MAD</strong>
+              </div>
+              <div class="tooltip-metric">
+                <span class="dot rev-dot" [style.background]="contactType === 'client' ? '#4f46e5' : '#059669'"></span>
+                Cumulé: <strong>{{ hoveredPoint.cumulative | number:'1.2-2' }} MAD</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- X-Axis Labels -->
+        <div class="x-axis-labels">
+          <span>{{ formatFrenchDate(chartPoints[0].date) }}</span>
+          <span *ngIf="chartPoints.length > 2">{{ formatFrenchDate(chartPoints[middlePointIndex].date) }}</span>
+          <span>{{ formatFrenchDate(chartPoints[chartPoints.length - 1].date) }}</span>
+        </div>
+      </ng-container>
+
+      <ng-template #emptyChart>
+        <div class="empty-state">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <p>Aucun historique de facturation n'a encore été enregistré pour ce contact.</p>
+          <small>Les graphiques d'évolution financière apparaîtront une fois les factures ou réceptions créées.</small>
+        </div>
+      </ng-template>
+    </div>
+  </section>
+
+  <!-- Complete Invoices and Documents list -->
+  <section class="transactions-section glass-panel">
+    <div class="section-header">
+      <div class="section-title-wrap">
+        <h3>Historique des Documents Comptables</h3>
+        <p>Consultez l'historique complet de toutes les pièces commerciales générées ou reçues.</p>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table class="transaction-table">
+        <thead>
+          <tr>
+            <th>Numéro Document</th>
+            <th>Type</th>
+            <th>Date d'émission</th>
+            <th>Date d'échéance</th>
+            <th>Statut</th>
+            <th class="text-right">Montant Total TTC</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let doc of contactDocuments" [class.row-avoir]="doc.is_avoir"
+            [class.row-quote]="doc.type === 'quote'">
+            <td>
+              <span class="invoice-link font-mono font-bold">
+                {{ doc.doc_number }}
+              </span>
+            </td>
+            <td>
+              <span class="type-badge" [ngClass]="doc.type">
+                {{ getDocumentTypeName(doc.type) }}
+              </span>
+            </td>
+            <td class="font-mono text-muted">{{ formatFrenchDate(doc.issue_date) }}</td>
+            <td class="font-mono text-muted">{{ doc.due_date ? formatFrenchDate(doc.due_date) : '-' }}</td>
+            <td>
+              <span class="status-badge" [ngClass]="doc.status">
+                {{ doc.status === 'paid' ? 'Payée' : doc.status === 'pending' ? 'En attente' : doc.status === 'overdue'
+                ? 'En retard' : doc.status === 'draft' ? 'Brouillon' : doc.status === 'cancelled' ? 'Annulée/Corrigée' :
+                doc.status }}
+              </span>
+            </td>
+            <td class="text-right font-bold font-mono" [class.text-danger]="doc.is_avoir">
+              {{ doc.is_avoir ? '-' : '' }}{{ doc.total_amount | number:'1.2-2' }} MAD
+            </td>
+          </tr>
+
+          <tr *ngIf="contactDocuments.length === 0">
+            <td colspan="6" class="text-center text-muted" style="padding: 48px 0;">
+              Aucun document (facture, devis, bon) n'est associé à cette fiche de contact.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<!-- Loading state -->
+<div class="loading-container" *ngIf="loading">
+  <div class="spinner"></div>
+  <p>Chargement du dossier contact...</p>
+</div>
+
+<!-- Not found state -->
+<div class="error-container" *ngIf="!loading && (!contact || !kpis)">
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+  </svg>
+  <h3>Fiche de Contact introuvable</h3>
+  <p>Le contact demandé n'existe pas ou a été retiré de la base de données.</p>
+  <a [routerLink]="[backUrl]" class="btn-primary"
+    style="margin-top: 16px; text-decoration: none; display: inline-block;">Retour à la liste</a>
+</div>

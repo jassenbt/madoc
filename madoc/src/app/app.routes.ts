@@ -16,6 +16,10 @@ export const routes: Routes = [
     path: "sales/quotes/new",
     loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
   },
+  {
+    path: "sales/quotes/edit/:id",
+    loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
+  },
 
   // Sales - Orders (BC)
   {
@@ -26,6 +30,10 @@ export const routes: Routes = [
     path: "sales/orders/new",
     loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
   },
+  {
+    path: "sales/orders/edit/:id",
+    loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
+  },
 
   // Sales - Deliveries (BL)
   {
@@ -34,6 +42,10 @@ export const routes: Routes = [
   },
   {
     path: "sales/deliveries/new",
+    loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
+  },
+  {
+    path: "sales/deliveries/edit/:id",
     loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
   },
 
@@ -47,8 +59,16 @@ export const routes: Routes = [
     loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
   },
   {
+    path: "sales/invoices/edit/:id",
+    loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
+  },
+  {
     path: "sales/customers",
     loadComponent: () => import("./features/contacts/components/contact-list/contact-list").then(m => m.ContactList)
+  },
+  {
+    path: "sales/customers/detail/:id",
+    loadComponent: () => import("./features/contacts/components/contact-detail/contact-detail").then(m => m.ContactDetail)
   },
 
   // Purchases - Orders (BC Achat)
@@ -60,6 +80,10 @@ export const routes: Routes = [
     path: "purchases/orders/new",
     loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
   },
+  {
+    path: "purchases/orders/edit/:id",
+    loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
+  },
 
   // Purchases - Receipts (BR)
   {
@@ -68,6 +92,10 @@ export const routes: Routes = [
   },
   {
     path: "purchases/receipts/new",
+    loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
+  },
+  {
+    path: "purchases/receipts/edit/:id",
     loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
   },
 
@@ -81,14 +109,26 @@ export const routes: Routes = [
     loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
   },
   {
+    path: "purchases/bills/edit/:id",
+    loadComponent: () => import("./features/invoicing/components/invoice-form/invoice-form").then(m => m.InvoiceForm)
+  },
+  {
     path: "purchases/suppliers",
     loadComponent: () => import("./features/contacts/components/contact-list/contact-list").then(m => m.ContactList)
+  },
+  {
+    path: "purchases/suppliers/detail/:id",
+    loadComponent: () => import("./features/contacts/components/contact-detail/contact-detail").then(m => m.ContactDetail)
   },
 
   // Inventory - Products (Catalogue)
   {
     path: "inventory/products",
     loadComponent: () => import("./features/stock/components/product-list/product-list").then(m => m.ProductList)
+  },
+  {
+    path: "inventory/products/detail/:id",
+    loadComponent: () => import("./features/stock/components/product-detail/product-detail").then(m => m.ProductDetail)
   },
 
   // Inventory - Stock Movements -> Placeholder

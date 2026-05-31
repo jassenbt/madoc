@@ -23,8 +23,9 @@ export interface CompanySettings {
 }
 
 export interface PrintSettings {
-  template: 'classic' | 'modern' | 'minimalist';
+  template: 'classique' | 'moderne' | 'prestige';
   accentColor: string;
+  letterhead: boolean; // "Avec en-tête" - hides header/footer, reserves space for pre-printed paper
 }
 
 export interface MetadataField {
@@ -32,6 +33,7 @@ export interface MetadataField {
   key: string;
   type: 'text' | 'number' | 'date';
   required: boolean;
+  position?: 'top' | 'bottom';
 }
 
 export interface DocumentMetadataSetting {
@@ -63,8 +65,9 @@ export class Settings implements OnInit {
   };
 
   print: PrintSettings = {
-    template: 'modern',
-    accentColor: 'indigo'
+    template: 'classique',
+    accentColor: 'indigo',
+    letterhead: false
   };
 
   accentColors = [
@@ -80,6 +83,7 @@ export class Settings implements OnInit {
   newMetaLabel: string = '';
   newMetaType: 'text' | 'number' | 'date' = 'text';
   newMetaRequired: boolean = false;
+  newMetaPosition: 'top' | 'bottom' = 'top';
 
   // Backup & Google Drive Sync State
   isGDriveConnected = false;
@@ -100,6 +104,10 @@ export class Settings implements OnInit {
   maxRetention = 10;
   lastBackupTimeStr = 'Jamais';
   localAutoBackups: any[] = [];
+
+  // Custom paths
+  downloadPath = '';
+  backupPath = '';
 
   // Tabbed Navigation
   activeTab: string = 'profile';
@@ -160,19 +168,19 @@ export class Settings implements OnInit {
       this.metadataSettings = [
         {
           docType: 'quote',
-          fields: [{ label: 'Agent Commercial', key: 'agent_commercial', type: 'text', required: false }]
+          fields: [{ label: 'Agent Commercial', key: 'agent_commercial', type: 'text', required: false, position: 'top' }]
         },
         {
           docType: 'bc',
-          fields: [{ label: 'N° Commande Externe', key: 'no_commande_externe', type: 'text', required: false }]
+          fields: [{ label: 'N° Commande Externe', key: 'no_commande_externe', type: 'text', required: false, position: 'top' }]
         },
         {
           docType: 'bl',
-          fields: [{ label: 'Livreur', key: 'livreur', type: 'text', required: false }]
+          fields: [{ label: 'Livreur', key: 'livreur', type: 'text', required: false, position: 'top' }]
         },
         {
           docType: 'invoice',
-          fields: [{ label: 'N° Contrat', key: 'no_contrat', type: 'text', required: false }]
+          fields: [{ label: 'N° Contrat', key: 'no_contrat', type: 'text', required: false, position: 'top' }]
         }
       ];
       localStorage.setItem('madoc_document_metadata_settings', JSON.stringify(this.metadataSettings));
@@ -196,6 +204,10 @@ export class Settings implements OnInit {
     this.maxRetention = retentionVal ? parseInt(retentionVal, 10) : 10;
     const lastTime = localStorage.getItem('madoc_backup_last_time');
     this.lastBackupTimeStr = lastTime ? new Date(lastTime).toLocaleString() : 'Jamais';
+
+    // Load Custom storage paths
+    this.downloadPath = localStorage.getItem('madoc_download_path') || '';
+    this.backupPath = localStorage.getItem('madoc_backup_path') || '';
 
     this.loadLocalAutoBackups();
   }
@@ -247,13 +259,17 @@ export class Settings implements OnInit {
       localStorage.setItem('madoc_backup_auto_target', this.autoBackupTarget);
       localStorage.setItem('madoc_backup_max_retention', String(this.maxRetention));
 
+      // Save Custom storage paths
+      localStorage.setItem('madoc_download_path', this.downloadPath);
+      localStorage.setItem('madoc_backup_path', this.backupPath);
+
       this.toastService.success('Paramètres enregistrés avec succès !');
     } catch (e) {
       this.toastService.error('Erreur lors de la sauvegarde: ' + e);
     }
   }
 
-  selectTemplate(tmpl: 'classic' | 'modern' | 'minimalist') {
+  selectTemplate(tmpl: 'classique' | 'moderne' | 'prestige') {
     this.print.template = tmpl;
   }
 
@@ -314,12 +330,14 @@ export class Settings implements OnInit {
       label: this.newMetaLabel.trim(),
       key,
       type: this.newMetaType,
-      required: this.newMetaRequired
+      required: this.newMetaRequired,
+      position: this.newMetaPosition
     });
 
     this.newMetaLabel = '';
     this.newMetaType = 'text';
     this.newMetaRequired = false;
+    this.newMetaPosition = 'top';
     this.toastService.success("Champ de métadonnée ajouté.");
   }
 
@@ -426,7 +444,7 @@ export class Settings implements OnInit {
         throw new Error('Format de sauvegarde invalide.');
       }
 
-      this.toastService.success('Restauration des données SQLite et LocalStorage...');
+      this.toastService.success('Restauration des données locales et configurations...');
 
       // 1. Restore localStorage keys
       const settings = backupBundle.settings;
@@ -628,7 +646,7 @@ export class Settings implements OnInit {
       return;
     }
 
-    if (!confirm('Attention : Cette opération écrasera toutes vos données actuelles (base de données SQLite et paramètres). Voulez-vous continuer ?')) {
+    if (!confirm('Attention : Cette opération écrasera toutes vos données actuelles (base de données locale et paramètres). Voulez-vous continuer ?')) {
       return;
     }
 
@@ -641,7 +659,7 @@ export class Settings implements OnInit {
         throw new Error('Format de sauvegarde Google Drive invalide.');
       }
 
-      this.toastService.success('Restauration des données SQLite et LocalStorage...');
+      this.toastService.success('Restauration des données locales et configurations...');
 
       // 1. Restore settings
       const settings = backupBundle.settings;
@@ -673,10 +691,52 @@ export class Settings implements OnInit {
 
   async loadLocalAutoBackups() {
     try {
-      this.localAutoBackups = await this.dbService.listAutoBackups();
+      this.localAutoBackups = await this.dbService.listAutoBackups(this.backupPath || undefined);
     } catch (e) {
       console.error('Failed to load local auto backups:', e);
     }
+  }
+
+  async chooseDownloadPath() {
+    try {
+      const { open } = await import('@tauri-apps/plugin-dialog');
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: 'Sélectionner le dossier de téléchargement'
+      });
+      if (selected) {
+        this.downloadPath = typeof selected === 'string' ? selected : (selected as any).path ?? '';
+      }
+    } catch (e: any) {
+      this.toastService.error('Erreur lors de la sélection du dossier : ' + (e.message || e));
+    }
+  }
+
+  resetDownloadPath() {
+    this.downloadPath = '';
+  }
+
+  async chooseBackupPath() {
+    try {
+      const { open } = await import('@tauri-apps/plugin-dialog');
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: 'Sélectionner le dossier de sauvegarde'
+      });
+      if (selected) {
+        this.backupPath = typeof selected === 'string' ? selected : (selected as any).path ?? '';
+        await this.loadLocalAutoBackups();
+      }
+    } catch (e: any) {
+      this.toastService.error('Erreur lors de la sélection du dossier : ' + (e.message || e));
+    }
+  }
+
+  async resetBackupPath() {
+    this.backupPath = '';
+    await this.loadLocalAutoBackups();
   }
 
   async deleteLocalAutoBackup(filePath: string) {
@@ -695,7 +755,7 @@ export class Settings implements OnInit {
   }
 
   async restoreLocalAutoBackup(filePath: string) {
-    if (!confirm('Attention : Cette opération écrasera toutes vos données actuelles (base de données SQLite et paramètres). Voulez-vous continuer ?')) {
+    if (!confirm('Attention : Cette opération écrasera toutes vos données actuelles (base de données locale et paramètres). Voulez-vous continuer ?')) {
       return;
     }
 

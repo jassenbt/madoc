@@ -56,6 +56,14 @@ export class InvoiceForm implements OnInit {
   pageTitle: string = 'Nouvelle Facture';
   pageSubtitle: string = 'Créez une nouvelle facture et générez automatiquement ses écritures comptables.';
   cancelLink: string = '/sales/invoices';
+  isEditing: boolean = false;
+  editingDocId: number | null = null;
+
+  parentInvoiceId: number | null = null;
+
+  get isFormDisabled(): boolean {
+    return this.docType === 'invoice' && this.isEditing && this.status !== 'draft';
+  }
 
   constructor(
     private dbService: DbService,
@@ -75,6 +83,15 @@ export class InvoiceForm implements OnInit {
     combineLatest([this.route.url, this.route.queryParams]).subscribe(async ([urlSegments, queryParams]) => {
       const fullUrl = this.router.url;
       const queryTargetType = queryParams['targetType'];
+
+      const idParam = this.route.snapshot.params['id'];
+      if (idParam) {
+        this.isEditing = true;
+        this.editingDocId = parseInt(idParam, 10);
+      } else {
+        this.isEditing = false;
+        this.editingDocId = null;
+      }
 
       if (queryTargetType) {
         this.docType = queryTargetType as any;
@@ -97,41 +114,41 @@ export class InvoiceForm implements OnInit {
       }
 
       if (this.docType === 'quote') {
-        this.pageTitle = 'Nouveau Devis';
-        this.pageSubtitle = 'Établissez une offre commerciale pour votre prospect.';
+        this.pageTitle = this.isEditing ? 'Modifier le Devis' : 'Nouveau Devis';
+        this.pageSubtitle = this.isEditing ? 'Modifiez les détails de ce devis commercial.' : 'Établissez une offre commerciale pour votre prospect.';
         this.cancelLink = '/sales/quotes';
-        this.status = 'draft';
+        if (!this.isEditing) this.status = 'draft';
       } else if (this.docType === 'bc') {
-        this.pageTitle = 'Nouveau Bon de Commande (BC)';
-        this.pageSubtitle = 'Établissez un bon de commande client.';
+        this.pageTitle = this.isEditing ? 'Modifier le Bon de Commande (BC)' : 'Nouveau Bon de Commande (BC)';
+        this.pageSubtitle = this.isEditing ? 'Modifiez les détails de ce bon de commande client.' : 'Établissez un bon de commande client.';
         this.cancelLink = '/sales/orders';
-        this.status = 'pending';
+        if (!this.isEditing) this.status = 'pending';
       } else if (this.docType === 'bl') {
-        this.pageTitle = 'Nouveau Bon de Livraison (BL)';
-        this.pageSubtitle = 'Rédigez un bon de livraison pour valider l\'expédition des marchandises.';
+        this.pageTitle = this.isEditing ? 'Modifier le Bon de Livraison (BL)' : 'Nouveau Bon de Livraison (BL)';
+        this.pageSubtitle = this.isEditing ? 'Modifiez les détails de ce bon de livraison.' : 'Rédigez un bon de livraison pour valider l\'expédition des marchandises.';
         this.cancelLink = '/sales/deliveries';
-        this.status = 'pending';
+        if (!this.isEditing) this.status = 'pending';
       } else if (this.docType === 'purchase_order') {
-        this.pageTitle = 'Nouveau Bon de Commande Fournisseur';
-        this.pageSubtitle = 'Établissez un bon de commande pour votre fournisseur.';
+        this.pageTitle = this.isEditing ? 'Modifier le Bon de Commande Fournisseur' : 'Nouveau Bon de Commande Fournisseur';
+        this.pageSubtitle = this.isEditing ? 'Modifiez les détails de ce bon de commande fournisseur.' : 'Établissez un bon de commande pour votre fournisseur.';
         this.cancelLink = '/purchases/orders';
-        this.status = 'pending';
+        if (!this.isEditing) this.status = 'pending';
       } else if (this.docType === 'receipt') {
-        this.pageTitle = 'Nouveau Bon de Réception';
-        this.pageSubtitle = 'Enregistrez la réception des articles de votre fournisseur.';
+        this.pageTitle = this.isEditing ? 'Modifier le Bon de Réception' : 'Nouveau Bon de Réception';
+        this.pageSubtitle = this.isEditing ? 'Modifiez les détails de ce bon de réception.' : 'Enregistrez la réception des articles de votre fournisseur.';
         this.cancelLink = '/purchases/receipts';
-        this.status = 'pending';
+        if (!this.isEditing) this.status = 'pending';
       } else if (this.docType === 'bill') {
-        this.pageTitle = 'Nouvelle Facture d\'Achat';
-        this.pageSubtitle = 'Enregistrez une facture fournisseur et générez automatiquement ses écritures comptables.';
+        this.pageTitle = this.isEditing ? 'Modifier la Facture d\'Achat' : 'Nouvelle Facture d\'Achat';
+        this.pageSubtitle = this.isEditing ? 'Modifiez les détails de cette facture fournisseur.' : 'Enregistrez une facture fournisseur et générez automatiquement ses écritures comptables.';
         this.cancelLink = '/purchases/bills';
-        this.status = 'pending';
+        if (!this.isEditing) this.status = 'pending';
       } else {
         this.docType = 'invoice';
-        this.pageTitle = 'Nouvelle Facture';
-        this.pageSubtitle = 'Créez une nouvelle facture et générez automatiquement ses écritures comptables.';
+        this.pageTitle = this.isEditing ? 'Modifier la Facture' : 'Nouvelle Facture';
+        this.pageSubtitle = this.isEditing ? 'Modifiez les détails de cette facture de vente.' : 'Créez une nouvelle facture et générez automatiquement ses écritures comptables.';
         this.cancelLink = '/sales/invoices';
-        this.status = 'pending';
+        if (!this.isEditing) this.status = 'pending';
       }
 
       try {
@@ -162,58 +179,118 @@ export class InvoiceForm implements OnInit {
           }
         }
 
-        // Try to load prefilled document if fromDocId is passed
-        const fromDocIdStr = queryParams['fromDocId'];
-        if (fromDocIdStr) {
-          const fromDocId = parseInt(fromDocIdStr, 10);
-          if (!isNaN(fromDocId)) {
-            try {
-              const details = await this.dbService.getDocumentDetails(fromDocId);
+        if (this.isEditing && this.editingDocId !== null) {
+          try {
+            const details = await this.dbService.getDocumentDetails(this.editingDocId);
 
-              // Pre-fill contact
-              this.contact_id = details.document.contact_id;
-              this.onContactChange();
+            // Pre-fill contact
+            this.contact_id = details.document.contact_id;
+            this.onContactChange();
 
-              // Pre-fill references based on source type
-              const sourceRef = this.formatDocNumber(details.document.type, details.document.id);
-              if (details.document.type === 'quote') {
-                this.devis_ref = sourceRef;
-              } else if (details.document.type === 'bc') {
-                this.bc_ref = sourceRef;
-              } else if (details.document.type === 'bl') {
-                this.bl_ref = sourceRef;
-              }
+            // Prefill doc attributes
+            this.issue_date = details.document.issue_date;
+            this.due_date = details.document.due_date || '';
+            this.status = details.document.status;
+            this.is_avoir = details.document.is_avoir === 1;
+            this.corrected_invoice_ref = details.document.corrected_invoice_ref || '';
+            this.devis_ref = details.document.devis_ref || '';
+            this.bc_ref = details.document.bc_ref || '';
+            this.bl_ref = details.document.bl_ref || '';
 
-              // Pre-fill metadata values from source document if present
-              const sourceMetaVals = localStorage.getItem(`madoc_doc_metadata_values_${fromDocId}`);
-              if (sourceMetaVals) {
-                try {
-                  const parsedVals = JSON.parse(sourceMetaVals);
-                  for (const key of Object.keys(parsedVals)) {
-                    if (this.metadataValues[key] !== undefined) {
-                      this.metadataValues[key] = parsedVals[key];
-                    }
+            // Pre-fill metadata values from source document if present
+            const savedMetaVals = localStorage.getItem(`madoc_doc_metadata_values_${this.editingDocId}`);
+            if (savedMetaVals) {
+              try {
+                const parsedVals = JSON.parse(savedMetaVals);
+                for (const key of Object.keys(parsedVals)) {
+                  if (this.metadataValues[key] !== undefined) {
+                    this.metadataValues[key] = parsedVals[key];
                   }
-                } catch (e) {
-                  console.error('Failed to parse prefilled metadata values:', e);
                 }
+              } catch (e) {
+                console.error('Failed to parse document metadata values:', e);
               }
+            }
 
-              // Pre-fill lines
-              this.lines = details.lines.map(line => ({
-                item_id: line.item_id,
-                description: line.description || '',
-                quantity: Math.abs(line.quantity), // absolute values for generation
-                unit_price: Math.abs(line.unit_price),
-                discount: line.discount || 0,
-                tax_amount: Math.abs(line.tax_amount || 0),
-                total_line: (Math.abs(line.quantity) * Math.abs(line.unit_price) - (line.discount || 0)) + Math.abs(line.tax_amount || 0),
-                unit: line.unit || ''
-              }));
-              this.calculateTotals();
-            } catch (e) {
-              console.error('Failed to prefill document details:', e);
-              this.toastService.error('Erreur lors du pré-remplissage du document : ' + e);
+            // Pre-fill lines
+            this.lines = details.lines.map(line => ({
+              item_id: line.item_id,
+              description: line.description || '',
+              quantity: Math.abs(line.quantity), // absolute values for UI input
+              unit_price: Math.abs(line.unit_price),
+              discount: line.discount || 0,
+              tax_amount: Math.abs(line.tax_amount || 0),
+              total_line: (Math.abs(line.quantity) * Math.abs(line.unit_price) - (line.discount || 0)) + Math.abs(line.tax_amount || 0),
+              unit: line.unit || ''
+            }));
+            this.calculateTotals();
+          } catch (e) {
+            console.error('Failed to load document details for editing:', e);
+            this.toastService.error('Erreur lors du chargement du document : ' + e);
+          }
+        } else {
+          // Try to load prefilled document if fromDocId is passed
+          const fromDocIdStr = queryParams['fromDocId'];
+          const queryIsAvoir = queryParams['isAvoir'] === 'true';
+          if (fromDocIdStr) {
+            const fromDocId = parseInt(fromDocIdStr, 10);
+            if (!isNaN(fromDocId)) {
+              try {
+                const details = await this.dbService.getDocumentDetails(fromDocId);
+
+                // Pre-fill contact
+                this.contact_id = details.document.contact_id;
+                this.onContactChange();
+
+                // Pre-fill references based on source type
+                const sourceRef = this.formatDocNumber(details.document.type, details.document.id, details.document.is_avoir, details.document.status, details.document.doc_number);
+                if (queryIsAvoir) {
+                  this.is_avoir = true;
+                  this.parentInvoiceId = fromDocId;
+                  this.corrected_invoice_ref = sourceRef;
+                  this.pageTitle = "Nouvelle Facture d'Avoir";
+                  this.pageSubtitle = `Générez un avoir pour corriger ou annuler la facture ${sourceRef}.`;
+                } else {
+                  if (details.document.type === 'quote') {
+                    this.devis_ref = sourceRef;
+                  } else if (details.document.type === 'bc') {
+                    this.bc_ref = sourceRef;
+                  } else if (details.document.type === 'bl') {
+                    this.bl_ref = sourceRef;
+                  }
+                }
+
+                // Pre-fill metadata values from source document if present
+                const sourceMetaVals = localStorage.getItem(`madoc_doc_metadata_values_${fromDocId}`);
+                if (sourceMetaVals) {
+                  try {
+                    const parsedVals = JSON.parse(sourceMetaVals);
+                    for (const key of Object.keys(parsedVals)) {
+                      if (this.metadataValues[key] !== undefined) {
+                        this.metadataValues[key] = parsedVals[key];
+                      }
+                    }
+                  } catch (e) {
+                    console.error('Failed to parse prefilled metadata values:', e);
+                  }
+                }
+
+                // Pre-fill lines
+                this.lines = details.lines.map(line => ({
+                  item_id: line.item_id,
+                  description: line.description || '',
+                  quantity: Math.abs(line.quantity), // absolute values for generation
+                  unit_price: Math.abs(line.unit_price),
+                  discount: line.discount || 0,
+                  tax_amount: Math.abs(line.tax_amount || 0),
+                  total_line: (Math.abs(line.quantity) * Math.abs(line.unit_price) - (line.discount || 0)) + Math.abs(line.tax_amount || 0),
+                  unit: line.unit || ''
+                }));
+                this.calculateTotals();
+              } catch (e) {
+                console.error('Failed to prefill document details:', e);
+                this.toastService.error('Erreur lors du pré-remplissage du document : ' + e);
+              }
             }
           }
         }
@@ -256,7 +333,7 @@ export class InvoiceForm implements OnInit {
     const selectedItem = this.items.find(i => i.id === +line.item_id);
     if (selectedItem) {
       line.unit_price = selectedItem.price;
-      line.description = selectedItem.description || '';
+      line.description = '';
       line.unit = selectedItem.unit || '';
       this.calculateLine(index);
     }
@@ -360,23 +437,50 @@ export class InvoiceForm implements OnInit {
       bl_ref: this.bl_ref || undefined
     };
 
+    if (this.isEditing && this.editingDocId !== null) {
+      doc.id = this.editingDocId;
+    }
+
     try {
-      const savedDoc = await this.dbService.createDocument(doc, docLines);
-      if (savedDoc && savedDoc.id) {
-        localStorage.setItem(`madoc_doc_metadata_values_${savedDoc.id}`, JSON.stringify(this.metadataValues));
+      if (this.isEditing && this.editingDocId !== null) {
+        await this.dbService.updateDocument(doc, docLines);
+        localStorage.setItem(`madoc_doc_metadata_values_${this.editingDocId}`, JSON.stringify(this.metadataValues));
+      } else {
+        const savedDoc = await this.dbService.createDocument(doc, docLines);
+        if (savedDoc && savedDoc.id) {
+          localStorage.setItem(`madoc_doc_metadata_values_${savedDoc.id}`, JSON.stringify(this.metadataValues));
+        }
       }
 
-      let msg = 'Document enregistré dans SQLite avec succès !';
+      // Automatically update status of parent/original invoice to 'cancelled' if generating an Avoir
+      if (this.is_avoir && this.corrected_invoice_ref) {
+        let parentId = this.parentInvoiceId;
+        if (!parentId) {
+          const parentInv = await this.findInvoiceByRef(this.corrected_invoice_ref);
+          if (parentInv && parentInv.id) {
+            parentId = parentInv.id;
+          }
+        }
+        if (parentId) {
+          await this.dbService.updateDocumentStatus(parentId, 'cancelled');
+        }
+      }
+
+      let msg = this.isEditing ? 'Document mis à jour avec succès !' : 'Document enregistré avec succès !';
       if (this.docType === 'invoice') {
-        msg = 'Facture de vente enregistrée et journal comptable généré avec succès !';
+        msg = this.isEditing
+          ? 'Facture de vente mise à jour et journal comptable mis à jour avec succès !'
+          : 'Facture de vente enregistrée et journal comptable généré avec succès !';
       } else if (this.docType === 'bill') {
-        msg = 'Facture d\'achat enregistrée et journal comptable généré avec succès !';
+        msg = this.isEditing
+          ? 'Facture d\'achat mise à jour et journal comptable mis à jour avec succès !'
+          : 'Facture d\'achat enregistrée et journal comptable généré avec succès !';
       } else if (this.docType === 'purchase_order') {
-        msg = 'Bon de commande fournisseur enregistré avec succès !';
+        msg = this.isEditing ? 'Bon de commande fournisseur mis à jour avec succès !' : 'Bon de commande fournisseur enregistré avec succès !';
       } else if (this.docType === 'bc') {
-        msg = 'Bon de commande client enregistré avec succès !';
+        msg = this.isEditing ? 'Bon de commande client mis à jour avec succès !' : 'Bon de commande client enregistré avec succès !';
       } else if (this.docType === 'receipt') {
-        msg = 'Bon de réception enregistré avec succès !';
+        msg = this.isEditing ? 'Bon de réception mis à jour avec succès !' : 'Bon de réception enregistré avec succès !';
       }
       this.toastService.success(msg);
       this.router.navigate([this.cancelLink]);
@@ -385,17 +489,40 @@ export class InvoiceForm implements OnInit {
     }
   }
 
-  formatDocNumber(type: string, id?: number): string {
+  async loadInvoiceSequenceMaps() {
+    // Sequence maps are no longer used — doc numbers are generated and persisted by the backend.
+    // Kept as a no-op so any remaining calls don't break.
+  }
+
+  async findInvoiceByRef(ref: string): Promise<Document | null> {
+    if (!ref) return null;
+    try {
+      const allInvoices = await this.dbService.getDocuments('invoice');
+      // Match directly on the backend-persisted doc_number field
+      const found = allInvoices.find(inv => inv.doc_number === ref);
+      return found || null;
+    } catch (e) {
+      console.error('Error finding parent invoice by reference:', e);
+    }
+    return null;
+  }
+
+  formatDocNumber(type: string, id?: number, isAvoir?: number, status?: string, docNumber?: string): string {
+    if (status === 'draft') return 'Brouillon';
+    if (docNumber) return docNumber;
     if (!id) return '';
-    const paddedId = id.toString().padStart(3, '0');
+    // Fallback for legacy data without doc_number (should not normally be reached after migration)
+    const paddedId = id.toString().padStart(4, '0');
+    if (type === 'invoice') return isAvoir === 1 ? `AV-${paddedId}` : `FA-${paddedId}`;
+    const paddedShort = id.toString().padStart(3, '0');
     switch (type) {
-      case 'quote': return `DEV-2026-${paddedId}`;
-      case 'bl': return `BL-2026-${paddedId}`;
-      case 'bc': return `BC-2026-${paddedId}`;
-      case 'purchase_order': return `BC-ACH-2026-${paddedId}`;
-      case 'receipt': return `BR-2026-${paddedId}`;
-      case 'bill': return `FAC-ACH-2026-${paddedId}`;
-      default: return `FAC-2026-${paddedId}`;
+      case 'quote': return `DEV-${paddedShort}`;
+      case 'bl': return `BL-${paddedShort}`;
+      case 'bc': return `BC-${paddedShort}`;
+      case 'purchase_order': return `BC-ACH-${paddedShort}`;
+      case 'receipt': return `BR-${paddedShort}`;
+      case 'bill': return `FAC-ACH-${paddedShort}`;
+      default: return `DOC-${paddedShort}`;
     }
   }
 }

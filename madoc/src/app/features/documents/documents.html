@@ -28,7 +28,7 @@
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="tab-icon">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.58 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.58 4 8 4s8-1.79 8-4M4 7c0-2.21 3.58-4 8-4s8 1.79 8 4m0 5c0 2.21-3.58 4-8 4s-8-1.79-8-4" />
       </svg>
-      Administration SQLite
+      Console de Données
     </button>
   </div>
 
@@ -261,7 +261,7 @@
   <!-- ADMINISTRATION SQLITE TAB -->
   <div *ngIf="activeMainTab === 'sqlite'" class="admin-explorer">
     <div class="explorer-sidebar">
-      <div class="sidebar-title">ADMINISTRATEUR TABLES</div>
+      <div class="sidebar-title">EXPLORATEUR DE TABLES</div>
       <button class="tab-btn" [class.active]="activeTab === 'contacts'" (click)="setTab('contacts')">
         👥 Tiers (Contacts)
       </button>
@@ -280,7 +280,7 @@
       <!-- CONTACTS TAB -->
       <div *ngIf="activeTab === 'contacts'">
         <div class="tab-header">
-          <h3>Table SQLite: <code class="db-code">contacts</code></h3>
+          <h3>Table : <code class="db-code">contacts</code></h3>
           <p>Gérez vos relations d'affaires. Stocke les clients et les fournisseurs.</p>
         </div>
 
@@ -341,7 +341,7 @@
               <label>Adresse physique</label>
               <input type="text" class="form-control" [(ngModel)]="newContact.address" placeholder="ex: Rue 15, Casablanca">
             </div>
-            <button class="btn-form-submit" (click)="addContact()">Insérer dans SQLite</button>
+            <button class="btn-form-submit" (click)="addContact()">Ajouter le Tiers</button>
           </div>
         </div>
       </div>
@@ -349,7 +349,7 @@
       <!-- ITEMS TAB -->
       <div *ngIf="activeTab === 'items'">
         <div class="tab-header">
-          <h3>Table SQLite: <code class="db-code">items</code></h3>
+          <h3>Table : <code class="db-code">items</code></h3>
           <p>Le catalogue des produits commercialisés et des services facturés.</p>
         </div>
 
@@ -424,7 +424,7 @@
               <label>Unité de mesure</label>
               <input type="text" class="form-control" [(ngModel)]="newItem.unit" placeholder="ex: U, kg, h, pcs">
             </div>
-            <button class="btn-form-submit" (click)="addItem()">Insérer dans SQLite</button>
+            <button class="btn-form-submit" (click)="addItem()">Enregistrer l'article</button>
           </div>
         </div>
       </div>
@@ -432,7 +432,7 @@
       <!-- ACCOUNTS TAB -->
       <div *ngIf="activeTab === 'accounts'">
         <div class="tab-header">
-          <h3>Table SQLite: <code class="db-code">accounts</code></h3>
+          <h3>Table : <code class="db-code">accounts</code></h3>
           <p>Le plan comptable général. Structure les opérations en actifs, passifs, charges et produits.</p>
         </div>
 
@@ -481,7 +481,7 @@
                 <option value="expense">Charges (Achats, Dépenses)</option>
               </select>
             </div>
-            <button class="btn-form-submit" (click)="addAccount()">Insérer dans SQLite</button>
+            <button class="btn-form-submit" (click)="addAccount()">Enregistrer le compte</button>
           </div>
         </div>
       </div>
@@ -490,7 +490,7 @@
       <div *ngIf="activeTab === 'journal'">
         <div class="tab-header">
           <h3>Livre Journal & Écritures Double-Entrée</h3>
-          <p>Toutes les écritures comptables générées de manière immuable à chaque facture créée. SQLite tables: <code class="db-code">journal_entries</code> & <code class="db-code">journal_lines</code>.</p>
+          <p>Toutes les écritures comptables générées de manière immuable à chaque facture créée. Tables de données : <code class="db-code">journal_entries</code> & <code class="db-code">journal_lines</code>.</p>
         </div>
 
         <div class="journal-timeline">

@@ -1,13 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { DbService, Item } from '../../../../core/services/db.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ConfirmModal } from '../../../../shared/components/confirm-modal/confirm-modal';
 
 @Component({
   selector: 'app-product-list',
-  imports: [CommonModule, FormsModule, ConfirmModal],
+  imports: [CommonModule, FormsModule, RouterLink, ConfirmModal],
   templateUrl: './product-list.html',
   styleUrl: './product-list.css',
 })
@@ -19,6 +20,8 @@ export class ProductList implements OnInit {
   
   // UI States
   showForm: boolean = false;
+  isEditing: boolean = false;
+  editingItemId: number | null = null;
 
   isConfirmModalOpen = false;
   confirmModalTitle = '';
@@ -41,6 +44,29 @@ export class ProductList implements OnInit {
 
   toggleForm() {
     this.showForm = !this.showForm;
+    if (!this.showForm) {
+      this.resetForm();
+    }
+  }
+
+  resetForm() {
+    this.isEditing = false;
+    this.editingItemId = null;
+    this.newItem = { sku: '', description: '', price: 0, tax_rate_id: '20', type: 'good' as any, unit: '' };
+  }
+
+  editProduct(item: Item) {
+    this.isEditing = true;
+    this.editingItemId = item.id || null;
+    this.newItem = {
+      sku: item.sku,
+      description: item.description || '',
+      price: item.price,
+      tax_rate_id: item.tax_rate_id || '20',
+      type: item.type,
+      unit: item.unit || ''
+    };
+    this.showForm = true;
   }
 
   async addProduct() {
@@ -50,13 +76,18 @@ export class ProductList implements OnInit {
     }
     
     try {
-      await this.dbService.createItem(this.newItem);
-      this.newItem = { sku: '', description: '', price: 0, tax_rate_id: '20', type: 'good', unit: '' };
+      if (this.isEditing && this.editingItemId !== null) {
+        await this.dbService.updateItem({ id: this.editingItemId, ...this.newItem });
+        this.toastService.success('Article mis à jour avec succès !');
+      } else {
+        await this.dbService.createItem(this.newItem);
+        this.toastService.success('Article ajouté au catalogue avec succès !');
+      }
+      this.resetForm();
       this.showForm = false;
       await this.loadProducts();
-      this.toastService.success('Article ajouté au catalogue avec succès !');
     } catch (e) {
-      this.toastService.error('Erreur lors de l\'ajout: ' + e);
+      this.toastService.error('Erreur lors de l\'enregistrement : ' + e);
     }
   }
 

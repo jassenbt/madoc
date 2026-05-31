@@ -1,0 +1,292 @@
+<div class="page-container" *ngIf="!loading && item && kpis">
+
+  <!-- Back Button & Header -->
+  <header class="page-header">
+    <div class="header-nav">
+      <a routerLink="/inventory/products" class="btn-back">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Retour au Catalogue
+      </a>
+    </div>
+
+    <div class="header-title-row">
+      <div class="title-left">
+        <div class="sku-badge">{{ item.sku }}</div>
+        <h2>{{ item.description }}</h2>
+        <span class="category-badge" [ngClass]="item.type">
+          {{ item.type === 'good' ? 'Bien Physique' : 'Prestation de Service' }}
+        </span>
+      </div>
+      <div class="title-right">
+        <div class="catalog-price-label">Prix Catalogue HT</div>
+        <div class="catalog-price">{{ item.price | number:'1.2-2' }} MAD <small *ngIf="item.unit">/ {{ item.unit
+            }}</small></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- KPI Cards Grid -->
+  <section class="kpi-grid">
+
+    <!-- 1. Chiffre d'affaires HT -->
+    <div class="kpi-card glass CA">
+      <div class="card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <div class="card-content">
+        <h3>Chiffre d’affaires HT</h3>
+        <div class="card-value">{{ kpis.total_revenue | number:'1.2-2' }} MAD</div>
+        <p class="card-sub">Revenu net généré sur factures validées</p>
+      </div>
+    </div>
+
+    <!-- 2. Quantité vendue -->
+    <div class="kpi-card glass Qty">
+      <div class="card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 11m8 4V5M4 11v10l8 4" />
+        </svg>
+      </div>
+      <div class="card-content">
+        <h3>Quantité vendue</h3>
+        <div class="card-value">
+          {{ kpis.total_quantity_sold | number:'1.0-2' }}
+          <span class="value-unit" *ngIf="item.unit">{{ item.unit }}</span>
+        </div>
+        <p class="card-sub">Cumul des volumes de ventes</p>
+      </div>
+    </div>
+
+    <!-- 3. Panier Moyen / Prix Moyen Généré -->
+    <div class="kpi-card glass Average">
+      <div class="card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+      </div>
+      <div class="card-content">
+        <h3>Prix moyen de vente HT</h3>
+        <div class="card-value">
+          {{ (kpis.total_quantity_sold > 0 ? (kpis.total_revenue / kpis.total_quantity_sold) : item.price) |
+          number:'1.2-2' }} MAD
+        </div>
+        <p class="card-sub">Prix de vente moyen constaté facturé</p>
+      </div>
+    </div>
+
+    <!-- 4. Dernière vente -->
+    <div class="kpi-card glass Last">
+      <div class="card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <div class="card-content">
+        <h3>Dernière vente</h3>
+        <div class="card-value select-date" *ngIf="kpis.last_sale_date">
+          {{ kpis.last_sale_amount | number:'1.2-2' }} MAD
+        </div>
+        <div class="card-value select-date text-muted" *ngIf="!kpis.last_sale_date">
+          Aucune vente
+        </div>
+        <p class="card-sub font-medium" *ngIf="kpis.last_sale_date">
+          Le {{ formatFrenchDate(kpis.last_sale_date) }} &bull; Client : <span class="client-highlight">{{
+            kpis.last_sale_customer }}</span>
+        </p>
+        <p class="card-sub" *ngIf="!kpis.last_sale_date">Pas encore d'historique de vente</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sales Trend Custom SVG Chart -->
+  <section class="chart-section glass-panel">
+    <div class="section-header">
+      <div class="section-title-wrap">
+        <h3>Évolution des Ventes</h3>
+        <p>Suivi de l'évolution du chiffre d'affaires cumulé par date de facturation.</p>
+      </div>
+    </div>
+
+    <div class="chart-container">
+      <ng-container *ngIf="kpis.sales_trend.length > 0; else emptyChart">
+        <div class="chart-wrapper">
+          <!-- Custom SVG Chart -->
+          <svg [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" class="trend-svg">
+            <defs>
+              <!-- Line Gradient -->
+              <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#0284c7" />
+                <stop offset="100%" stop-color="#0d9488" />
+              </linearGradient>
+              <!-- Area Gradient -->
+              <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0284c7" stop-opacity="0.25" />
+                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.00" />
+              </linearGradient>
+              <!-- Bar Gradient -->
+              <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.08" />
+              </linearGradient>
+            </defs>
+
+            <!-- Chart Horizontal Gridlines (Backdrop) -->
+            <line [attr.x1]="chartPadding" [attr.y1]="chartPadding" [attr.x2]="chartWidth - chartPadding"
+              [attr.y2]="chartPadding" class="grid-line" />
+            <line [attr.x1]="chartPadding" [attr.y1]="chartHeight / 2" [attr.x2]="chartWidth - chartPadding"
+              [attr.y2]="chartHeight / 2" class="grid-line" />
+            <line [attr.x1]="chartPadding" [attr.y1]="chartHeight - chartPadding" [attr.x2]="chartWidth - chartPadding"
+              [attr.y2]="chartHeight - chartPadding" class="grid-line" />
+
+            <!-- Y-Axis labels (Static indicators) -->
+            <text [attr.x]="chartPadding - 5" [attr.y]="chartPadding + 4" class="grid-label text-right">Max</text>
+            <text [attr.x]="chartPadding - 5" [attr.y]="chartHeight / 2 + 4" class="grid-label text-right">Moy</text>
+            <text [attr.x]="chartPadding - 5" [attr.y]="chartHeight - chartPadding + 4"
+              class="grid-label text-right">Min</text>
+
+            <!-- Rounded Quantity Columns (Background Layer) -->
+            <g *ngFor="let pt of chartPoints">
+              <!-- Background hover highlight vertical guide bar -->
+              <rect [attr.x]="pt.x - 20" [attr.y]="chartPadding" [attr.width]="40" [attr.height]="chartHeight - 2 * chartPadding" 
+                    class="chart-vertical-guide" [class.active]="hoveredPoint === pt" />
+              
+              <!-- Rounded Vertical Bar -->
+              <rect [attr.x]="pt.x - 12" [attr.y]="pt.yBar" [attr.width]="24" [attr.height]="chartHeight - chartPadding - pt.yBar" 
+                    rx="6" ry="6" fill="url(#barGrad)" class="chart-column-bar" />
+            </g>
+
+            <!-- Area Path (Fill under the line) -->
+            <path [attr.d]="areaPath" fill="url(#areaGrad)" />
+
+            <!-- Line Path -->
+            <path [attr.d]="linePath" fill="none" stroke="url(#lineGrad)" stroke-width="3.5" stroke-linecap="round"
+              stroke-linejoin="round" />
+
+            <!-- Data Point Circles and Interactive hover states -->
+            <g *ngFor="let pt of chartPoints">
+              <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="5" class="chart-dot" />
+              <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="14" class="chart-dot-trigger" (mouseenter)="showTooltip(pt)"
+                (mouseleave)="hideTooltip()" />
+            </g>
+          </svg>
+
+          <!-- SVG Chart Tooltip (Floating Div) -->
+          <div class="chart-tooltip" *ngIf="hoveredPoint" [style.left.px]="hoveredPoint.x + 10"
+            [style.top.px]="hoveredPoint.y - 75">
+            <div class="tooltip-date">{{ hoveredPoint.formattedDate }}</div>
+            <div class="tooltip-metrics">
+              <div class="tooltip-metric">
+                <span class="dot rev-dot"></span>
+                Ventes: <strong>{{ hoveredPoint.revenue | number:'1.2-2' }} MAD</strong>
+              </div>
+              <div class="tooltip-metric">
+                <span class="dot qty-dot"></span>
+                Volume: <strong>{{ hoveredPoint.quantity }} {{ item.unit || 'U' }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- X-Axis beautiful indicators -->
+        <div class="x-axis-labels">
+          <span>{{ formatFrenchDate(chartPoints[0].date) }}</span>
+          <span *ngIf="chartPoints.length > 2">{{ formatFrenchDate(chartPoints[middlePointIndex].date) }}</span>
+          <span>{{ formatFrenchDate(chartPoints[chartPoints.length - 1].date) }}</span>
+        </div>
+      </ng-container>
+
+      <ng-template #emptyChart>
+        <div class="empty-state">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <p>Aucun historique de vente n'a encore été enregistré pour cet article.</p>
+          <small>Les ventes sont automatiquement comptabilisées après création et validation des factures de vente
+            associées.</small>
+        </div>
+      </ng-template>
+    </div>
+  </section>
+
+  <!-- Detailed Transactions List -->
+  <section class="transactions-section glass-panel">
+    <div class="section-header">
+      <div class="section-title-wrap">
+        <h3>Détails des Ventes Récentes</h3>
+        <p>Historique individuel de toutes les factures et avoirs de ventes comprenant cet article.</p>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table class="transaction-table">
+        <thead>
+          <tr>
+            <th>Facture ID</th>
+            <th>Date d'émission</th>
+            <th>Client</th>
+            <th>Statut</th>
+            <th class="text-right">Quantité</th>
+            <th class="text-right">Montant HT constaté</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let invoice of itemInvoices" [class.row-avoir]="invoice.is_avoir">
+            <td>
+              <span class="invoice-link font-mono font-bold">
+                {{ invoice.is_avoir ? 'AVOIR' : 'FACT' }} #{{ invoice.id }}
+              </span>
+            </td>
+            <td class="font-mono text-muted">{{ formatFrenchDate(invoice.issue_date) }}</td>
+            <td class="font-medium text-dark">{{ invoice.contact_name }}</td>
+            <td>
+              <span class="status-badge" [ngClass]="invoice.status">
+                {{ invoice.status === 'paid' ? 'Payée' : invoice.status === 'pending' ? 'En attente' : invoice.status
+                === 'overdue' ? 'En retard' : invoice.status === 'cancelled' ? 'Annulée/Corrigée' : 'Brouillon' }}
+              </span>
+            </td>
+            <td class="text-right font-semibold font-mono">
+              {{ invoice.is_avoir ? '-' : '' }}{{ invoice.quantity | number:'1.0-2' }} {{ invoice.unit }}
+            </td>
+            <td class="text-right font-bold text-dark font-mono" [class.text-danger]="invoice.is_avoir">
+              {{ invoice.is_avoir ? '-' : '' }}{{ invoice.amount | number:'1.2-2' }} MAD
+            </td>
+          </tr>
+
+          <tr *ngIf="itemInvoices.length === 0">
+            <td colspan="6" class="text-center text-muted" style="padding: 48px 0;">
+              Cet article n'a fait l'objet d'aucune vente.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<!-- Loading state -->
+<div class="loading-container" *ngIf="loading">
+  <div class="spinner"></div>
+  <p>Chargement du tableau de bord de l'article...</p>
+</div>
+
+<!-- Not found state -->
+<div class="error-container" *ngIf="!loading && (!item || !kpis)">
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+  </svg>
+  <h3>Article introuvable</h3>
+  <p>L'article demandé n'existe pas ou a été retiré du catalogue.</p>
+  <a routerLink="/inventory/products" class="btn-primary"
+    style="margin-top: 16px; text-decoration: none; display: inline-block;">Retour au catalogue</a>
+</div>

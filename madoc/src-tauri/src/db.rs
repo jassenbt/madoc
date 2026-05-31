@@ -43,6 +43,7 @@ pub struct Document {
     pub devis_ref: Option<String>,
     pub bc_ref: Option<String>,
     pub bl_ref: Option<String>,
+    pub doc_number: Option<String>, // Generated & persisted by backend
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -92,6 +93,41 @@ pub struct JournalLine {
     pub account_name: Option<String>, // Join helper
     pub debit_amount: f64,
     pub credit_amount: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ItemKpis {
+    pub total_revenue: f64,
+    pub total_quantity_sold: f64,
+    pub last_sale_date: Option<String>,
+    pub last_sale_amount: f64,
+    pub last_sale_customer: Option<String>,
+    pub sales_trend: Vec<SalesTrendPoint>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SalesTrendPoint {
+    pub date: String,
+    pub revenue: f64,
+    pub quantity: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ContactKpis {
+    pub total_billed: f64,
+    pub total_unpaid: f64,
+    pub document_count: i64,
+    pub quote_count: i64,
+    pub last_doc_date: Option<String>,
+    pub last_doc_amount: f64,
+    pub last_doc_type: Option<String>,
+    pub billing_trend: Vec<ContactTrendPoint>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ContactTrendPoint {
+    pub date: String,
+    pub amount: f64,
 }
 
 // --- Database Initialization and Schema ---
@@ -153,6 +189,7 @@ pub fn init_db(
             devis_ref TEXT,
             bc_ref TEXT,
             bl_ref TEXT,
+            doc_number TEXT,
             FOREIGN KEY(contact_id) REFERENCES contacts(id)
         );",
         [],
@@ -328,6 +365,22 @@ pub fn init_db(
         let _ = conn.execute("ALTER TABLE documents ADD COLUMN bl_ref TEXT;", []);
     }
 
+    // Migration: add doc_number column if missing
+    let has_doc_number_col: bool = conn
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('documents') WHERE name='doc_number'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0)
+        > 0;
+    if !has_doc_number_col {
+        let _ = conn.execute("ALTER TABLE documents ADD COLUMN doc_number TEXT;", []);
+        // Backfill: assign doc_number to all existing non-draft documents in id order
+        // We load them per type/subtype and assign sequential numbers
+        let _ = backfill_doc_numbers(&conn);
+    }
+
     // Run migration to support new document types in check constraint
     let sql: String = conn
         .query_row(
@@ -354,10 +407,11 @@ pub fn init_db(
                 devis_ref TEXT,
                 bc_ref TEXT,
                 bl_ref TEXT,
+                doc_number TEXT,
                 FOREIGN KEY(contact_id) REFERENCES contacts(id)
             );",
-            "INSERT INTO documents (id, type, contact_id, issue_date, due_date, status, total_amount, is_avoir, corrected_invoice_ref, devis_ref, bc_ref, bl_ref)
-             SELECT id, type, contact_id, issue_date, due_date, status, total_amount, is_avoir, corrected_invoice_ref, devis_ref, bc_ref, bl_ref FROM documents_old;",
+            "INSERT INTO documents (id, type, contact_id, issue_date, due_date, status, total_amount, is_avoir, corrected_invoice_ref, devis_ref, bc_ref, bl_ref, doc_number)
+             SELECT id, type, contact_id, issue_date, due_date, status, total_amount, is_avoir, corrected_invoice_ref, devis_ref, bc_ref, bl_ref, doc_number FROM documents_old;",
             "DROP TABLE documents_old;",
             "PRAGMA foreign_keys = ON;",
         ];
@@ -456,121 +510,7 @@ fn seed_database(conn: &Connection) -> Result<()> {
         )?;
     }
 
-    // 2. Seed Contacts
-    let seed_contacts = vec![
-        (
-            "Atlas Commerce SARL",
-            "client",
-            Some("IF-123456"),
-            Some("contact@atlas.ma"),
-            Some("Casablanca, Maroc"),
-            Some("123456789012345"),
-        ),
-        (
-            "Global Logistics",
-            "client",
-            Some("IF-789012"),
-            Some("info@globallogistics.ma"),
-            Some("Tangier, Maroc"),
-            Some("234567890123456"),
-        ),
-        (
-            "Tech Solutions",
-            "supplier",
-            Some("IF-345678"),
-            Some("sales@techsolutions.ma"),
-            Some("Rabat, Maroc"),
-            Some("345678901234567"),
-        ),
-        (
-            "Benslimane Distribution",
-            "client",
-            Some("IF-901234"),
-            Some("contact@benslimane.ma"),
-            Some("Meknes, Maroc"),
-            Some("456789012345678"),
-        ),
-    ];
-    for (name, r#type, tax_id, email, address, ice) in seed_contacts {
-        conn.execute(
-            "INSERT INTO contacts (name, type, tax_id, email, address, ice) VALUES (?, ?, ?, ?, ?, ?)",
-            params![name, r#type, tax_id, email, address, ice],
-        )?;
-    }
-
-    // 3. Seed Items
-    let seed_items = vec![
-        ("PRD-001", "Piles Duracell AA x4", 45.0, "20", "good", "U"),
-        ("PRD-002", "Papier A4 Double A 80g", 65.0, "20", "good", "U"),
-        (
-            "SRV-CON",
-            "Consulting Accompagnement Mensuel",
-            8000.0,
-            "20",
-            "service",
-            "h",
-        ),
-        (
-            "SRV-DEV",
-            "Développement Logiciel Spécifique",
-            12000.0,
-            "20",
-            "service",
-            "h",
-        ),
-    ];
-    for (sku, desc, price, tax_rate_id, r#type, unit) in seed_items {
-        conn.execute(
-            "INSERT INTO items (sku, description, price, tax_rate_id, type, unit) VALUES (?, ?, ?, ?, ?, ?)",
-            params![sku, desc, price, tax_rate_id, r#type, unit],
-        )?;
-    }
-
-    // 4. Seed documents (FAC-2026-001, etc.)
-    // Let's insert documents and lines
-    conn.execute(
-        "INSERT INTO documents (id, type, contact_id, issue_date, due_date, status, total_amount) VALUES (1, 'invoice', 1, '2026-05-18', '2026-06-18', 'paid', 14400.0)",
-        [],
-    )?;
-    conn.execute(
-        "INSERT INTO document_lines (document_id, item_id, quantity, unit_price, discount, tax_amount) VALUES (1, 3, 1.5, 8000.0, 0.0, 2400.0)",
-        [],
-    )?;
-
-    conn.execute(
-        "INSERT INTO documents (id, type, contact_id, issue_date, due_date, status, total_amount) VALUES (2, 'invoice', 2, '2026-05-19', '2026-06-19', 'pending', 540.0)",
-        [],
-    )?;
-    conn.execute(
-        "INSERT INTO document_lines (document_id, item_id, quantity, unit_price, discount, tax_amount) VALUES (2, 1, 10.0, 45.0, 0.0, 90.0)",
-        [],
-    )?;
-
-    conn.execute(
-        "INSERT INTO documents (id, type, contact_id, issue_date, due_date, status, total_amount) VALUES (3, 'quote', 3, '2026-05-10', '2026-05-25', 'overdue', 10680.0)",
-        [],
-    )?;
-    conn.execute(
-        "INSERT INTO document_lines (document_id, item_id, quantity, unit_price, discount, tax_amount) VALUES (3, 2, 2.0, 65.0, 0.0, 26.0)",
-        [],
-    )?;
-    conn.execute(
-        "INSERT INTO document_lines (document_id, item_id, quantity, unit_price, discount, tax_amount) VALUES (3, 4, 0.8, 12000.0, 0.0, 1920.0)",
-        [],
-    )?;
-
-    conn.execute(
-        "INSERT INTO documents (id, type, contact_id, issue_date, due_date, status, total_amount) VALUES (4, 'invoice', 4, '2026-05-20', '2026-06-20', 'draft', 8900.0)",
-        [],
-    )?;
-    conn.execute(
-        "INSERT INTO document_lines (document_id, item_id, quantity, unit_price, discount, tax_amount) VALUES (4, 1, 50.0, 45.0, 0.0, 225.0)",
-        [],
-    )?;
-    conn.execute(
-        "INSERT INTO document_lines (document_id, item_id, quantity, unit_price, discount, tax_amount) VALUES (4, 2, 50.0, 65.0, 0.0, 325.0)",
-        [],
-    )?;
+   
 
     // 5. Seed accounting logs (Journal entries) for Document 1 & 2
     // Document 1 (Invoice 1, total 14400.0, subtotal 12000.0, tax 2400.0)
@@ -631,6 +571,137 @@ fn seed_database(conn: &Connection) -> Result<()> {
         [],
     )?;
 
+    Ok(())
+}
+
+// --- Document Number Generation ---
+
+/// Generate a document number for a new document.
+/// Called inside a transaction — `conn` is the transaction object.
+/// The year is extracted from `issue_date` (format: "YYYY-MM-DD").
+/// The sequence number is COUNT of existing non-draft docs of the same type+subtype + 1.
+pub fn generate_doc_number(
+    conn: &rusqlite::Connection,
+    doc_type: &str,
+    is_avoir: i32,
+    issue_date: &str,
+) -> String {
+    // Extract year from issue_date (first 4 chars)
+    let year: &str = if issue_date.len() >= 4 { &issue_date[..4] } else { "0000" };
+
+    // Count existing non-draft docs of the same type & subtype to get next sequence number.
+    // We count docs WHERE doc_number IS NOT NULL (already assigned) to be safe.
+    let seq_count: i64 = if doc_type == "invoice" {
+        conn.query_row(
+            "SELECT COUNT(*) FROM documents WHERE type = 'invoice' AND is_avoir = ? AND status != 'draft' AND doc_number IS NOT NULL",
+            rusqlite::params![is_avoir],
+            |r| r.get(0),
+        )
+        .unwrap_or(0)
+    } else {
+        conn.query_row(
+            "SELECT COUNT(*) FROM documents WHERE type = ? AND status != 'draft' AND doc_number IS NOT NULL",
+            rusqlite::params![doc_type],
+            |r| r.get(0),
+        )
+        .unwrap_or(0)
+    };
+
+    let next_seq = seq_count + 1;
+
+    match doc_type {
+        "invoice" if is_avoir == 1 => format!("AV-{}-{:04}", year, next_seq),
+        "invoice"                  => format!("FA-{}-{:04}", year, next_seq),
+        "quote"                    => format!("DEV-{}-{:03}", year, next_seq),
+        "bl"                       => format!("BL-{}-{:03}", year, next_seq),
+        "bc"                       => format!("BC-{}-{:03}", year, next_seq),
+        "purchase_order"           => format!("BC-ACH-{}-{:03}", year, next_seq),
+        "receipt"                  => format!("BR-{}-{:03}", year, next_seq),
+        "bill"                     => format!("FAC-ACH-{}-{:03}", year, next_seq),
+        _                          => format!("DOC-{}-{:03}", year, next_seq),
+    }
+}
+
+/// Backfill doc_number for all existing non-draft documents that have NULL doc_number.
+/// Called once during migration.
+fn backfill_doc_numbers(conn: &rusqlite::Connection) -> rusqlite::Result<()> {
+    // Process each type+subtype group in id order and assign sequential numbers.
+    // Groups: invoice+normal, invoice+avoir, quote, bl, bc, purchase_order, receipt, bill
+    let groups: &[(&str, i32)] = &[
+        ("invoice", 0),
+        ("invoice", 1),
+        ("quote",   0),
+        ("bl",      0),
+        ("bc",      0),
+        ("purchase_order", 0),
+        ("receipt", 0),
+        ("bill",    0),
+    ];
+
+    for (doc_type, is_avoir) in groups {
+        let mut stmt = if *doc_type == "invoice" {
+            conn.prepare(
+                "SELECT id, issue_date FROM documents WHERE type = 'invoice' AND is_avoir = ? AND status != 'draft' AND doc_number IS NULL ORDER BY id ASC"
+            )?
+        } else {
+            conn.prepare(
+                "SELECT id, issue_date FROM documents WHERE type = ? AND status != 'draft' AND doc_number IS NULL ORDER BY id ASC"
+            )?
+        };
+
+        // Determine starting sequence: count already-numbered docs of this group
+        let already_numbered: i64 = if *doc_type == "invoice" {
+            conn.query_row(
+                "SELECT COUNT(*) FROM documents WHERE type = 'invoice' AND is_avoir = ? AND doc_number IS NOT NULL",
+                rusqlite::params![is_avoir],
+                |r| r.get(0),
+            )
+            .unwrap_or(0)
+        } else {
+            conn.query_row(
+                "SELECT COUNT(*) FROM documents WHERE type = ? AND doc_number IS NOT NULL",
+                rusqlite::params![doc_type],
+                |r| r.get(0),
+            )
+            .unwrap_or(0)
+        };
+
+        let rows: Vec<(i64, String)> = if *doc_type == "invoice" {
+            stmt.query_map(rusqlite::params![is_avoir], |row| {
+                Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+            })
+            .unwrap()
+            .filter_map(|r| r.ok())
+            .collect()
+        } else {
+            stmt.query_map(rusqlite::params![doc_type], |row| {
+                Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+            })
+            .unwrap()
+            .filter_map(|r| r.ok())
+            .collect()
+        };
+
+        for (i, (id, issue_date)) in rows.iter().enumerate() {
+            let seq = already_numbered + i as i64 + 1;
+            let year: &str = if issue_date.len() >= 4 { &issue_date[..4] } else { "0000" };
+            let doc_num = match *doc_type {
+                "invoice" if *is_avoir == 1 => format!("AV-{}-{:04}", year, seq),
+                "invoice"                   => format!("FA-{}-{:04}", year, seq),
+                "quote"                     => format!("DEV-{}-{:03}", year, seq),
+                "bl"                        => format!("BL-{}-{:03}", year, seq),
+                "bc"                        => format!("BC-{}-{:03}", year, seq),
+                "purchase_order"            => format!("BC-ACH-{}-{:03}", year, seq),
+                "receipt"                   => format!("BR-{}-{:03}", year, seq),
+                "bill"                      => format!("FAC-ACH-{}-{:03}", year, seq),
+                _                           => format!("DOC-{}-{:03}", year, seq),
+            };
+            let _ = conn.execute(
+                "UPDATE documents SET doc_number = ? WHERE id = ?",
+                rusqlite::params![doc_num, id],
+            );
+        }
+    }
     Ok(())
 }
 
@@ -740,10 +811,10 @@ pub fn delete_item(conn: &Connection, id: i64) -> Result<()> {
 pub fn get_documents(conn: &Connection, doc_type: Option<String>) -> Result<Vec<Document>> {
     if let Some(t) = doc_type {
         let mut stmt = conn.prepare(
-            "SELECT d.id, d.type, d.contact_id, c.name, d.issue_date, d.due_date, d.status, d.total_amount, d.is_avoir, d.corrected_invoice_ref, d.devis_ref, d.bc_ref, d.bl_ref 
-             FROM documents d 
-             JOIN contacts c ON d.contact_id = c.id 
-             WHERE d.type = ? 
+            "SELECT d.id, d.type, d.contact_id, c.name, d.issue_date, d.due_date, d.status, d.total_amount, d.is_avoir, d.corrected_invoice_ref, d.devis_ref, d.bc_ref, d.bl_ref, d.doc_number \
+             FROM documents d \
+             JOIN contacts c ON d.contact_id = c.id \
+             WHERE d.type = ? \
              ORDER BY d.id DESC"
         )?;
         let doc_iter = stmt.query_map(params![t], |row| {
@@ -761,6 +832,7 @@ pub fn get_documents(conn: &Connection, doc_type: Option<String>) -> Result<Vec<
                 devis_ref: row.get(10)?,
                 bc_ref: row.get(11)?,
                 bl_ref: row.get(12)?,
+                doc_number: row.get(13)?,
             })
         })?;
         let mut list = Vec::new();
@@ -770,9 +842,9 @@ pub fn get_documents(conn: &Connection, doc_type: Option<String>) -> Result<Vec<
         Ok(list)
     } else {
         let mut stmt = conn.prepare(
-            "SELECT d.id, d.type, d.contact_id, c.name, d.issue_date, d.due_date, d.status, d.total_amount, d.is_avoir, d.corrected_invoice_ref, d.devis_ref, d.bc_ref, d.bl_ref 
-             FROM documents d 
-             JOIN contacts c ON d.contact_id = c.id 
+            "SELECT d.id, d.type, d.contact_id, c.name, d.issue_date, d.due_date, d.status, d.total_amount, d.is_avoir, d.corrected_invoice_ref, d.devis_ref, d.bc_ref, d.bl_ref, d.doc_number \
+             FROM documents d \
+             JOIN contacts c ON d.contact_id = c.id \
              ORDER BY d.id DESC"
         )?;
         let doc_iter = stmt.query_map([], |row| {
@@ -790,6 +862,7 @@ pub fn get_documents(conn: &Connection, doc_type: Option<String>) -> Result<Vec<
                 devis_ref: row.get(10)?,
                 bc_ref: row.get(11)?,
                 bl_ref: row.get(12)?,
+                doc_number: row.get(13)?,
             })
         })?;
         let mut list = Vec::new();
@@ -802,9 +875,9 @@ pub fn get_documents(conn: &Connection, doc_type: Option<String>) -> Result<Vec<
 
 pub fn get_document_details(conn: &Connection, doc_id: i64) -> Result<DocumentDetails> {
     let document = conn.query_row(
-        "SELECT d.id, d.type, d.contact_id, c.name, d.issue_date, d.due_date, d.status, d.total_amount, d.is_avoir, d.corrected_invoice_ref, d.devis_ref, d.bc_ref, d.bl_ref 
-         FROM documents d 
-         JOIN contacts c ON d.contact_id = c.id 
+        "SELECT d.id, d.type, d.contact_id, c.name, d.issue_date, d.due_date, d.status, d.total_amount, d.is_avoir, d.corrected_invoice_ref, d.devis_ref, d.bc_ref, d.bl_ref, d.doc_number \
+         FROM documents d \
+         JOIN contacts c ON d.contact_id = c.id \
          WHERE d.id = ?",
         params![doc_id],
         |row| {
@@ -822,12 +895,13 @@ pub fn get_document_details(conn: &Connection, doc_id: i64) -> Result<DocumentDe
                 devis_ref: row.get(10)?,
                 bc_ref: row.get(11)?,
                 bl_ref: row.get(12)?,
+                doc_number: row.get(13)?,
             })
         },
     )?;
 
     let mut stmt = conn.prepare(
-        "SELECT dl.id, dl.document_id, dl.item_id, i.sku, COALESCE(dl.description, i.description), dl.description, dl.quantity, dl.unit_price, dl.discount, dl.tax_amount, dl.unit 
+        "SELECT dl.id, dl.document_id, dl.item_id, i.sku, i.description, dl.description, dl.quantity, dl.unit_price, dl.discount, dl.tax_amount, dl.unit 
          FROM document_lines dl
          JOIN items i ON dl.item_id = i.id
          WHERE dl.document_id = ?",
@@ -865,9 +939,17 @@ pub fn create_document(
     // We execute this in a transaction!
     let tx = conn.transaction()?;
 
-    // 1. Insert Document
+    // 1. Generate doc_number (only for non-draft documents)
+    let is_avoir_val = doc.is_avoir.unwrap_or(0);
+    let doc_number: Option<String> = if doc.status != "draft" {
+        Some(generate_doc_number(&tx, &doc.r#type, is_avoir_val, &doc.issue_date))
+    } else {
+        None
+    };
+
+    // 2. Insert Document
     tx.execute(
-        "INSERT INTO documents (type, contact_id, issue_date, due_date, status, total_amount, is_avoir, corrected_invoice_ref, devis_ref, bc_ref, bl_ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO documents (type, contact_id, issue_date, due_date, status, total_amount, is_avoir, corrected_invoice_ref, devis_ref, bc_ref, bl_ref, doc_number) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         params![
             doc.r#type,
             doc.contact_id,
@@ -875,11 +957,12 @@ pub fn create_document(
             doc.due_date,
             doc.status,
             doc.total_amount,
-            doc.is_avoir.unwrap_or(0),
+            is_avoir_val,
             doc.corrected_invoice_ref,
             doc.devis_ref,
             doc.bc_ref,
             doc.bl_ref,
+            doc_number,
         ],
     )?;
 
@@ -1091,6 +1174,7 @@ pub fn create_document(
 
     let mut created_doc = doc;
     created_doc.id = Some(doc_id);
+    created_doc.doc_number = doc_number;
     Ok(created_doc)
 }
 
@@ -1185,8 +1269,276 @@ pub fn update_document_status(
     Ok(())
 }
 
-pub fn delete_document(conn: &Connection, id: i64) -> Result<()> {
+pub fn delete_document(conn: &Connection, id: i64) -> std::result::Result<(), Box<dyn std::error::Error>> {
+    let (doc_type, status): (String, String) = conn.query_row(
+        "SELECT type, status FROM documents WHERE id = ?",
+        params![id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    if doc_type == "invoice" && status != "draft" {
+        return Err("Une facture validée ne peut pas être supprimée.".into());
+    }
     conn.execute("DELETE FROM documents WHERE id = ?", params![id])?;
+    Ok(())
+}
+
+pub fn update_document(
+    conn: &mut Connection,
+    doc: Document,
+    lines: Vec<DocumentLine>,
+) -> std::result::Result<(), Box<dyn std::error::Error>> {
+    let tx = conn.transaction()?;
+    let doc_id = doc.id.ok_or("Document ID is required for update")?;
+
+    // Check if the existing document in the database is a validated invoice
+    let (old_doc_type, old_status): (String, String) = tx.query_row(
+        "SELECT type, status FROM documents WHERE id = ?",
+        params![doc_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+
+    if old_doc_type == "invoice" && old_status != "draft" {
+        return Err("Une facture validée ne peut pas être modifiée.".into());
+    }
+
+    // If transitioning from draft to non-draft, generate and assign a doc_number
+    let is_avoir_val = doc.is_avoir.unwrap_or(0);
+    let new_doc_number: Option<String> = if old_status == "draft" && doc.status != "draft" {
+        Some(generate_doc_number(&tx, &doc.r#type, is_avoir_val, &doc.issue_date))
+    } else {
+        None // Keep existing doc_number (NULL for still-draft, or already set)
+    };
+
+    // 1. Update Document
+    if let Some(ref num) = new_doc_number {
+        tx.execute(
+            "UPDATE documents SET type = ?, contact_id = ?, issue_date = ?, due_date = ?, status = ?, total_amount = ?, is_avoir = ?, corrected_invoice_ref = ?, devis_ref = ?, bc_ref = ?, bl_ref = ?, doc_number = ? WHERE id = ?",
+            params![
+                doc.r#type,
+                doc.contact_id,
+                doc.issue_date,
+                doc.due_date,
+                doc.status,
+                doc.total_amount,
+                is_avoir_val,
+                doc.corrected_invoice_ref,
+                doc.devis_ref,
+                doc.bc_ref,
+                doc.bl_ref,
+                num,
+                doc_id,
+            ],
+        )?;
+    } else {
+        tx.execute(
+            "UPDATE documents SET type = ?, contact_id = ?, issue_date = ?, due_date = ?, status = ?, total_amount = ?, is_avoir = ?, corrected_invoice_ref = ?, devis_ref = ?, bc_ref = ?, bl_ref = ? WHERE id = ?",
+            params![
+                doc.r#type,
+                doc.contact_id,
+                doc.issue_date,
+                doc.due_date,
+                doc.status,
+                doc.total_amount,
+                is_avoir_val,
+                doc.corrected_invoice_ref,
+                doc.devis_ref,
+                doc.bc_ref,
+                doc.bl_ref,
+                doc_id,
+            ],
+        )?;
+    }
+
+    // 2. Delete Existing Lines
+    tx.execute("DELETE FROM document_lines WHERE document_id = ?", params![doc_id])?;
+
+    // 3. Insert New Lines
+    for line in &lines {
+        tx.execute(
+            "INSERT INTO document_lines (document_id, item_id, description, quantity, unit_price, discount, tax_amount, unit) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            params![doc_id, line.item_id, line.description, line.quantity, line.unit_price, line.discount, line.tax_amount, line.unit],
+        )?;
+    }
+
+    // 4. Delete Old Journal Entries for this document
+    tx.execute("DELETE FROM journal_entries WHERE reference_document_id = ?", params![doc_id])?;
+
+    // 5. Create Accounting Entries if it is an Invoice or Supplier Bill
+    if doc.r#type == "invoice" {
+        let mut total_tax = 0.0;
+        let mut subtotal = 0.0;
+        for line in &lines {
+            subtotal += (line.quantity * line.unit_price) - line.discount;
+            total_tax += line.tax_amount;
+        }
+        let total = subtotal + total_tax;
+
+        let client_acc_id: i64 = tx
+            .query_row("SELECT id FROM accounts WHERE code = '3421'", [], |r| {
+                r.get(0)
+            })
+            .unwrap_or(1);
+
+        let vente_acc_id: i64 = tx
+            .query_row("SELECT id FROM accounts WHERE code = '7111'", [], |r| {
+                r.get(0)
+            })
+            .unwrap_or(4);
+
+        let tva_acc_id: i64 = tx
+            .query_row("SELECT id FROM accounts WHERE code = '4455'", [], |r| {
+                r.get(0)
+            })
+            .unwrap_or(6);
+
+        let entry_desc = if doc.is_avoir == Some(1) {
+            format!("Facturation automatique - Facture d'Avoir #{}", doc_id)
+        } else {
+            format!("Facturation automatique - Facture #{}", doc_id)
+        };
+        tx.execute(
+            "INSERT INTO journal_entries (date, description, reference_document_id) VALUES (?, ?, ?)",
+            params![
+                doc.issue_date,
+                entry_desc,
+                doc_id
+            ],
+        )?;
+        let entry_id = tx.last_insert_rowid();
+
+        tx.execute(
+            "INSERT INTO journal_lines (journal_entry_id, account_id, debit_amount, credit_amount) VALUES (?, ?, ?, 0.0)",
+            params![entry_id, client_acc_id, total],
+        )?;
+
+        tx.execute(
+            "INSERT INTO journal_lines (journal_entry_id, account_id, debit_amount, credit_amount) VALUES (?, ?, 0.0, ?)",
+            params![entry_id, vente_acc_id, subtotal],
+        )?;
+
+        if total_tax.abs() > 0.0001 {
+            tx.execute(
+                "INSERT INTO journal_lines (journal_entry_id, account_id, debit_amount, credit_amount) VALUES (?, ?, 0.0, ?)",
+                params![entry_id, tva_acc_id, total_tax],
+            )?;
+        }
+
+        if doc.status == "paid" {
+            let bank_acc_id: i64 = tx
+                .query_row("SELECT id FROM accounts WHERE code = '5141'", [], |r| {
+                    r.get(0)
+                })
+                .unwrap_or(3);
+
+            let pay_desc = if doc.is_avoir == Some(1) {
+                format!("Règlement automatique - Facture d'Avoir #{}", doc_id)
+            } else {
+                format!("Règlement automatique - Facture #{}", doc_id)
+            };
+            tx.execute(
+                "INSERT INTO journal_entries (date, description, reference_document_id) VALUES (?, ?, ?)",
+                params![
+                    doc.issue_date,
+                    pay_desc,
+                    doc_id
+                ],
+            )?;
+            let payment_entry_id = tx.last_insert_rowid();
+
+            tx.execute(
+                "INSERT INTO journal_lines (journal_entry_id, account_id, debit_amount, credit_amount) VALUES (?, ?, ?, 0.0)",
+                params![payment_entry_id, bank_acc_id, total],
+            )?;
+
+            tx.execute(
+                "INSERT INTO journal_lines (journal_entry_id, account_id, debit_amount, credit_amount) VALUES (?, ?, 0.0, ?)",
+                params![payment_entry_id, client_acc_id, total],
+            )?;
+        }
+    } else if doc.r#type == "bill" {
+        let mut total_tax = 0.0;
+        let mut subtotal = 0.0;
+        for line in &lines {
+            subtotal += (line.quantity * line.unit_price) - line.discount;
+            total_tax += line.tax_amount;
+        }
+        let total = subtotal + total_tax;
+
+        let supplier_acc_id: i64 = tx
+            .query_row("SELECT id FROM accounts WHERE code = '4411'", [], |r| {
+                r.get(0)
+            })
+            .unwrap_or(2);
+
+        let purchase_acc_id: i64 = tx
+            .query_row("SELECT id FROM accounts WHERE code = '6111'", [], |r| {
+                r.get(0)
+            })
+            .unwrap_or(5);
+
+        let tva_rec_acc_id: i64 = tx
+            .query_row("SELECT id FROM accounts WHERE code = '4456'", [], |r| {
+                r.get(0)
+            })
+            .unwrap_or(7);
+
+        tx.execute(
+            "INSERT INTO journal_entries (date, description, reference_document_id) VALUES (?, ?, ?)",
+            params![
+                doc.issue_date,
+                format!("Facturation automatique - Achat #{}", doc_id),
+                doc_id
+            ],
+        )?;
+        let entry_id = tx.last_insert_rowid();
+
+        tx.execute(
+            "INSERT INTO journal_lines (journal_entry_id, account_id, debit_amount, credit_amount) VALUES (?, ?, ?, 0.0)",
+            params![entry_id, purchase_acc_id, subtotal],
+        )?;
+
+        if total_tax.abs() > 0.0001 {
+            tx.execute(
+                "INSERT INTO journal_lines (journal_entry_id, account_id, debit_amount, credit_amount) VALUES (?, ?, ?, 0.0)",
+                params![entry_id, tva_rec_acc_id, total_tax],
+            )?;
+        }
+
+        tx.execute(
+            "INSERT INTO journal_lines (journal_entry_id, account_id, debit_amount, credit_amount) VALUES (?, ?, 0.0, ?)",
+            params![entry_id, supplier_acc_id, total],
+        )?;
+
+        if doc.status == "paid" {
+            let bank_acc_id: i64 = tx
+                .query_row("SELECT id FROM accounts WHERE code = '5141'", [], |r| {
+                    r.get(0)
+                })
+                .unwrap_or(3);
+
+            tx.execute(
+                "INSERT INTO journal_entries (date, description, reference_document_id) VALUES (?, ?, ?)",
+                params![
+                    doc.issue_date,
+                    format!("Règlement automatique - Achat #{}", doc_id),
+                    doc_id
+                ],
+            )?;
+            let payment_entry_id = tx.last_insert_rowid();
+
+            tx.execute(
+                "INSERT INTO journal_lines (journal_entry_id, account_id, debit_amount, credit_amount) VALUES (?, ?, ?, 0.0)",
+                params![payment_entry_id, supplier_acc_id, total],
+            )?;
+
+            tx.execute(
+                "INSERT INTO journal_lines (journal_entry_id, account_id, debit_amount, credit_amount) VALUES (?, ?, 0.0, ?)",
+                params![payment_entry_id, bank_acc_id, total],
+            )?;
+        }
+    }
+
+    tx.commit()?;
     Ok(())
 }
 
@@ -1303,3 +1655,148 @@ pub fn create_journal_entry(
     created_entry.id = Some(entry_id);
     Ok(created_entry)
 }
+
+pub fn get_item_kpis(conn: &Connection, item_id: i64) -> Result<ItemKpis> {
+    // 1. Calculate total revenue and total quantity sold
+    let (total_revenue, total_quantity_sold): (f64, f64) = conn.query_row(
+        "SELECT 
+            COALESCE(SUM(CASE WHEN d.is_avoir = 1 THEN -1.0 ELSE 1.0 END * ((dl.quantity * dl.unit_price) - dl.discount)), 0.0) as total_rev,
+            COALESCE(SUM(CASE WHEN d.is_avoir = 1 THEN -1.0 ELSE 1.0 END * dl.quantity), 0.0) as total_qty
+         FROM document_lines dl
+         JOIN documents d ON dl.document_id = d.id
+         WHERE dl.item_id = ? AND d.type = 'invoice' AND d.status != 'draft'",
+        params![item_id],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    ).unwrap_or((0.0, 0.0));
+
+    // 2. Fetch last sale details
+    let last_sale: Option<(String, f64, String)> = conn.query_row(
+        "SELECT 
+            d.issue_date,
+            ((dl.quantity * dl.unit_price) - dl.discount) as amount,
+            c.name
+         FROM document_lines dl
+         JOIN documents d ON dl.document_id = d.id
+         JOIN contacts c ON d.contact_id = c.id
+         WHERE dl.item_id = ? AND d.type = 'invoice' AND d.status != 'draft'
+         ORDER BY d.issue_date DESC, d.id DESC
+         LIMIT 1",
+        params![item_id],
+        |row| Ok(Some((row.get(0)?, row.get(1)?, row.get(2)?))),
+    ).unwrap_or(None);
+
+    let (last_sale_date, last_sale_amount, last_sale_customer) = match last_sale {
+        Some((date, amount, customer)) => (Some(date), amount, Some(customer)),
+        None => (None, 0.0, None),
+    };
+
+    // 3. Fetch sales trend group by date
+    let mut stmt = conn.prepare(
+        "SELECT 
+            d.issue_date,
+            SUM(CASE WHEN d.is_avoir = 1 THEN -1.0 ELSE 1.0 END * ((dl.quantity * dl.unit_price) - dl.discount)) as daily_rev,
+            SUM(CASE WHEN d.is_avoir = 1 THEN -1.0 ELSE 1.0 END * dl.quantity) as daily_qty
+         FROM document_lines dl
+         JOIN documents d ON dl.document_id = d.id
+         WHERE dl.item_id = ? AND d.type = 'invoice' AND d.status != 'draft'
+         GROUP BY d.issue_date
+         ORDER BY d.issue_date ASC",
+    )?;
+
+    let trend_iter = stmt.query_map(params![item_id], |row| {
+        Ok(SalesTrendPoint {
+            date: row.get(0)?,
+            revenue: row.get(1)?,
+            quantity: row.get(2)?,
+        })
+    })?;
+
+    let mut sales_trend = Vec::new();
+    for point in trend_iter {
+        sales_trend.push(point?);
+    }
+
+    Ok(ItemKpis {
+        total_revenue,
+        total_quantity_sold,
+        last_sale_date,
+        last_sale_amount,
+        last_sale_customer,
+        sales_trend,
+    })
+}
+
+pub fn get_contact_kpis(conn: &Connection, contact_id: i64) -> Result<ContactKpis> {
+    // 1. Total billed and total unpaid
+    let (total_billed, total_unpaid): (f64, f64) = conn.query_row(
+        "SELECT 
+            COALESCE(SUM(CASE WHEN type IN ('invoice', 'bill', 'receipt') AND status != 'draft' THEN (CASE WHEN is_avoir = 1 THEN -1.0 ELSE 1.0 END * total_amount) ELSE 0.0 END), 0.0) as billed,
+            COALESCE(SUM(CASE WHEN type IN ('invoice', 'bill') AND status IN ('pending', 'overdue') THEN (CASE WHEN is_avoir = 1 THEN -1.0 ELSE 1.0 END * total_amount) ELSE 0.0 END), 0.0) as unpaid
+         FROM documents
+         WHERE contact_id = ?",
+        params![contact_id],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    ).unwrap_or((0.0, 0.0));
+
+    // 2. Document counts
+    let (document_count, quote_count): (i64, i64) = conn.query_row(
+        "SELECT 
+            COALESCE(SUM(CASE WHEN type != 'quote' AND status != 'draft' THEN 1 ELSE 0 END), 0) as docs,
+            COALESCE(SUM(CASE WHEN type = 'quote' THEN 1 ELSE 0 END), 0) as quotes
+         FROM documents
+         WHERE contact_id = ?",
+        params![contact_id],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    ).unwrap_or((0, 0));
+
+    // 3. Last document details
+    let last_doc: Option<(String, f64, String)> = conn.query_row(
+        "SELECT issue_date, total_amount, type
+         FROM documents
+         WHERE contact_id = ? AND status != 'draft'
+         ORDER BY issue_date DESC, id DESC
+         LIMIT 1",
+        params![contact_id],
+        |row| Ok(Some((row.get(0)?, row.get(1)?, row.get(2)?))),
+    ).unwrap_or(None);
+
+    let (last_doc_date, last_doc_amount, last_doc_type) = match last_doc {
+        Some((date, amount, doc_type)) => (Some(date), amount, Some(doc_type)),
+        None => (None, 0.0, None),
+    };
+
+    // 4. Billing trend
+    let mut stmt = conn.prepare(
+        "SELECT 
+            issue_date,
+            SUM(CASE WHEN is_avoir = 1 THEN -1.0 ELSE 1.0 END * total_amount) as daily_amt
+         FROM documents
+         WHERE contact_id = ? AND type IN ('invoice', 'bill', 'receipt') AND status != 'draft'
+         GROUP BY issue_date
+         ORDER BY issue_date ASC",
+    )?;
+
+    let trend_iter = stmt.query_map(params![contact_id], |row| {
+        Ok(ContactTrendPoint {
+            date: row.get(0)?,
+            amount: row.get(1)?,
+        })
+    })?;
+
+    let mut billing_trend = Vec::new();
+    for point in trend_iter {
+        billing_trend.push(point?);
+    }
+
+    Ok(ContactKpis {
+        total_billed,
+        total_unpaid,
+        document_count,
+        quote_count,
+        last_doc_date,
+        last_doc_amount,
+        last_doc_type,
+        billing_trend,
+    })
+}
+

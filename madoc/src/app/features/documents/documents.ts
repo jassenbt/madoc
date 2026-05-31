@@ -249,7 +249,7 @@ export class Documents implements OnInit {
       await this.db.createContact(this.newContact);
       this.newContact = { name: '', type: 'client', tax_id: '', email: '', address: '' };
       await this.refreshAll();
-      this.toastService.success('Contact inséré dans SQLite !');
+      this.toastService.success('Contact enregistré avec succès !');
     } catch (e) {
       this.toastService.error('Erreur: ' + e);
     }

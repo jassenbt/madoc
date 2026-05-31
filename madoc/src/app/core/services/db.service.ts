@@ -21,6 +21,37 @@ export interface Item {
   unit?: string;
 }
 
+export interface SalesTrendPoint {
+  date: string;
+  revenue: number;
+  quantity: number;
+}
+
+export interface ItemKpis {
+  total_revenue: number;
+  total_quantity_sold: number;
+  last_sale_date: string | null;
+  last_sale_amount: number;
+  last_sale_customer: string | null;
+  sales_trend: SalesTrendPoint[];
+}
+
+export interface ContactTrendPoint {
+  date: string;
+  amount: number;
+}
+
+export interface ContactKpis {
+  total_billed: number;
+  total_unpaid: number;
+  document_count: number;
+  quote_count: number;
+  last_doc_date: string | null;
+  last_doc_amount: number;
+  last_doc_type: string | null;
+  billing_trend: ContactTrendPoint[];
+}
+
 export interface Document {
   id?: number;
   type: 'quote' | 'invoice' | 'bl' | 'purchase_order' | 'receipt' | 'bill' | 'bc';
@@ -35,6 +66,7 @@ export interface Document {
   devis_ref?: string;
   bc_ref?: string;
   bl_ref?: string;
+  doc_number?: string; // Generated & persisted by backend
 }
 
 export interface DocumentLine {
@@ -121,6 +153,14 @@ export class DbService {
     return invoke<void>('db_delete_item', { id });
   }
 
+  async getItemKpis(id: number): Promise<ItemKpis> {
+    return invoke<ItemKpis>('db_get_item_kpis', { id });
+  }
+
+  async getContactKpis(id: number): Promise<ContactKpis> {
+    return invoke<ContactKpis>('db_get_contact_kpis', { id });
+  }
+
   // --- Documents ---
   async getDocuments(docType?: 'quote' | 'invoice' | 'bl' | 'purchase_order' | 'receipt' | 'bill' | 'bc'): Promise<Document[]> {
     return invoke<Document[]>('db_get_documents', { docType: docType });
@@ -132,6 +172,10 @@ export class DbService {
 
   async createDocument(document: Document, lines: DocumentLine[]): Promise<Document> {
     return invoke<Document>('db_create_document', { document, lines });
+  }
+
+  async updateDocument(document: Document, lines: DocumentLine[]): Promise<void> {
+    return invoke<void>('db_update_document', { document, lines });
   }
 
   async updateDocumentStatus(id: number, status: string): Promise<void> {
@@ -177,12 +221,12 @@ export class DbService {
     return invoke<number[]>('db_read_backup_file', { path });
   }
 
-  async saveAutoBackup(bytes: number[], filename: string, maxBackups: number): Promise<string> {
-    return invoke<string>('db_save_auto_backup', { bytes, filename, maxBackups });
+  async saveAutoBackup(bytes: number[], filename: string, maxBackups: number, customPath?: string): Promise<string> {
+    return invoke<string>('db_save_auto_backup', { bytes, filename, maxBackups, customPath });
   }
 
-  async listAutoBackups(): Promise<any[]> {
-    return invoke<any[]>('db_list_auto_backups');
+  async listAutoBackups(customPath?: string): Promise<any[]> {
+    return invoke<any[]>('db_list_auto_backups', { customPath });
   }
 
   async deleteBackupFile(path: string): Promise<void> {

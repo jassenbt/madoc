@@ -1,14 +1,17 @@
 <div class="page-container">
   <header class="page-header">
     <div class="header-titles">
-      <h2>{{ pageTitle }}</h2>
-      <p>{{ pageSubtitle }}</p>
+      <h2>{{ is_avoir ? (isEditing ? "Détails de la Facture d'Avoir" : "Nouvelle Facture d'Avoir") : pageTitle }}</h2>
+      <p>{{ is_avoir ? (isEditing ? "Consultez les détails de cet avoir. Les avoirs validés sont immuables." :
+        "Établissez un avoir pour annuler ou corriger une facture existante.") : pageSubtitle }}</p>
     </div>
     <div class="header-actions">
-      <button class="btn-secondary" [routerLink]="cancelLink">Annuler</button>
-      <button class="btn-primary" (click)="saveInvoice()">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 16px; height: 16px; margin-right: 6px; display: inline-block; vertical-align: middle;">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2v-9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+      <button class="btn-secondary" [routerLink]="cancelLink">{{ isFormDisabled ? 'Retour' : 'Annuler' }}</button>
+      <button *ngIf="!isFormDisabled" class="btn-primary" (click)="saveInvoice()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          style="width: 16px; height: 16px; margin-right: 6px; display: inline-block; vertical-align: middle;">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2v-9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
         </svg>
         Enregistrer
       </button>
@@ -16,21 +19,38 @@
   </header>
 
   <div class="form-layout-wrapper">
+    <!-- Immutable Alert Banner -->
+    <div class="immutable-alert-banner" *ngIf="isFormDisabled">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+        style="width: 20px; height: 20px; flex-shrink: 0;">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+      </svg>
+      <span>Cette facture a été validée et possède son numéro de séquence officiel. Conformément aux réglementations
+        comptables, elle est <strong>strictement immuable</strong> (non modifiable ou supprimable). Si vous souhaitez la
+        corriger, veuillez générer un Avoir.</span>
+    </div>
+
     <!-- General Info Card -->
     <div class="form-card info-card">
       <div class="card-header">
-        <svg xmlns="http://www.w3.org/2000/svg" class="card-header-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        <svg xmlns="http://www.w3.org/2000/svg" class="card-header-icon" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
         </svg>
         <h3>Informations Générales</h3>
       </div>
-      
+
       <div class="form-grid">
         <div class="form-group">
-          <label for="client">{{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'Fournisseur' : 'Client' }} / Partenaire <span class="required">*</span></label>
+          <label for="client">{{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ?
+            'Fournisseur' : 'Client' }} / Partenaire <span class="required">*</span></label>
           <div class="select-wrapper">
-            <select id="client" class="form-control" [(ngModel)]="contact_id" (change)="onContactChange()">
-              <option value="0" disabled>Sélectionner un {{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'fournisseur' : 'client' }}...</option>
+            <select id="client" class="form-control" [(ngModel)]="contact_id" (change)="onContactChange()"
+              [disabled]="isFormDisabled">
+              <option value="0" disabled>Sélectionner un {{ (docType === 'purchase_order' || docType === 'receipt' ||
+                docType === 'bill') ? 'fournisseur' : 'client' }}...</option>
               <option *ngFor="let client of contacts" [value]="client.id">
                 {{ client.name }} {{ client.email ? '(' + client.email + ')' : '' }}
               </option>
@@ -40,30 +60,33 @@
 
         <div class="form-group">
           <label for="issue_date">Date d'émission <span class="required">*</span></label>
-          <input type="date" id="issue_date" class="form-control" [(ngModel)]="issue_date">
+          <input type="date" id="issue_date" class="form-control" [(ngModel)]="issue_date" [disabled]="isFormDisabled">
         </div>
 
         <div class="form-group" *ngIf="docType !== 'bl' && docType !== 'receipt' && docType !== 'purchase_order'">
           <label for="due_date">{{ docType === 'quote' ? 'Date de validité' : "Date d'échéance" }}</label>
-          <input type="date" id="due_date" class="form-control" [(ngModel)]="due_date">
+          <input type="date" id="due_date" class="form-control" [(ngModel)]="due_date" [disabled]="isFormDisabled">
         </div>
 
         <div class="form-group">
           <label for="status">Statut de validation <span class="required">*</span></label>
-          <select id="status" class="form-control" [(ngModel)]="status">
+          <select id="status" class="form-control" [(ngModel)]="status" [disabled]="isFormDisabled">
             <!-- Common Statuses -->
             <option value="draft">Brouillon</option>
             <option value="pending">En attente</option>
-            
+
             <!-- Invoice / Bill Specific -->
-            <option value="paid" *ngIf="docType === 'invoice' || docType === 'bill'">{{ docType === 'invoice' ? 'Payée (Règlement immédiat)' : 'Payée (Règlement fournisseur immédiat)' }}</option>
-            
+            <option value="paid" *ngIf="docType === 'invoice' || docType === 'bill'">{{ docType === 'invoice' ? 'Payée
+              (Règlement immédiat)' : 'Payée (Règlement fournisseur immédiat)' }}</option>
+            <option value="cancelled" *ngIf="docType === 'invoice'">Annulée/Corrigée</option>
+
             <!-- Quote / PO Specific -->
             <option value="accepted" *ngIf="docType === 'quote' || docType === 'purchase_order'">Accepté</option>
             <option value="declined" *ngIf="docType === 'quote'">Refusé</option>
-            
+
             <!-- BL / Receipt Specific -->
-            <option value="delivered" *ngIf="docType === 'bl' || docType === 'receipt'">{{ docType === 'bl' ? 'Livré' : 'Réceptionné' }}</option>
+            <option value="delivered" *ngIf="docType === 'bl' || docType === 'receipt'">{{ docType === 'bl' ? 'Livré' :
+              'Réceptionné' }}</option>
           </select>
         </div>
       </div>
@@ -72,21 +95,28 @@
     <!-- Moroccan & References Card -->
     <div class="form-card details-card" style="margin-top: 20px; margin-bottom: 20px;">
       <div class="card-header">
-        <svg xmlns="http://www.w3.org/2000/svg" class="card-header-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        <svg xmlns="http://www.w3.org/2000/svg" class="card-header-icon" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
         </svg>
         <h3>Réglementation Marocaine & Références</h3>
       </div>
-      
-      <div class="form-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 16px;">
+
+      <div class="form-grid"
+        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 16px;">
         <!-- B2B and Avoir Checkboxes -->
         <div class="form-group" style="display: flex; flex-direction: column; gap: 12px; justify-content: center;">
-          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;" *ngIf="docType !== 'purchase_order' && docType !== 'receipt' && docType !== 'bill'">
-            <input type="checkbox" [(ngModel)]="is_b2b" style="width: 18px; height: 18px; accent-color: #02343F;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;"
+            *ngIf="docType !== 'purchase_order' && docType !== 'receipt' && docType !== 'bill'">
+            <input type="checkbox" [(ngModel)]="is_b2b" style="width: 18px; height: 18px; accent-color: #02343F;"
+              [disabled]="isFormDisabled">
             Transaction B2B (Requiert l'ICE client)
           </label>
-          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;" *ngIf="docType === 'invoice'">
-            <input type="checkbox" [(ngModel)]="is_avoir" style="width: 18px; height: 18px; accent-color: #02343F;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;"
+            *ngIf="docType === 'invoice'">
+            <input type="checkbox" [(ngModel)]="is_avoir" style="width: 18px; height: 18px; accent-color: #02343F;"
+              [disabled]="isFormDisabled">
             Facture d'Avoir (Retour/Ajustement)
           </label>
         </div>
@@ -94,46 +124,59 @@
         <!-- Avoir corrected reference -->
         <div class="form-group" *ngIf="is_avoir">
           <label for="corr_ref">Facture d'Origine Annulée/Corrigée <span class="required">*</span></label>
-          <input type="text" id="corr_ref" class="form-control" [(ngModel)]="corrected_invoice_ref" placeholder="ex: FAC-2026-0005">
+          <input type="text" id="corr_ref" class="form-control" [(ngModel)]="corrected_invoice_ref"
+            placeholder="ex: FAC-2026-0005" [disabled]="isFormDisabled">
         </div>
 
         <!-- Quote References -->
-        <div class="form-group" *ngIf="docType === 'invoice' || docType === 'bl' || docType === 'purchase_order' || docType === 'bc'">
+        <div class="form-group"
+          *ngIf="docType === 'invoice' || docType === 'bl' || docType === 'purchase_order' || docType === 'bc'">
           <label for="devis_ref">Référence du Devis</label>
-          <input type="text" id="devis_ref" class="form-control" [(ngModel)]="devis_ref" placeholder="ex: DEV-2026-0002">
+          <input type="text" id="devis_ref" class="form-control" [(ngModel)]="devis_ref" placeholder="ex: DEV-2026-0002"
+            [disabled]="isFormDisabled">
         </div>
 
         <!-- BC References -->
         <div class="form-group" *ngIf="docType === 'invoice' || docType === 'bl' || docType === 'receipt'">
           <label for="bc_ref">Référence Bon de Commande</label>
-          <input type="text" id="bc_ref" class="form-control" [(ngModel)]="bc_ref" placeholder="ex: BC-2026-0010">
+          <input type="text" id="bc_ref" class="form-control" [(ngModel)]="bc_ref" placeholder="ex: BC-2026-0010"
+            [disabled]="isFormDisabled">
         </div>
 
         <!-- BL References -->
         <div class="form-group" *ngIf="docType === 'invoice'">
           <label for="bl_ref">Référence Bon de Livraison</label>
-          <input type="text" id="bl_ref" class="form-control" [(ngModel)]="bl_ref" placeholder="ex: BL-2026-0012">
+          <input type="text" id="bl_ref" class="form-control" [(ngModel)]="bl_ref" placeholder="ex: BL-2026-0012"
+            [disabled]="isFormDisabled">
         </div>
       </div>
     </div>
 
     <!-- Dynamic Custom Metadata Fields Card -->
-    <div class="form-card metadata-card" *ngIf="metadataFields && metadataFields.length > 0" style="margin-top: 20px; margin-bottom: 20px;">
+    <div class="form-card metadata-card" *ngIf="metadataFields && metadataFields.length > 0"
+      style="margin-top: 20px; margin-bottom: 20px;">
       <div class="card-header">
-        <svg xmlns="http://www.w3.org/2000/svg" class="card-header-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        <svg xmlns="http://www.w3.org/2000/svg" class="card-header-icon" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
         <h3>Informations Complémentaires</h3>
       </div>
-      
-      <div class="form-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 16px;">
+
+      <div class="form-grid"
+        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 16px;">
         <div class="form-group" *ngFor="let field of metadataFields">
           <label [for]="field.key">
             {{ field.label }} <span class="required" *ngIf="field.required">*</span>
           </label>
-          <input *ngIf="field.type === 'text'" type="text" [id]="field.key" class="form-control" [(ngModel)]="metadataValues[field.key]" [placeholder]="'Saisir ' + field.label.toLowerCase() + '...'">
-          <input *ngIf="field.type === 'number'" type="number" [id]="field.key" class="form-control" [(ngModel)]="metadataValues[field.key]" placeholder="0">
-          <input *ngIf="field.type === 'date'" type="date" [id]="field.key" class="form-control" [(ngModel)]="metadataValues[field.key]">
+          <input *ngIf="field.type === 'text'" type="text" [id]="field.key" class="form-control"
+            [(ngModel)]="metadataValues[field.key]" [placeholder]="'Saisir ' + field.label.toLowerCase() + '...'"
+            [disabled]="isFormDisabled">
+          <input *ngIf="field.type === 'number'" type="number" [id]="field.key" class="form-control"
+            [(ngModel)]="metadataValues[field.key]" placeholder="0" [disabled]="isFormDisabled">
+          <input *ngIf="field.type === 'date'" type="date" [id]="field.key" class="form-control"
+            [(ngModel)]="metadataValues[field.key]" [disabled]="isFormDisabled">
         </div>
       </div>
     </div>
@@ -141,12 +184,14 @@
     <!-- Lines Card -->
     <div class="form-card lines-card">
       <div class="card-header">
-        <svg xmlns="http://www.w3.org/2000/svg" class="card-header-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+        <svg xmlns="http://www.w3.org/2000/svg" class="card-header-icon" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
         </svg>
         <h3>Détail des Lignes / Articles</h3>
       </div>
-      
+
       <div class="lines-table-container">
         <table class="lines-table">
           <thead>
@@ -165,28 +210,35 @@
             <tr *ngFor="let line of lines; let i = index" class="line-row">
               <td>
                 <div class="product-selection-block">
-                  <select class="form-control table-select" [(ngModel)]="line.item_id" (change)="onItemChange(i)">
+                  <select class="form-control table-select" [(ngModel)]="line.item_id" (change)="onItemChange(i)"
+                    [disabled]="isFormDisabled">
                     <option value="0" disabled>Sélectionner un article...</option>
                     <option *ngFor="let item of items" [value]="item.id">
                       {{ item.sku }} - {{ item.description }}
                     </option>
                   </select>
-                  <input type="text" class="form-control description-input" [(ngModel)]="line.description" placeholder="Ajouter des précisions ou description spécifique de la ligne...">
+                  <input type="text" class="form-control description-input" [(ngModel)]="line.description"
+                    placeholder="Ajouter des précisions ou description spécifique de la ligne..."
+                    [disabled]="isFormDisabled">
                 </div>
               </td>
               <td>
-                <input type="text" class="form-control text-center cell-number" [(ngModel)]="line.unit" placeholder="ex: U, kg, h">
+                <input type="text" class="form-control text-center cell-number" [(ngModel)]="line.unit"
+                  placeholder="ex: U, kg, h" [disabled]="isFormDisabled">
               </td>
               <td>
-                <input type="number" class="form-control text-right cell-number" [(ngModel)]="line.quantity" (change)="calculateLine(i)" [min]="is_avoir ? null : 0.01" step="any">
+                <input type="number" class="form-control text-right cell-number" [(ngModel)]="line.quantity"
+                  (change)="calculateLine(i)" [min]="is_avoir ? null : 0.01" step="any" [disabled]="isFormDisabled">
               </td>
               <td>
                 <div class="input-currency-wrapper">
-                  <input type="number" class="form-control text-right cell-number" [(ngModel)]="line.unit_price" (change)="calculateLine(i)" [min]="is_avoir ? null : 0" step="any">
+                  <input type="number" class="form-control text-right cell-number" [(ngModel)]="line.unit_price"
+                    (change)="calculateLine(i)" [min]="is_avoir ? null : 0" step="any" [disabled]="isFormDisabled">
                 </div>
               </td>
               <td>
-                <input type="number" class="form-control text-right cell-number text-muted" [(ngModel)]="line.discount" (change)="calculateLine(i)" min="0" step="any">
+                <input type="number" class="form-control text-right cell-number text-muted" [(ngModel)]="line.discount"
+                  (change)="calculateLine(i)" min="0" step="any" [disabled]="isFormDisabled">
               </td>
               <td class="text-right tax-amount-cell">
                 {{ line.tax_amount | number:'1.2-2' }} MAD
@@ -195,9 +247,11 @@
                 {{ line.total_line | number:'1.2-2' }} MAD
               </td>
               <td class="text-center">
-                <button class="delete-btn-chip" (click)="removeLine(i)" title="Retirer cette ligne">
+                <button class="delete-btn-chip" (click)="removeLine(i)" title="Retirer cette ligne"
+                  [disabled]="isFormDisabled" [style.opacity]="isFormDisabled ? 0.4 : 1">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                   </svg>
                 </button>
               </td>
@@ -206,8 +260,9 @@
         </table>
       </div>
 
-      <button class="btn-add-line" (click)="addLine()">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 14px; height: 14px; margin-right: 6px; display: inline-block; vertical-align: middle;">
+      <button *ngIf="!isFormDisabled" class="btn-add-line" (click)="addLine()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          style="width: 14px; height: 14px; margin-right: 6px; display: inline-block; vertical-align: middle;">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
         Ajouter une ligne
@@ -222,12 +277,13 @@
           <span class="value font-mono">{{ subtotal | number:'1.2-2' }} MAD</span>
         </div>
         <div class="receipt-row">
-          <span class="label">{{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'TVA Récupérable (20%):' : 'TVA Collectée (20%):' }}</span>
+          <span class="label">{{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'TVA
+            Récupérable (20%):' : 'TVA Collectée (20%):' }}</span>
           <span class="value font-mono">{{ total_tax | number:'1.2-2' }} MAD</span>
         </div>
-        
+
         <div class="receipt-divider"></div>
-        
+
         <div class="receipt-row grand-total-row">
           <span class="label-large">Total TTC:</span>
           <span class="value-large font-mono">{{ total_amount | number:'1.2-2' }} MAD</span>

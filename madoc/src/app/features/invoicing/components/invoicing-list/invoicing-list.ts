@@ -28,7 +28,8 @@ if (pdfMake) {
       normal: 'Roboto-Regular.ttf',
       bold: 'Roboto-Medium.ttf',
       italic: 'Roboto-Italic.ttf',
-      bolditalic: 'Roboto-MediumItalic.ttf'
+      bolditalic: 'Roboto-MediumItalic.ttf',
+      bolditalics: 'Roboto-MediumItalic.ttf'
     }
   };
   (pdfMake as any).fonts = fontsObj;
@@ -96,8 +97,9 @@ export class InvoicingList implements OnInit {
   };
 
   printSettings = {
-    template: 'modern',
-    accentColor: 'indigo'
+    template: 'classique',
+    accentColor: 'indigo',
+    letterhead: false
   };
 
   printOptions = {
@@ -259,7 +261,7 @@ export class InvoicingList implements OnInit {
 
   filterDocuments() {
     this.filteredDocuments = this.documents.filter(doc => {
-      const docNum = this.formatDocNumber(doc.type, doc.id, doc.is_avoir);
+      const docNum = this.formatDocNumber(doc.type, doc.id, doc.is_avoir, doc.status, doc.doc_number);
       const clientName = doc.contact_name || '';
 
       const matchesSearch = !this.searchTerm ||
@@ -282,24 +284,32 @@ export class InvoicingList implements OnInit {
       case 'accepted': return 'Accepté';
       case 'declined': return 'Refusé';
       case 'delivered': return 'Livré';
+      case 'cancelled': return 'Annulée/Corrigée';
       default: return status;
     }
   }
 
-  formatDocNumber(type: string, id?: number, isAvoir?: number): string {
+  async loadInvoiceSequenceMaps() {
+    // Sequence maps are no longer used — doc numbers are generated and persisted by the backend.
+    // This method is kept as a no-op for compatibility during transition.
+  }
+
+  formatDocNumber(type: string, id?: number, isAvoir?: number, status?: string, docNumber?: string): string {
+    if (status === 'draft') return 'Brouillon';
+    if (docNumber) return docNumber;
     if (!id) return '';
-    const paddedId = id.toString().padStart(3, '0');
-    if (type === 'invoice' && isAvoir === 1) {
-      return `AVR-2026-${paddedId}`;
-    }
+    // Fallback for legacy data without doc_number (should not normally be reached after migration)
+    const paddedId = id.toString().padStart(4, '0');
+    if (type === 'invoice') return isAvoir === 1 ? `AV-${paddedId}` : `FA-${paddedId}`;
+    const paddedShort = id.toString().padStart(3, '0');
     switch (type) {
-      case 'quote': return `DEV-2026-${paddedId}`;
-      case 'bl': return `BL-2026-${paddedId}`;
-      case 'bc': return `BC-2026-${paddedId}`;
-      case 'purchase_order': return `BC-ACH-2026-${paddedId}`;
-      case 'receipt': return `BR-2026-${paddedId}`;
-      case 'bill': return `FAC-ACH-2026-${paddedId}`;
-      default: return `FAC-2026-${paddedId}`;
+      case 'quote': return `DEV-${paddedShort}`;
+      case 'bl': return `BL-${paddedShort}`;
+      case 'bc': return `BC-${paddedShort}`;
+      case 'purchase_order': return `BC-ACH-${paddedShort}`;
+      case 'receipt': return `BR-${paddedShort}`;
+      case 'bill': return `FAC-ACH-${paddedShort}`;
+      default: return `DOC-${paddedShort}`;
     }
   }
 
@@ -365,7 +375,19 @@ export class InvoicingList implements OnInit {
     select.value = '';
 
     let routePath = '/sales/invoices/new';
-    if (targetType === 'quote') {
+    let queryParams: any = {
+      fromDocId: doc.id,
+      targetType: targetType
+    };
+
+    if (targetType === 'avoir') {
+      routePath = '/sales/invoices/new';
+      queryParams = {
+        fromDocId: doc.id,
+        targetType: 'invoice',
+        isAvoir: 'true'
+      };
+    } else if (targetType === 'quote') {
       routePath = '/sales/quotes/new';
     } else if (targetType === 'bc') {
       routePath = '/sales/orders/new';
@@ -380,10 +402,7 @@ export class InvoicingList implements OnInit {
     }
 
     this.router.navigate([routePath], {
-      queryParams: {
-        fromDocId: doc.id,
-        targetType: targetType
-      }
+      queryParams: queryParams
     });
   }
 
@@ -473,6 +492,14 @@ export class InvoicingList implements OnInit {
     }
   }
 
+  hasBottomMetadata(): boolean {
+    return this.selectedDocMetadata.some(f => f.position === 'bottom');
+  }
+
+  hasTopMetadata(): boolean {
+    return this.selectedDocMetadata.some(f => f.position !== 'bottom');
+  }
+
   closePrintModal() {
     this.showPrintModal = false;
     this.selectedDocDetails = null;
@@ -487,51 +514,67 @@ export class InvoicingList implements OnInit {
 
   generatePdfDefinition(details: DocumentDetails): any {
     const doc = details.document;
-    const docNumber = this.formatDocNumber(doc.type, doc.id, doc.is_avoir);
+    const docNumber = this.formatDocNumber(doc.type, doc.id, doc.is_avoir, doc.status, doc.doc_number);
     const docTypeLabel = doc.type === 'invoice' && doc.is_avoir === 1 ? "BON D'AVOIR" :
       doc.type === 'invoice' ? "FACTURE" :
         doc.type === 'quote' ? "DEVIS" :
           doc.type === 'bl' ? "BON DE LIVRAISON" :
             doc.type === 'bc' ? "BON DE COMMANDE" :
               doc.type === 'purchase_order' ? "BON DE COMMANDE" :
-                doc.type === 'receipt' ? "BON DE RECEPTION" :
+                doc.type === 'receipt' ? "BON DE RÉCEPTION" :
                   doc.type === 'bill' ? "FACTURE D'ACHAT" : (doc.type as string).toUpperCase();
 
     const partnerName = doc.contact_name || '';
+
+    // Détermination du rôle (Client ou Fournisseur)
+    const isAchat = ['purchase_order', 'receipt', 'bill'].includes(doc.type);
+    const partnerRoleLabel = isAchat ? 'FOURNISSEUR :' : 'CLIENT :';
 
     // Dynamic Metadata extraction with accents/casing fallbacks
     const entiteAchat = this.selectedDocMetadataValues['entite_d_achat'] || this.selectedDocMetadataValues['entite_achat'] || this.selectedDocMetadataValues['entité_d_achat'] || this.companySettings.name;
     const refContractuelle = this.selectedDocMetadataValues['reference_contractuelle'] || this.selectedDocMetadataValues['référence_contractuelle'] || doc.devis_ref || '';
     const noDa = this.selectedDocMetadataValues['no_da'] || doc.bc_ref || '';
-    
+
     const modalitePaiement = this.selectedDocMetadataValues['modalite_de_paiement'] || this.selectedDocMetadataValues['modalite_paiement'] || this.selectedDocMetadataValues['modalité_de_paiement'];
     const delaiLivraison = this.selectedDocMetadataValues['delai_de_livraison'] || this.selectedDocMetadataValues['delai_livraison'] || this.selectedDocMetadataValues['délai_de_livraison'];
     const controleQualite = this.selectedDocMetadataValues['controle_qualite'] || this.selectedDocMetadataValues['contrôle_qualité'];
 
     let supplierName = partnerName.toUpperCase();
     let supplierIce = this.selectedContact?.ice ? `ICE : ${this.selectedContact.ice}` : '';
+    let supplierIf = this.selectedContact?.tax_id ? `I.F : ${this.selectedContact.tax_id}` : '';
     let supplierAddress = this.selectedContact?.address || '';
 
     // Build dynamic metadata lines to avoid printing empty placeholders
     const metadataLines: any[] = [];
-    
+
+    // 0. Facture d'Origine for Avoirs
+    if (doc.is_avoir === 1 && doc.corrected_invoice_ref) {
+      metadataLines.push({
+        text: [
+          { text: 'FACTURE D\'ORIGINE : ', bold: true, fontSize: 8.5, color: '#E53E3E' },
+          { text: doc.corrected_invoice_ref.toUpperCase(), bold: true, fontSize: 8.5, color: '#E53E3E' }
+        ],
+        margin: [0, 0, 0, 6]
+      });
+    }
+
     // 1. Entity / Purchaser
     metadataLines.push({
       text: [
-        { text: 'ENTITÉ D\'ACHAT : ', bold: true, fontSize: 8.5, color: '#1A1A1A' },
+        { text: 'ÉMETTEUR / ENTITÉ : ', bold: true, fontSize: 8.5, color: '#1A1A1A' },
         { text: entiteAchat.toUpperCase(), bold: true, fontSize: 8.5, color: '#2B6CB0' }
       ],
-      margin: [0, 0, 0, 5]
+      margin: [0, 0, 0, 6]
     });
 
     // 2. Contract Reference
     if (refContractuelle) {
       metadataLines.push({
         text: [
-          { text: 'RÉFÉRENCE CONTRACTUELLE : ', bold: true, fontSize: 8.5, color: '#1A1A1A' },
+          { text: 'RÉF. CONTRAT : ', bold: true, fontSize: 8.5, color: '#1A1A1A' },
           { text: refContractuelle, fontSize: 8.5, color: '#4A5568' }
         ],
-        margin: [0, 0, 0, 5]
+        margin: [0, 0, 0, 4]
       });
     }
 
@@ -539,20 +582,16 @@ export class InvoicingList implements OnInit {
     if (noDa) {
       metadataLines.push({
         text: [
-          { text: 'N° DA : ', bold: true, fontSize: 8.5, color: '#1A1A1A' },
+          { text: 'N° DA / BC : ', bold: true, fontSize: 8.5, color: '#1A1A1A' },
           { text: noDa, fontSize: 8.5, color: '#4A5568' }
         ],
-        margin: [0, 0, 0, 15]
+        margin: [0, 0, 0, 10]
       });
     }
 
-    // 4. Other dynamic custom metadata fields configured in settings
+    // 4. Other dynamic custom metadata fields
     for (const field of this.selectedDocMetadata) {
-      if (field.key !== 'entite_d_achat' && field.key !== 'entite_achat' && field.key !== 'entité_d_achat' &&
-          field.key !== 'reference_contractuelle' && field.key !== 'référence_contractuelle' &&
-          field.key !== 'no_da' && field.key !== 'modalite_de_paiement' && field.key !== 'modalite_paiement' &&
-          field.key !== 'modalité_de_paiement' && field.key !== 'delai_de_livraison' && field.key !== 'delai_livraison' &&
-          field.key !== 'délai_de_livraison' && field.key !== 'controle_qualite' && field.key !== 'contrôle_qualité') {
+      if (field.position !== 'bottom' && !['entite_d_achat', 'entite_achat', 'entité_d_achat', 'reference_contractuelle', 'référence_contractuelle', 'no_da', 'modalite_de_paiement', 'modalite_paiement', 'modalité_de_paiement', 'delai_de_livraison', 'delai_livraison', 'délai_de_livraison', 'controle_qualite', 'contrôle_qualité'].includes(field.key)) {
         const val = this.selectedDocMetadataValues[field.key];
         if (val) {
           metadataLines.push({
@@ -560,7 +599,7 @@ export class InvoicingList implements OnInit {
               { text: `${field.label.toUpperCase()} : `, bold: true, fontSize: 8.5, color: '#1A1A1A' },
               { text: val.toString(), fontSize: 8.5, color: '#4A5568' }
             ],
-            margin: [0, 0, 0, 5]
+            margin: [0, 0, 0, 4]
           });
         }
       }
@@ -568,116 +607,146 @@ export class InvoicingList implements OnInit {
 
     // Build items table rows
     const tableBody = [];
-    // Table headers
+    // Table headers (Exactly 8 columns)
     const tableHeaders = [
-      { text: 'N° poste', bold: true, fontSize: 8.5, alignment: 'center', fillColor: '#F7FAFC' },
-      { text: 'Désignation', bold: true, fontSize: 8.5, fillColor: '#F7FAFC' },
-      { text: 'Qté', bold: true, fontSize: 8.5, alignment: 'center', fillColor: '#F7FAFC' },
-      { text: 'Unité', bold: true, fontSize: 8.5, alignment: 'center', fillColor: '#F7FAFC' },
-      { text: 'PU HT', bold: true, fontSize: 8.5, alignment: 'right', fillColor: '#F7FAFC' },
-      { text: 'TVA', bold: true, fontSize: 8.5, alignment: 'center', fillColor: '#F7FAFC' },
-      { text: 'MNT HT', bold: true, fontSize: 8.5, alignment: 'right', fillColor: '#F7FAFC' }
+      { text: 'Désignation', bold: true, fontSize: 8.5, fillColor: '#F7FAFC', margin: [0, 4, 0, 4] },
+      { text: 'Qté', bold: true, fontSize: 8.5, alignment: 'center', fillColor: '#F7FAFC', margin: [0, 4, 0, 4] },
+      { text: 'Unité', bold: true, fontSize: 8.5, alignment: 'center', fillColor: '#F7FAFC', margin: [0, 4, 0, 4] },
+      { text: 'PU HT', bold: true, fontSize: 8.5, alignment: 'right', fillColor: '#F7FAFC', margin: [0, 4, 0, 4] },
+      { text: 'Remise', bold: true, fontSize: 8.5, alignment: 'right', fillColor: '#F7FAFC', margin: [0, 4, 0, 4] },
+      { text: 'Taux TVA', bold: true, fontSize: 8.5, alignment: 'center', fillColor: '#F7FAFC', margin: [0, 4, 0, 4] },
+      { text: 'Mnt. TVA', bold: true, fontSize: 8.5, alignment: 'right', fillColor: '#F7FAFC', margin: [0, 4, 0, 4] },
+      { text: 'MNT HT', bold: true, fontSize: 8.5, alignment: 'right', fillColor: '#F7FAFC', margin: [0, 4, 0, 4] }
     ];
     tableBody.push(tableHeaders);
 
     // Lines
-    let lineIdx = 1;
     for (const line of details.lines) {
       const lineTotal = line.quantity * line.unit_price - (line.discount || 0);
       const tvaRate = line.tax_amount > 0 ? '20%' : '0%';
       const row = [
-        { text: lineIdx.toString(), alignment: 'center', fontSize: 8.5 },
         {
           stack: [
-            { text: line.item_sku || '', bold: true, fontSize: 8.5 },
-            line.description || line.item_description ? { text: line.description || line.item_description || '', fontSize: 7.5, color: '#4A5568', margin: [0, 1, 0, 0] } : null
-          ].filter(Boolean)
+            { text: line.item_description || line.item_sku || '', bold: true, fontSize: 8.5 },
+            {
+              text: [
+                line.item_sku ? { text: `Réf : ${line.item_sku}`, fontSize: 7.5, color: '#718096' } : null,
+                line.item_sku && line.description && line.description !== line.item_description ? { text: '  |  ', fontSize: 7.5, color: '#CBD5E0' } : null,
+                line.description && line.description !== line.item_description ? { text: line.description, fontSize: 7.5, color: '#4A5568' } : null
+              ].filter(Boolean),
+              margin: [0, 2, 0, 0]
+            }
+          ],
+          margin: [0, 2, 0, 2]
         },
-        { text: (line.quantity || 0).toString(), alignment: 'center', fontSize: 8.5 },
-        { text: line.unit || 'U', alignment: 'center', fontSize: 8.5 },
-        { text: this.formatNumber(line.unit_price), alignment: 'right', fontSize: 8.5 },
-        { text: tvaRate, alignment: 'center', fontSize: 8.5 },
-        { text: this.formatNumber(lineTotal), alignment: 'right', fontSize: 8.5 }
+        { text: (line.quantity || 0).toString(), alignment: 'center', fontSize: 8.0, margin: [0, 2, 0, 2] },
+        { text: line.unit || 'U', alignment: 'center', fontSize: 8.0, margin: [0, 2, 0, 2] },
+        { text: this.formatNumber(line.unit_price), alignment: 'right', fontSize: 7.5, margin: [0, 2, 0, 2], noWrap: true },
+        { text: line.discount > 0 ? this.formatNumber(line.discount) : '—', alignment: 'right', fontSize: 7.5, margin: [0, 2, 0, 2], noWrap: true },
+        { text: tvaRate, alignment: 'center', fontSize: 8.0, margin: [0, 2, 0, 2], noWrap: true },
+        { text: line.tax_amount > 0 ? this.formatNumber(line.tax_amount) : '—', alignment: 'right', fontSize: 7.5, margin: [0, 2, 0, 2], noWrap: true },
+        { text: this.formatNumber(lineTotal), alignment: 'right', fontSize: 7.5, margin: [0, 2, 0, 2], noWrap: true }
       ];
       tableBody.push(row);
-      lineIdx++;
     }
 
-    // Pad table with empty rows to create a beautiful, spacious corporate look
-    while (tableBody.length < 5) {
+    // Pad table with empty rows to create a beautiful, spacious corporate look (Exactly 8 columns)
+    while (tableBody.length < 6) {
       tableBody.push([
-        { text: '', alignment: 'center', fontSize: 8.5 },
-        { text: '', fontSize: 8.5 },
-        { text: '', alignment: 'center', fontSize: 8.5 },
-        { text: '', alignment: 'center', fontSize: 8.5 },
-        { text: '', alignment: 'right', fontSize: 8.5 },
-        { text: '', alignment: 'center', fontSize: 8.5 },
-        { text: '', alignment: 'right', fontSize: 8.5 }
+        { text: '', margin: [0, 8, 0, 8] },
+        { text: '' },
+        { text: '' },
+        { text: '' },
+        { text: '' },
+        { text: '' },
+        { text: '' },
+        { text: '' }
       ]);
     }
 
-    // Totals Table Box
+    // Totals Table Box - Slightly wider to fit large numbers comfortably
     const totalsTable = {
       table: {
-        widths: [100, 80],
+        widths: [100, 95],
         body: [
           [
-            { text: 'Total HT', bold: true, fontSize: 8.5, alignment: 'left', margin: [2, 2, 2, 2] },
-            { text: `${this.formatNumber(this.printSubtotal)}`, bold: true, fontSize: 8.5, alignment: 'right', margin: [2, 2, 2, 2] }
+            { text: 'Total HT', bold: true, fontSize: 8.5, alignment: 'left', margin: [4, 4, 4, 4] },
+            { text: `${this.formatNumber(this.printSubtotal)}`, bold: true, fontSize: 8.5, alignment: 'right', margin: [4, 4, 4, 4] }
           ],
           [
-            { text: 'Total TVA', bold: true, fontSize: 8.5, alignment: 'left', margin: [2, 2, 2, 2] },
-            { text: `${this.formatNumber(this.printTax)}`, bold: true, fontSize: 8.5, alignment: 'right', margin: [2, 2, 2, 2] }
+            { text: 'Total TVA', bold: true, fontSize: 8.5, alignment: 'left', margin: [4, 4, 4, 4] },
+            { text: `${this.formatNumber(this.printTax)}`, bold: true, fontSize: 8.5, alignment: 'right', margin: [4, 4, 4, 4] }
           ],
           [
-            { text: 'Total Net TTC', bold: true, fontSize: 8.5, alignment: 'left', margin: [2, 2, 2, 2], fillColor: '#F7FAFC' },
-            { text: `${this.formatNumber(doc.total_amount)}`, bold: true, fontSize: 8.5, alignment: 'right', margin: [2, 2, 2, 2], fillColor: '#F7FAFC' }
+            { text: 'Total Net TTC', bold: true, fontSize: 9, alignment: 'left', margin: [4, 6, 4, 6], fillColor: '#F7FAFC' },
+            { text: `${this.formatNumber(doc.total_amount)}`, bold: true, fontSize: 9, alignment: 'right', margin: [4, 6, 4, 6], fillColor: '#F7FAFC' }
           ]
         ]
       },
       layout: {
         hLineWidth: () => 1,
         vLineWidth: () => 1,
-        hLineColor: () => '#000000',
-        vLineColor: () => '#000000'
+        hLineColor: () => '#E2E8F0', // Softer border color for modern look
+        vLineColor: () => '#E2E8F0'
       }
     };
 
-    // Header Left brand / logo logic
+    // Header Left brand / logo logic (Using 'fit' to prevent distortion)
     let headerLogo: any = null;
     if (this.printOptions.showLogo && this.companySettings.logoUrl) {
       headerLogo = {
         image: this.companySettings.logoUrl,
-        width: 80,
+        fit: [90, 40], // Shrunk to be more compact
         alignment: 'left'
       };
     } else {
       headerLogo = {
         text: this.companySettings.name.toUpperCase(),
-        fontSize: 18,
+        fontSize: 13, // Smaller size
         bold: true,
         color: '#6B2A1A',
         alignment: 'left',
-        margin: [0, 6, 0, 0]
+        margin: [0, 2, 0, 0]
       };
     }
 
-    // Header Right slogan / badge logic
+    // Header Right - Company info block (professional, no doc type name, compact)
     const headerRight = {
       stack: [
         {
-          text: docTypeLabel.toUpperCase(),
-          fontSize: 14,
+          text: this.companySettings.name.toUpperCase(),
+          fontSize: 9.5, // Smaller font size
           bold: true,
-          color: '#6B2A1A',
+          color: '#1A1A1A',
           alignment: 'right'
         },
-        this.companySettings.email ? {
-          text: this.companySettings.email,
-          fontSize: 8,
+        this.companySettings.legalForm ? {
+          text: `${this.companySettings.legalForm} — Capital ${this.companySettings.capitalSocial || ''}`,
+          fontSize: 6.5,
+          color: '#718096',
+          alignment: 'right',
+          margin: [0, 1, 0, 0]
+        } : null,
+        this.companySettings.address ? {
+          text: this.companySettings.address,
+          fontSize: 6.5,
+          color: '#718096',
+          alignment: 'right',
+          margin: [0, 1, 0, 0]
+        } : null,
+        (this.companySettings.phone || this.companySettings.email) ? {
+          text: [this.companySettings.phone || '', this.companySettings.phone && this.companySettings.email ? '  •  ' : '', this.companySettings.email || ''],
+          fontSize: 6.5,
           color: '#7C6E65',
           alignment: 'right',
-          margin: [0, 4, 0, 0]
+          margin: [0, 1, 0, 0]
+        } : null,
+        this.companySettings.ice ? {
+          text: `ICE : ${this.companySettings.ice}`,
+          fontSize: 6,
+          color: '#A0AEC0',
+          alignment: 'right',
+          margin: [0, 1, 0, 0]
         } : null
       ].filter(Boolean),
       alignment: 'right'
@@ -707,190 +776,433 @@ export class InvoicingList implements OnInit {
       termsStack.push({
         text: [
           { text: 'CONTRÔLE QUALITÉ     : ', bold: true, fontSize: 8.5, color: '#1A1A1A' },
-          { text: controleQualite, fontSize: 8, color: '#4A5568', lineHeight: 1.2 }
-        ]
+          { text: controleQualite, fontSize: 8.5, color: '#4A5568', lineHeight: 1.2 }
+        ],
+        margin: [0, 0, 0, 6]
       });
     }
+
+    // Custom Bottom Metadata Fields
+    for (const field of this.selectedDocMetadata) {
+      if (field.position === 'bottom') {
+        const val = this.selectedDocMetadataValues[field.key];
+        if (val) {
+          termsStack.push({
+            text: [
+              { text: `${field.label.toUpperCase()} : `, bold: true, fontSize: 8.5, color: '#1A1A1A' },
+              { text: val.toString(), fontSize: 8.5, color: '#4A5568' }
+            ],
+            margin: [0, 0, 0, 6]
+          });
+        }
+      }
+    }
+
+    const template = this.printSettings.template || 'classique';
+    const letterhead = !!this.printSettings.letterhead;
+
+    // Accent color map for 'moderne' template
+    const accentMap: Record<string, string> = {
+      indigo: '#6366f1', blue: '#3b82f6', emerald: '#10b981', slate: '#64748b'
+    };
+    const accentHex = accentMap[this.printSettings.accentColor || 'indigo'] || '#6366f1';
+
+    // ── Build header & separator based on template ──────────────────────
+    const buildHeader = () => {
+      if (letterhead) return []; // Hidden for letterhead mode
+
+      if (template === 'moderne') {
+        return [
+          // Colored full-width band
+          {
+            canvas: [
+              { type: 'rect', x: -40, y: -30, w: 595, h: 50, color: accentHex }
+            ],
+            margin: [0, 0, 0, 0]
+          },
+          {
+            columns: [
+              {
+                stack: [
+                  this.printOptions.showLogo && this.companySettings.logoUrl
+                    ? { image: this.companySettings.logoUrl, fit: [80, 30], alignment: 'left', margin: [0, -38, 0, 0] }
+                    : { text: this.companySettings.name.toUpperCase(), fontSize: 14, bold: true, color: 'white', margin: [0, -38, 0, 0] }
+                ],
+                width: '*'
+              },
+              {
+                stack: [
+                  { text: this.companySettings.name.toUpperCase(), fontSize: 9, bold: true, color: 'white', alignment: 'right' },
+                  this.companySettings.address ? { text: this.companySettings.address, fontSize: 6.5, color: 'rgba(255,255,255,0.8)', alignment: 'right', margin: [0, 1, 0, 0] } : null,
+                  (this.companySettings.phone || this.companySettings.email) ? { text: [this.companySettings.phone || '', this.companySettings.phone && this.companySettings.email ? '  •  ' : '', this.companySettings.email || ''], fontSize: 6.5, color: 'rgba(255,255,255,0.7)', alignment: 'right', margin: [0, 1, 0, 0] } : null,
+                  this.companySettings.ice ? { text: `ICE : ${this.companySettings.ice}`, fontSize: 6, color: 'rgba(255,255,255,0.6)', alignment: 'right', margin: [0, 1, 0, 0] } : null,
+                ].filter(Boolean),
+                width: 220,
+                margin: [0, -38, 0, 0]
+              }
+            ],
+            margin: [0, 0, 0, 14]
+          }
+        ];
+      }
+
+      if (template === 'prestige') {
+        return [
+          {
+            columns: [
+              {
+                stack: [
+                  this.printOptions.showLogo && this.companySettings.logoUrl
+                    ? { image: this.companySettings.logoUrl, fit: [80, 30], alignment: 'left' }
+                    : { text: this.companySettings.name.toUpperCase(), fontSize: 14, bold: true, color: '#f59e0b' }
+                ],
+                width: '*'
+              },
+              {
+                stack: [
+                  { text: this.companySettings.name.toUpperCase(), fontSize: 9.5, bold: true, color: '#f1f5f9', alignment: 'right' },
+                  this.companySettings.legalForm ? { text: `${this.companySettings.legalForm} — Capital ${this.companySettings.capitalSocial || ''}`, fontSize: 6.5, color: '#94a3b8', alignment: 'right', margin: [0, 1, 0, 0] } : null,
+                  this.companySettings.address ? { text: this.companySettings.address, fontSize: 6.5, color: '#94a3b8', alignment: 'right', margin: [0, 1, 0, 0] } : null,
+                  (this.companySettings.phone || this.companySettings.email) ? { text: [this.companySettings.phone || '', this.companySettings.phone && this.companySettings.email ? '  •  ' : '', this.companySettings.email || ''], fontSize: 6.5, color: '#64748b', alignment: 'right', margin: [0, 1, 0, 0] } : null,
+                ].filter(Boolean),
+                width: 220
+              }
+            ]
+          },
+          // Gold separator line
+          {
+            canvas: [
+              { type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1.5, color: '#f59e0b' },
+              { type: 'line', x1: 0, y1: 3, x2: 515, y2: 3, lineWidth: 0.4, color: '#78350f' }
+            ],
+            margin: [0, 8, 0, 12]
+          }
+        ];
+      }
+
+      // Default: classique
+      return [
+        {
+          columns: [
+            { stack: [headerLogo], width: '*' },
+            { stack: [headerRight], width: 220 }
+          ]
+        },
+        // Wavy separator lines
+        {
+          canvas: [
+            { type: 'line', x1: 0, y1: 5, x2: 120, y2: 13, lineWidth: 2.0, color: '#9C6644' },
+            { type: 'line', x1: 120, y1: 13, x2: 380, y2: 11, lineWidth: 2.0, color: '#9C6644' },
+            { type: 'line', x1: 380, y1: 11, x2: 515, y2: 5, lineWidth: 2.0, color: '#9C6644' },
+            { type: 'line', x1: 0, y1: 9, x2: 120, y2: 17, lineWidth: 0.8, color: '#D4AF37' },
+            { type: 'line', x1: 120, y1: 17, x2: 380, y2: 15, lineWidth: 0.8, color: '#D4AF37' },
+            { type: 'line', x1: 380, y1: 15, x2: 515, y2: 9, lineWidth: 0.8, color: '#D4AF37' }
+          ],
+          margin: [0, 4, 0, 12]
+        }
+      ];
+    };
+
+    // ── Document title styling per template ──────────────────────────────
+    const buildTitle = () => {
+      if (template === 'moderne') {
+        return {
+          columns: [
+            {
+              stack: [
+                { text: docTypeLabel.toUpperCase(), bold: true, fontSize: 16, color: accentHex, alignment: 'center', letterSpacing: 1 },
+                { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1.5, color: accentHex + '40' }], margin: [0, 4, 0, 0] }
+              ]
+            }
+          ],
+          margin: [0, 0, 0, 20]
+        };
+      }
+      if (template === 'prestige') {
+        return {
+          columns: [
+            {
+              stack: [
+                { text: docTypeLabel.toUpperCase(), bold: true, fontSize: 16, color: '#f1f5f9', alignment: 'center', letterSpacing: 2 },
+                { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1, color: '#f59e0b' }], margin: [0, 5, 0, 0] }
+              ]
+            }
+          ],
+          margin: [0, 0, 0, 20]
+        };
+      }
+      // classique
+      return {
+        text: docTypeLabel.toUpperCase(),
+        bold: true, fontSize: 16, color: '#1A1A1A', alignment: 'center', letterSpacing: 1,
+        margin: [0, 0, 0, 20]
+      };
+    };
+
+    // ── Table header row styling per template ─────────────────────────────
+    const thFill = template === 'prestige' ? '#1e293b' : template === 'moderne' ? accentHex : '#F7FAFC';
+    const thColor = (template === 'prestige' || template === 'moderne') ? '#ffffff' : '#1A1A1A';
+    const tableHeaders2 = [
+      { text: 'Désignation', bold: true, fontSize: 8.5, fillColor: thFill, color: thColor, margin: [0, 4, 0, 4] },
+      { text: 'Qté', bold: true, fontSize: 8.5, alignment: 'center', fillColor: thFill, color: thColor, margin: [0, 4, 0, 4] },
+      { text: 'Unité', bold: true, fontSize: 8.5, alignment: 'center', fillColor: thFill, color: thColor, margin: [0, 4, 0, 4] },
+      { text: 'PU HT', bold: true, fontSize: 8.5, alignment: 'right', fillColor: thFill, color: thColor, margin: [0, 4, 0, 4] },
+      { text: 'Remise', bold: true, fontSize: 8.5, alignment: 'right', fillColor: thFill, color: thColor, margin: [0, 4, 0, 4] },
+      { text: 'Taux TVA', bold: true, fontSize: 8.5, alignment: 'center', fillColor: thFill, color: thColor, margin: [0, 4, 0, 4] },
+      { text: 'Mnt. TVA', bold: true, fontSize: 8.5, alignment: 'right', fillColor: thFill, color: thColor, margin: [0, 4, 0, 4] },
+      { text: 'MNT HT', bold: true, fontSize: 8.5, alignment: 'right', fillColor: thFill, color: thColor, margin: [0, 4, 0, 4] }
+    ];
+    // Replace the plain classique header
+    tableBody[0] = tableHeaders2;
+
+    // ── Totals table color per template ───────────────────────────────────
+    const totalsFill = template === 'prestige' ? '#1e293b' : template === 'moderne' ? '#eef2ff' : '#F7FAFC';
+    const totalsText = (template === 'prestige') ? '#f1f5f9' : '#1A1A1A';
+    const totalsTable2 = {
+      table: {
+        widths: [100, 95],
+        body: [
+          [
+            { text: 'Total HT', bold: true, fontSize: 8.5, alignment: 'left', color: totalsText, margin: [4, 4, 4, 4] },
+            { text: `${this.formatNumber(this.printSubtotal)}`, bold: true, fontSize: 8.5, alignment: 'right', color: totalsText, margin: [4, 4, 4, 4] }
+          ],
+          [
+            { text: 'Total TVA', bold: true, fontSize: 8.5, alignment: 'left', color: totalsText, margin: [4, 4, 4, 4] },
+            { text: `${this.formatNumber(this.printTax)}`, bold: true, fontSize: 8.5, alignment: 'right', color: totalsText, margin: [4, 4, 4, 4] }
+          ],
+          [
+            { text: 'Total Net TTC', bold: true, fontSize: 9, alignment: 'left', fillColor: totalsFill, color: template === 'prestige' ? '#f59e0b' : (template === 'moderne' ? accentHex : '#1A1A1A'), margin: [4, 6, 4, 6] },
+            { text: `${this.formatNumber(doc.total_amount)}`, bold: true, fontSize: 9, alignment: 'right', fillColor: totalsFill, color: template === 'prestige' ? '#f59e0b' : (template === 'moderne' ? accentHex : '#1A1A1A'), margin: [4, 6, 4, 6] }
+          ]
+        ]
+      },
+      layout: {
+        hLineWidth: () => 1,
+        vLineWidth: () => 1,
+        hLineColor: () => template === 'prestige' ? '#334155' : '#E2E8F0',
+        vLineColor: () => template === 'prestige' ? '#334155' : '#E2E8F0'
+      }
+    };
+
+    // ── Page margins: letterhead reserves space for physical paper ────────
+    // Top: 30 normally, letterhead uses 90 (enough for A4 letterhead area)
+    // Bottom: 70 normally, letterhead uses 90
+    const pageMargins: [number, number, number, number] = letterhead
+      ? [40, 90, 40, 90]
+      : [40, 30, 40, 70];
+
+    // ── Background for prestige (dark page) ───────────────────────────────
+    const pageBackground = template === 'prestige'
+      ? (currentPage: number, pageSize: any) => ({
+          canvas: [{ type: 'rect', x: 0, y: 0, w: pageSize.width, h: pageSize.height, color: '#0f172a' }]
+        })
+      : undefined;
 
     // Definition
     const definition: any = {
       pageSize: 'A4',
-      pageMargins: [36, 30, 36, 65],
+      pageMargins,
+      ...(pageBackground ? { background: pageBackground } : {}),
       content: [
-        // 1. Header with two dynamic branding zones and wavy curves
+        // 1. Header block (template-aware, hidden in letterhead mode)
+        ...buildHeader(),
+
+        // 2. Document Title
+        buildTitle(),
+
+        // 3. Emetteur / Destinataire Block
         {
           columns: [
             {
-              stack: [
-                headerLogo
-              ],
-              width: '*'
-            },
-            {
-              stack: [
-                headerRight
-              ],
-              width: 220
-            }
-          ]
-        },
-
-        // Wavy separator lines (Dual Wave: Segmented Lines)
-        {
-          canvas: [
-            // Thick brown wave
-            { type: 'line', x1: 0, y1: 15, x2: 120, y2: 35, lineWidth: 3.5, color: '#9C6644' },
-            { type: 'line', x1: 120, y1: 35, x2: 380, y2: 32, lineWidth: 3.5, color: '#9C6644' },
-            { type: 'line', x1: 380, y1: 32, x2: 523, y2: 15, lineWidth: 3.5, color: '#9C6644' },
-            
-            // Thin gold wave
-            { type: 'line', x1: 0, y1: 21, x2: 120, y2: 41, lineWidth: 1.2, color: '#D4AF37' },
-            { type: 'line', x1: 120, y1: 41, x2: 380, y2: 38, lineWidth: 1.2, color: '#D4AF37' },
-            { type: 'line', x1: 380, y1: 38, x2: 523, y2: 21, lineWidth: 1.2, color: '#D4AF37' }
-          ],
-          margin: [0, -10, 0, 15]
-        },
-
-        // 2. Emetteur (Buyer) / Destinataire (Supplier) Block
-        {
-          columns: [
-            {
-              // Left: Purchaser Details (Dynamic Metadata)
               stack: metadataLines,
               width: '*'
             },
             {
-              // Right: Supplier Details
               stack: [
-                { text: supplierName, bold: true, fontSize: 11, color: '#1A1A1A', margin: [0, 0, 0, 4] },
+                { text: partnerRoleLabel, fontSize: 8.5, bold: true, color: template === 'prestige' ? '#94a3b8' : '#718096', margin: [0, 0, 0, 4] },
+                { text: supplierName, bold: true, fontSize: 11, color: template === 'prestige' ? '#f1f5f9' : '#1A1A1A', margin: [0, 0, 0, 6] },
                 supplierIce ? {
                   text: [
-                    { text: 'ICE : ', bold: true, fontSize: 8.5, color: '#1A1A1A' },
-                    { text: supplierIce.replace('ICE : ', ''), fontSize: 8.5, color: '#4A5568' }
+                    { text: 'I.C.E : ', bold: true, fontSize: 8.5, color: template === 'prestige' ? '#94a3b8' : '#1A1A1A' },
+                    { text: supplierIce.replace('ICE : ', '').replace('I.C.E : ', ''), fontSize: 8.5, color: template === 'prestige' ? '#94a3b8' : '#4A5568' }
                   ],
                   margin: [0, 0, 0, 3]
                 } : null,
-                supplierAddress ? { text: supplierAddress, fontSize: 8.5, color: '#4A5568', lineHeight: 1.2 } : null
+                supplierIf ? {
+                  text: [
+                    { text: 'I.F : ', bold: true, fontSize: 8.5, color: template === 'prestige' ? '#94a3b8' : '#1A1A1A' },
+                    { text: supplierIf.replace('IF : ', '').replace('I.F : ', ''), fontSize: 8.5, color: template === 'prestige' ? '#94a3b8' : '#4A5568' }
+                  ],
+                  margin: [0, 0, 0, 3]
+                } : null,
+                supplierAddress ? { text: supplierAddress, fontSize: 8.5, color: template === 'prestige' ? '#94a3b8' : '#4A5568', lineHeight: 1.3, margin: [0, 3, 0, 0] } : null
               ].filter(Boolean),
               width: 220
             }
           ],
-          margin: [0, 5, 0, 5]
+          margin: [0, 0, 0, 20]
         },
 
-        // 3. Document Title
-        { text: docTypeLabel.toUpperCase(), bold: true, fontSize: 13, color: '#1A1A1A', margin: [0, 10, 0, 0] },
-
-        // 4. Number / Date Small Table Box
+        // 4. Number / Date / Due Date Table
         {
           table: {
-            widths: [100, 80],
+            widths: [90, 90, 90],
             body: [
               [
-                { text: 'Numéro', bold: true, fontSize: 8, alignment: 'center', fillColor: '#F7FAFC' },
-                { text: 'Date', bold: true, fontSize: 8, alignment: 'center', fillColor: '#F7FAFC' }
+                { text: 'Numéro', bold: true, fontSize: 7.5, alignment: 'center', fillColor: template === 'prestige' ? '#1e293b' : '#F7FAFC', color: template === 'prestige' ? '#94a3b8' : '#1A1A1A', margin: [0, 3, 0, 3] },
+                { text: 'Date', bold: true, fontSize: 7.5, alignment: 'center', fillColor: template === 'prestige' ? '#1e293b' : '#F7FAFC', color: template === 'prestige' ? '#94a3b8' : '#1A1A1A', margin: [0, 3, 0, 3] },
+                { text: doc.type === 'quote' ? 'Validité' : 'Échéance', bold: true, fontSize: 7.5, alignment: 'center', fillColor: template === 'prestige' ? '#1e293b' : '#F7FAFC', color: template === 'prestige' ? '#94a3b8' : '#1A1A1A', margin: [0, 3, 0, 3] }
               ],
               [
-                { text: docNumber, fontSize: 8.5, alignment: 'center', bold: true },
-                { text: this.formatFrenchDate(doc.issue_date), fontSize: 8.5, alignment: 'center' }
+                { text: docNumber, fontSize: 8, alignment: 'center', bold: true, color: template === 'prestige' ? '#f59e0b' : (template === 'moderne' ? accentHex : '#1A1A1A'), margin: [0, 3, 0, 3] },
+                { text: this.formatFrenchDate(doc.issue_date), fontSize: 8, alignment: 'center', color: template === 'prestige' ? '#f1f5f9' : '#1A1A1A', margin: [0, 3, 0, 3] },
+                { text: doc.due_date ? this.formatFrenchDate(doc.due_date) : '—', fontSize: 8, alignment: 'center', color: template === 'prestige' ? '#f1f5f9' : '#1A1A1A', margin: [0, 3, 0, 3] }
               ]
             ]
           },
           layout: {
             hLineWidth: () => 1,
             vLineWidth: () => 1,
-            hLineColor: () => '#000000',
-            vLineColor: () => '#000000'
+            hLineColor: () => template === 'prestige' ? '#334155' : '#E2E8F0',
+            vLineColor: () => template === 'prestige' ? '#334155' : '#E2E8F0'
           },
-          margin: [0, 4, 0, 20]
+          margin: [0, 0, 0, 25]
         },
 
         // 5. Main Items Table Grid
         {
           table: {
             headerRows: 1,
-            widths: [45, '*', 45, 45, 65, 40, 75],
+            widths: ['*', 25, 25, 60, 40, 35, 55, 70],
             body: tableBody
           },
           layout: {
-            hLineWidth: (i: number, node: any) => {
-              return (i === 0 || i === 1 || i === node.table.body.length) ? 1 : 0;
-            },
+            hLineWidth: (i: number, node: any) => (i === 0 || i === 1 || i === node.table.body.length) ? 1 : 0,
             vLineWidth: () => 1,
-            hLineColor: () => '#000000',
-            vLineColor: () => '#000000',
+            hLineColor: (i: number, node: any) => (i === 0 || i === 1 || i === node.table.body.length)
+              ? (template === 'prestige' ? '#f59e0b' : (template === 'moderne' ? accentHex : '#1A1A1A'))
+              : (template === 'prestige' ? '#334155' : '#E2E8F0'),
+            vLineColor: () => template === 'prestige' ? '#334155' : '#E2E8F0',
             paddingLeft: () => 6,
             paddingRight: () => 6,
-            paddingTop: () => 6,
-            paddingBottom: () => 6
+            paddingTop: () => 4,
+            paddingBottom: () => 4
           },
-          margin: [0, 0, 0, 15]
+          margin: [0, 0, 0, 20]
         },
 
         // 6. Payment Terms & Totals Grid
         {
           columns: [
             {
-              // Left: Terms dynamically generated
               stack: termsStack,
               width: '*'
             },
             {
-              // Right: Totals Box
               stack: [
-                totalsTable
+                totalsTable2,
+                {
+                  text: [
+                    { text: 'Arrêtée la présente à la somme de :\n', fontSize: 7.5, color: template === 'prestige' ? '#94a3b8' : '#4A5568' },
+                    { text: this.getAmountInWords(doc.total_amount), bold: true, fontSize: 8, color: template === 'prestige' ? '#f1f5f9' : '#1A1A1A', italics: true }
+                  ],
+                  margin: [0, 6, 0, 0],
+                  alignment: 'left'
+                }
               ],
-              width: 180,
+              width: 205,
               alignment: 'right'
             }
           ],
-          margin: [0, 20, 0, 15]
-        }
+          margin: [0, 0, 0, 25]
+        },
+
+        // 7. Payment Type & RIB
+        (doc.type === 'invoice' || doc.type === 'bill') && modalitePaiement ? {
+          stack: [
+            {
+              text: [
+                { text: 'MODE DE RÈGLEMENT : ', bold: true, fontSize: 8.5, color: template === 'prestige' ? '#94a3b8' : '#1A1A1A' },
+                { text: modalitePaiement.toUpperCase(), bold: true, fontSize: 8.5, color: template === 'prestige' ? '#f59e0b' : (template === 'moderne' ? accentHex : '#2B6CB0') }
+              ],
+              margin: [0, 0, 0, 6]
+            },
+            ...(this.printOptions.showBank && modalitePaiement.toLowerCase().includes('virement') ? [
+              {
+                text: [
+                  { text: 'RIB : ', bold: true, fontSize: 8.5, color: template === 'prestige' ? '#94a3b8' : '#1A1A1A' },
+                  { text: this.formatRIB(this.companySettings.rib), fontSize: 9, bold: true, color: template === 'prestige' ? '#f59e0b' : '#4A5568' }
+                ],
+                margin: [0, 0, 0, 4] as any
+              }
+            ] : [])
+          ],
+          margin: [0, 0, 0, 10]
+        } : null
       ].filter(Boolean),
 
-      footer: (currentPage: number, pageCount: number) => {
-        const footerUsine = this.companySettings.address ? `Siège social : ${this.companySettings.address}` : '';
-        const footerTel = [
-          this.companySettings.phone ? `Tél : ${this.companySettings.phone}` : null,
-          this.companySettings.email ? `Email : ${this.companySettings.email}` : null
-        ].filter(Boolean).join('   -   ');
-        
-        const capital = this.companySettings.capitalSocial || '—';
-        const rc = this.companySettings.rc || '—';
-        const patente = this.companySettings.tp || '—';
-        const if_num = this.companySettings.taxId || '—';
-        const ice = this.companySettings.ice || '—';
+      footer: letterhead
+        // In letterhead mode: blank footer (preserves the 90pt physical space)
+        ? () => null
+        : (currentPage: number, pageCount: number) => {
+            const capital = this.companySettings.capitalSocial || '—';
+            const rc = this.companySettings.rc || '—';
+            const patente = this.companySettings.tp || '—';
+            const if_num = this.companySettings.taxId || '—';
+            const ice = this.companySettings.ice || '—';
 
-        const footerLegal = `${this.companySettings.name} . Capital : ${capital} DHS . ICE : ${ice} . Patente : ${patente} . IF : ${if_num} . RC : ${rc}`;
+            const legalLine1 = `${this.companySettings.name}  •  ${this.companySettings.legalForm || ''} au capital de ${capital}`;
+            const legalLine2 = `ICE : ${ice}  •  IF : ${if_num}  •  RC : ${rc}  •  Patente : ${patente}`;
+            const contactLine = [
+              this.companySettings.address || null,
+              this.companySettings.phone ? `Tél : ${this.companySettings.phone}` : null,
+              this.companySettings.email ? `Email : ${this.companySettings.email}` : null
+            ].filter(Boolean).join('  •  ');
 
-        return {
-          stack: [
-            footerUsine ? { text: footerUsine, alignment: 'center', fontSize: 6.8, color: '#4A5568', margin: [0, 0, 0, 2] } : null,
-            footerTel ? { text: footerTel, alignment: 'center', fontSize: 6.8, color: '#4A5568', margin: [0, 0, 0, 4] } : null,
-            { canvas: [{ type: 'line', x1: 36, y1: 0, x2: 559, y2: 0, lineWidth: 0.5, color: '#A0AEC0' }], margin: [0, 0, 0, 4] },
-            {
-              columns: [
-                {
-                  text: footerLegal,
-                  alignment: 'center',
-                  fontSize: 6.8,
-                  color: '#4A5568',
-                  width: '*'
-                },
-                {
-                  text: `Page ${currentPage} / ${pageCount}`,
-                  alignment: 'right',
-                  fontSize: 6.8,
-                  color: '#718096',
-                  width: 50
-                }
-              ],
-              margin: [36, 0, 36, 0]
+            if (template === 'moderne') {
+              return {
+                stack: [
+                  { canvas: [{ type: 'rect', x: 0, y: 0, w: 595, h: 3, color: accentHex }], margin: [0, 0, 0, 5] },
+                  { text: legalLine1, alignment: 'center', fontSize: 7, bold: true, color: accentHex, margin: [40, 0, 40, 2] },
+                  { text: legalLine2, alignment: 'center', fontSize: 6.5, color: '#718096', margin: [40, 0, 40, 2] },
+                  contactLine ? { text: contactLine, alignment: 'center', fontSize: 6.5, color: '#A0AEC0', margin: [40, 0, 40, 2] } : null,
+                  { text: `— Page ${currentPage} / ${pageCount} —`, alignment: 'center', fontSize: 6.5, color: '#A0AEC0', margin: [0, 3, 0, 0] }
+                ].filter(Boolean),
+                margin: [0, 8, 0, 15]
+              };
             }
-          ].filter(Boolean),
-          margin: [0, 0, 0, 20]
-        };
-      },
+
+            if (template === 'prestige') {
+              return {
+                stack: [
+                  { canvas: [{ type: 'line', x1: 40, y1: 0, x2: 555, y2: 0, lineWidth: 1.5, color: '#f59e0b' }], margin: [0, 0, 0, 6] },
+                  { text: legalLine1, alignment: 'center', fontSize: 7, bold: true, color: '#94a3b8', margin: [40, 0, 40, 2] },
+                  { text: legalLine2, alignment: 'center', fontSize: 6.5, color: '#64748b', margin: [40, 0, 40, 2] },
+                  contactLine ? { text: contactLine, alignment: 'center', fontSize: 6.5, color: '#475569', margin: [40, 0, 40, 2] } : null,
+                  { text: `— Page ${currentPage} / ${pageCount} —`, alignment: 'center', fontSize: 6.5, color: '#f59e0b', margin: [0, 3, 0, 0] }
+                ].filter(Boolean),
+                margin: [0, 8, 0, 15]
+              };
+            }
+
+            // classique footer
+            return {
+              stack: [
+                {
+                  canvas: [
+                    { type: 'line', x1: 40, y1: 0, x2: 555, y2: 0, lineWidth: 1.5, color: '#9C6644' },
+                    { type: 'line', x1: 40, y1: 3, x2: 555, y2: 3, lineWidth: 0.5, color: '#D4AF37' }
+                  ],
+                  margin: [0, 0, 0, 6]
+                },
+                { text: legalLine1, alignment: 'center', fontSize: 7, bold: true, color: '#4A5568', margin: [40, 0, 40, 2] },
+                { text: legalLine2, alignment: 'center', fontSize: 6.5, color: '#718096', margin: [40, 0, 40, 2] },
+                contactLine ? { text: contactLine, alignment: 'center', fontSize: 6.5, color: '#A0AEC0', margin: [40, 0, 40, 2] } : null,
+                { text: `— Page ${currentPage} / ${pageCount} —`, alignment: 'center', fontSize: 6.5, color: '#A0AEC0', margin: [0, 3, 0, 0] }
+              ].filter(Boolean),
+              margin: [0, 8, 0, 15]
+            };
+          },
 
       styles: {
         tableHeader: { fontSize: 9, bold: true, color: '#1A1A1A', margin: [0, 2, 0, 2] },
@@ -990,9 +1302,12 @@ export class InvoicingList implements OnInit {
     const docNumber = this.formatDocNumber(
       this.selectedDocDetails.document.type,
       this.selectedDocDetails.document.id,
-      this.selectedDocDetails.document.is_avoir
+      this.selectedDocDetails.document.is_avoir,
+      this.selectedDocDetails.document.status,
+      this.selectedDocDetails.document.doc_number
     );
-    const filename = `${this.selectedDocDetails.document.type.toUpperCase()}_${docNumber}.pdf`;
+    const timestamp = Date.now();
+    const filename = `${this.selectedDocDetails.document.type.toUpperCase()}_${docNumber}_${timestamp}.pdf`;
 
     this.toastService.success('Génération du PDF en cours...');
     try {
@@ -1010,26 +1325,26 @@ export class InvoicingList implements OnInit {
               .catch((err: any) => {
                 console.error('Failed to open PDF:', err);
                 const errMsg = err.message || err.toString() || JSON.stringify(err);
-                invoke('log_js', { message: `[open_pdf_file ERROR] ${errMsg}` }).catch(() => {});
+                invoke('log_js', { message: `[open_pdf_file ERROR] ${errMsg}` }).catch(() => { });
                 this.toastService.error(`Erreur lors de l'ouverture du PDF: ${errMsg}`);
               });
           } catch (innerErr: any) {
             console.error('Error inside openPdf buffer resolution:', innerErr);
             const errMsg = innerErr.message || innerErr.toString() || JSON.stringify(innerErr);
-            invoke('log_js', { message: `[openPdf buffer ERROR] ${errMsg}` }).catch(() => {});
+            invoke('log_js', { message: `[openPdf buffer ERROR] ${errMsg}` }).catch(() => { });
             this.toastService.error(`Erreur interne: ${errMsg}`);
           }
         })
         .catch((err: any) => {
           console.error('Error generating PDF buffer:', err);
           const errMsg = err.message || err.toString() || JSON.stringify(err);
-          invoke('log_js', { message: `[openPdf getBuffer ERROR] ${errMsg}` }).catch(() => {});
+          invoke('log_js', { message: `[openPdf getBuffer ERROR] ${errMsg}` }).catch(() => { });
           this.toastService.error(`Erreur de génération du PDF: ${errMsg}`);
         });
     } catch (err: any) {
       console.error('Error initiating pdfmake:', err);
       const errMsg = err.message || err.toString() || JSON.stringify(err);
-      invoke('log_js', { message: `[openPdf generate ERROR] ${errMsg}` }).catch(() => {});
+      invoke('log_js', { message: `[openPdf generate ERROR] ${errMsg}` }).catch(() => { });
       this.toastService.error(`Erreur de génération: ${errMsg}`);
     }
   }
@@ -1039,7 +1354,9 @@ export class InvoicingList implements OnInit {
     const docNumber = this.formatDocNumber(
       this.selectedDocDetails.document.type,
       this.selectedDocDetails.document.id,
-      this.selectedDocDetails.document.is_avoir
+      this.selectedDocDetails.document.is_avoir,
+      this.selectedDocDetails.document.status,
+      this.selectedDocDetails.document.doc_number
     );
     const filename = `${this.selectedDocDetails.document.type.toUpperCase()}_${docNumber}.pdf`;
 
@@ -1052,33 +1369,42 @@ export class InvoicingList implements OnInit {
           try {
             const bytes = new Uint8Array(buffer);
             const bytesArray = Array.from(bytes);
-            invoke<string>('save_pdf_file', { bytes: bytesArray, filename })
-              .then(() => {
-                this.toastService.success(`PDF enregistré dans vos Téléchargements.`);
+            const customPath = localStorage.getItem('madoc_download_path') || undefined;
+            invoke<string>('save_pdf_file', { bytes: bytesArray, filename, customPath })
+              .then(async (filePath) => {
+                const folderMsg = customPath ? 'dans le dossier sélectionné' : 'dans vos Téléchargements';
+                this.toastService.success(`PDF enregistré ${folderMsg}.`);
+                try {
+                  const { openPath } = await import('@tauri-apps/plugin-opener');
+                  await openPath(filePath);
+                  this.toastService.success(`Ouverture du document PDF...`);
+                } catch (openErr) {
+                  console.error('Failed to open PDF after download:', openErr);
+                }
               })
               .catch((err: any) => {
                 console.error('Failed to save PDF:', err);
                 const errMsg = err.message || err.toString() || JSON.stringify(err);
-                invoke('log_js', { message: `[save_pdf_file ERROR] ${errMsg}` }).catch(() => {});
+                invoke('log_js', { message: `[save_pdf_file ERROR] ${errMsg}` }).catch(() => { });
                 this.toastService.error(`Erreur lors du téléchargement du PDF: ${errMsg}`);
               });
           } catch (innerErr: any) {
             console.error('Error inside downloadPdf buffer resolution:', innerErr);
             const errMsg = innerErr.message || innerErr.toString() || JSON.stringify(innerErr);
-            invoke('log_js', { message: `[downloadPdf buffer ERROR] ${errMsg}` }).catch(() => {});
+            invoke('log_js', { message: `[downloadPdf buffer ERROR] ${errMsg}` }).catch(() => { });
             this.toastService.error(`Erreur interne: ${errMsg}`);
           }
         })
         .catch((err: any) => {
           console.error('Error generating PDF buffer:', err);
           const errMsg = err.message || err.toString() || JSON.stringify(err);
-          invoke('log_js', { message: `[downloadPdf getBuffer ERROR] ${errMsg}` }).catch(() => {});
+          invoke('log_js', { message: `[downloadPdf getBuffer ERROR] ${errMsg}` }).catch(() => { });
           this.toastService.error(`Erreur de génération du PDF: ${errMsg}`);
         });
     } catch (err: any) {
       console.error('Error initiating pdfmake:', err);
       const errMsg = err.message || err.toString() || JSON.stringify(err);
-      invoke('log_js', { message: `[downloadPdf generate ERROR] ${errMsg}` }).catch(() => {});
+      invoke('log_js', { message: `[downloadPdf generate ERROR] ${errMsg}` }).catch(() => { });
       this.toastService.error(`Erreur de génération: ${errMsg}`);
     }
   }
@@ -1240,8 +1566,116 @@ export class InvoicingList implements OnInit {
 
 
 
+  async shareViaWhatsApp() {
+    if (!this.selectedDocDetails) return;
+    try {
+      const doc = this.selectedDocDetails.document;
+      const docNumber = this.formatDocNumber(doc.type, doc.id, doc.is_avoir, doc.status, doc.doc_number);
+      const partnerName = doc.contact_name || '';
+      
+      const docTypeLabel = doc.type === 'invoice' && doc.is_avoir === 1 ? "Avoir" :
+        doc.type === 'invoice' ? "Facture" :
+          doc.type === 'quote' ? "Devis" :
+            doc.type === 'bl' ? "Bon de livraison" :
+              doc.type === 'bc' ? "Bon de commande" :
+                doc.type === 'purchase_order' ? "Bon de commande fournisseur" :
+                  doc.type === 'receipt' ? "Bon de réception" :
+                    doc.type === 'bill' ? "Facture d'achat" : "Document";
+
+      const emoji = doc.type === 'invoice' ? '📄' : doc.type === 'quote' ? '✉️' : '📦';
+
+      // 1. Generate and save the PDF file to Downloads folder first
+      this.toastService.success('Génération du PDF de partage...');
+      const docDefinition = this.generatePdfDefinition(this.selectedDocDetails);
+      const pdfDocGenerator = pdfMake.createPdf(docDefinition);
+      const buffer: ArrayBuffer = await (pdfDocGenerator as any).getBuffer();
+      
+      const bytes = new Uint8Array(buffer);
+      const bytesArray = Array.from(bytes);
+      const filename = `${doc.type.toUpperCase()}_${docNumber}.pdf`;
+      
+      const customPath = localStorage.getItem('madoc_download_path') || undefined;
+      
+      // Save PDF and receive final file path
+      const filePath = await invoke<string>('save_pdf_file', { bytes: bytesArray, filename, customPath });
+      const folderMsg = customPath ? 'dans le dossier sélectionné' : 'dans vos Téléchargements';
+      this.toastService.success(`PDF enregistré ${folderMsg}.`);
+
+      // 2. Open Explorer/Finder to automatically select & highlight the PDF file
+      try {
+        await invoke('show_in_folder', { path: filePath });
+        const openMsg = customPath ? 'Dossier ouvert avec le PDF sélectionné !' : 'Dossier Téléchargements ouvert avec le PDF sélectionné !';
+        this.toastService.success(openMsg);
+      } catch (folderErr) {
+        console.error('Failed to spotlight file in explorer:', folderErr);
+      }
+
+      // 3. Build a beautiful template text for WhatsApp sharing
+      const greeting = `Bonjour *${partnerName}*,`;
+      const body = `Veuillez trouver ci-joint les détails de notre *${docTypeLabel}* N° *${docNumber}* émise le *${this.formatFrenchDate(doc.issue_date)}*.`;
+      const details = `*Montant total TTC :* *${this.formatNumber(doc.total_amount)} MAD*`;
+      const closing = `Merci pour votre confiance!\n*${this.companySettings.name}*`;
+
+      const rawText = `${greeting}\n\n${emoji} ${body}\n\n${details}\n\n${closing}`;
+      const encodedText = encodeURIComponent(rawText);
+      const whatsappUrl = `https://api.whatsapp.com/send?text=${encodedText}`;
+
+      // Open URL in native browser
+      const { openUrl } = await import('@tauri-apps/plugin-opener');
+      await openUrl(whatsappUrl);
+      this.toastService.success('WhatsApp Web ouvert. Pressez Ctrl+V pour joindre le PDF en surbrillance !');
+    } catch (e: any) {
+      console.error('Failed to share via WhatsApp:', e);
+      this.toastService.error(`Impossible de partager : ${e.message || e}`);
+    }
+  }
+
+  async shareViaWhatsAppDirectly(id: number) {
+    try {
+      this.toastService.success('Préparation du partage WhatsApp...');
+      const details = await this.dbService.getDocumentDetails(id);
+      
+      // Calculate subtotals safely
+      let subtotal = 0;
+      let tax = 0;
+      for (const line of details.lines) {
+        const qty = line.quantity || 0;
+        const price = line.unit_price || 0;
+        const disc = line.discount || 0;
+        const base = qty * price - disc;
+        subtotal += base;
+        tax += line.tax_amount || 0;
+      }
+      
+      // Save current state to avoid UI flashes
+      const prevDocDetails = this.selectedDocDetails;
+      const prevContact = this.selectedContact;
+      
+      this.selectedDocDetails = details;
+      const contacts = await this.dbService.getContacts();
+      this.selectedContact = contacts.find(c => c.id === details.document.contact_id) || null;
+      
+      // Load company profile settings
+      const savedCompany = localStorage.getItem('madoc_company_settings');
+      if (savedCompany) {
+        this.companySettings = JSON.parse(savedCompany);
+      }
+      
+      // Execute sharing workflow
+      await this.shareViaWhatsApp();
+      
+      // Restore state
+      this.selectedDocDetails = prevDocDetails;
+      this.selectedContact = prevContact;
+    } catch (e: any) {
+      console.error('Failed to share directly:', e);
+      this.toastService.error(`Impossible de partager : ${e.message || e}`);
+    }
+  }
+
   formatNumber(val?: number): string {
     if (val === undefined || val === null) return '0,00';
-    return val.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const formatted = val.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return formatted.replace(/[\u202F\u00A0]/g, ' ');
   }
 }

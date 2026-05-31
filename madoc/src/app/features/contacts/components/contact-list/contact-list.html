@@ -113,6 +113,7 @@
           </td>
           <td class="address-cell text-muted" title="{{ contact.address }}">{{ contact.address || '-' }}</td>
           <td class="action-cell text-right">
+            <a [routerLink]="[contactType === 'client' ? '/sales/customers/detail' : '/purchases/suppliers/detail', contact.id]" class="action-btn" style="text-decoration: none; display: inline-block; cursor: pointer; color: #0d9488; font-weight: 600; font-size: 13px; margin-right: 12px;">Détails & KPIs</a>
             <button (click)="openEditModal(contact)" class="action-btn btn-primary-light" title="Modifier la fiche">
               Modifier
             </button>

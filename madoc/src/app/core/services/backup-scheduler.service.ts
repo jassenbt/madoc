@@ -138,12 +138,13 @@ export class BackupSchedulerService {
       try {
         const maxRetentionStr = localStorage.getItem('madoc_backup_max_retention') || '10';
         const maxRetention = parseInt(maxRetentionStr, 10) || 10;
+        const customPath = localStorage.getItem('madoc_backup_path') || undefined;
 
         const bundleString = JSON.stringify(backupBundle);
         const encoder = new TextEncoder();
         const bytesArray = Array.from(encoder.encode(bundleString));
 
-        await this.dbService.saveAutoBackup(bytesArray, filename, maxRetention);
+        await this.dbService.saveAutoBackup(bytesArray, filename, maxRetention, customPath);
         localSuccess = true;
       } catch (e) {
         console.error('[BackupScheduler] Silent local auto backup failed:', e);

@@ -1,16 +1,16 @@
 <div class="page-container">
-  
+
   <header class="page-header">
-     <div class="header-titles">
-       <h2>{{ pageTitle }}</h2>
-       <p>{{ pageSubtitle }}</p>
-     </div>
-     <div class="header-actions">
-       <button class="btn-secondary">Exporter CSV</button>
-       <button class="btn-primary" [routerLink]="newLink">
-         {{ newButtonText }}
-       </button>
-     </div>
+    <div class="header-titles">
+      <h2>{{ pageTitle }}</h2>
+      <p>{{ pageSubtitle }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-secondary">Exporter CSV</button>
+      <button class="btn-primary" [routerLink]="newLink">
+        {{ newButtonText }}
+      </button>
+    </div>
   </header>
 
   <!-- Summary Stats Dashboard Grid -->
@@ -20,19 +20,20 @@
       <div class="stat-card-glow"></div>
       <div class="stat-icon">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
         </svg>
       </div>
       <div class="stat-info">
         <span class="stat-label">
-          {{ 
-            docType === 'invoice' ? 'Total Facturé (Ventes)' : 
-            docType === 'bill' ? 'Total Facturé (Achats)' : 
-            docType === 'quote' ? 'Total Devis Émis' : 
-            docType === 'bc' ? 'Total Commandé (Clients)' : 
-            docType === 'purchase_order' ? 'Total Commandé (Fournisseurs)' : 
-            docType === 'receipt' ? 'Total Réceptionné' : 
-            'Total Livré' 
+          {{
+          docType === 'invoice' ? 'Total Facturé (Ventes)' :
+          docType === 'bill' ? 'Total Facturé (Achats)' :
+          docType === 'quote' ? 'Total Devis Émis' :
+          docType === 'bc' ? 'Total Commandé (Clients)' :
+          docType === 'purchase_order' ? 'Total Commandé (Fournisseurs)' :
+          docType === 'receipt' ? 'Total Réceptionné' :
+          'Total Livré'
           }}
         </span>
         <span class="stat-value">{{ totalAmount | number:'1.2-2' }} MAD</span>
@@ -44,7 +45,8 @@
       <div class="stat-card-glow"></div>
       <div class="stat-icon">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
         </svg>
       </div>
       <div class="stat-info">
@@ -56,7 +58,8 @@
       <div class="stat-card-glow"></div>
       <div class="stat-icon">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
       </div>
       <div class="stat-info">
@@ -68,7 +71,8 @@
       <div class="stat-card-glow"></div>
       <div class="stat-icon">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
         </svg>
       </div>
       <div class="stat-info">
@@ -82,7 +86,8 @@
       <div class="stat-card-glow"></div>
       <div class="stat-icon">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
       </div>
       <div class="stat-info">
@@ -96,7 +101,8 @@
       <div class="stat-card-glow"></div>
       <div class="stat-icon">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
         </svg>
       </div>
       <div class="stat-info">
@@ -108,7 +114,8 @@
       <div class="stat-card-glow"></div>
       <div class="stat-icon">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
       </div>
       <div class="stat-info">
@@ -119,118 +126,223 @@
   </div>
 
   <div class="data-section">
-      <!-- Filters Area -->
-      <div class="filters-bar">
-        <div class="search-wrapper">
-          <svg xmlns="http://www.w3.org/2000/svg" class="search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input type="text" class="search-input" [placeholder]="(docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'Rechercher par fournisseur ou N°...' : 'Rechercher par client ou N°...'" [(ngModel)]="searchTerm" (input)="filterDocuments()">
-        </div>
-        
-        <select class="filter-select" [(ngModel)]="statusFilter" (change)="filterDocuments()">
-          <option value="all">Tous les statuts</option>
-          <option value="paid" *ngIf="docType === 'invoice' || docType === 'bill'">Payée / Réglé</option>
-          <option value="pending">En attente</option>
-          <option value="overdue" *ngIf="docType === 'invoice' || docType === 'bill'">En retard</option>
-          <option value="draft">Brouillon</option>
-          <option value="accepted" *ngIf="docType === 'quote' || docType === 'purchase_order' || docType === 'bc'">Accepté</option>
-          <option value="declined" *ngIf="docType === 'quote'">Refusé</option>
-          <option value="delivered" *ngIf="docType === 'bl' || docType === 'receipt'">Livré / Réceptionné</option>
-        </select>
+    <!-- Filters Area -->
+    <div class="filters-bar">
+      <div class="search-wrapper">
+        <svg xmlns="http://www.w3.org/2000/svg" class="search-icon" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input type="text" class="search-input"
+          [placeholder]="(docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'Rechercher par fournisseur ou N°...' : 'Rechercher par client ou N°...'"
+          [(ngModel)]="searchTerm" (input)="filterDocuments()">
       </div>
 
-      <!-- Data Table -->
+      <select class="filter-select" [(ngModel)]="statusFilter" (change)="filterDocuments()">
+        <option value="all">Tous les statuts</option>
+        <option value="paid" *ngIf="docType === 'invoice' || docType === 'bill'">Payée / Réglé</option>
+        <option value="pending">En attente</option>
+        <option value="overdue" *ngIf="docType === 'invoice' || docType === 'bill'">En retard</option>
+        <option value="cancelled" *ngIf="docType === 'invoice'">Annulée/Corrigée</option>
+        <option value="draft">Brouillon</option>
+        <option value="accepted" *ngIf="docType === 'quote' || docType === 'purchase_order' || docType === 'bc'">Accepté
+        </option>
+        <option value="declined" *ngIf="docType === 'quote'">Refusé</option>
+        <option value="delivered" *ngIf="docType === 'bl' || docType === 'receipt'">Livré / Réceptionné</option>
+      </select>
+
+      <div class="filter-count" *ngIf="filteredDocuments.length > 0">
+        <span>{{ filteredDocuments.length }} document{{ filteredDocuments.length > 1 ? 's' : '' }}</span>
+      </div>
+    </div>
+
+    <!-- Data Table wrapped for responsiveness -->
+    <div class="table-responsive">
       <table class="data-table">
         <thead>
           <tr>
-            <th>N° Document</th>
-            <th>{{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ? 'Fournisseur' : 'Client' }} / Partenaire</th>
-            <th>Date d'émission</th>
-            <th class="text-right">Montant TTC</th>
-            <th>Statut</th>
-            <th class="text-right">Actions</th>
+            <th class="col-number">N° Document</th>
+            <th class="col-client">{{ (docType === 'purchase_order' || docType === 'receipt' || docType === 'bill') ?
+              'Fournisseur' : 'Client' }}</th>
+            <th class="col-date">Date</th>
+            <th class="col-amount text-right">Montant TTC</th>
+            <th class="col-status">Statut</th>
+            <th class="col-actions text-right">Actions</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let doc of filteredDocuments" class="table-row">
-            <td class="font-medium text-dark font-mono doc-number">{{ formatDocNumber(doc.type, doc.id, doc.is_avoir) }}</td>
-            <td class="client-name-cell">{{ doc.contact_name }}</td>
-            <td class="text-muted">{{ doc.issue_date }}</td>
-            <td class="text-right font-medium amount-cell">{{ doc.total_amount | number:'1.2-2' }} MAD</td>
-            
-            <td>
+            <!-- Document Number -->
+            <td class="col-number">
+              <span class="doc-number-badge">{{ formatDocNumber(doc.type, doc.id, doc.is_avoir, doc.status, doc.doc_number) }}</span>
+            </td>
+
+            <!-- Client / Partner -->
+            <td class="col-client">
+              <span class="client-name">{{ doc.contact_name }}</span>
+            </td>
+
+            <!-- Date -->
+            <td class="col-date">
+              <span class="date-text">{{ doc.issue_date }}</span>
+            </td>
+
+            <!-- Amount -->
+            <td class="col-amount text-right">
+              <span class="amount-value">{{ doc.total_amount | number:'1.2-2' }}</span>
+              <span class="amount-currency"> MAD</span>
+            </td>
+
+            <!-- Status Badge -->
+            <td class="col-status">
               <span class="status-badge" [ngClass]="doc.status">
-                <span class="status-dot"></span> {{ getStatusDisplay(doc.status) }}
+                <span class="status-dot"></span>
+                <span class="status-text">{{ getStatusDisplay(doc.status) }}</span>
               </span>
             </td>
-            
-            <td class="action-cell text-right">
-              <!-- Validation for draft/pending Quote -->
-              <button *ngIf="docType === 'quote' && doc.status !== 'accepted'" (click)="validateQuote(doc.id!)" class="action-btn btn-success-light" title="Valider et Accepter le devis">
-                Valider
-              </button>
-              
-              <!-- Dynamic Generation dropdown for sales cycle -->
-              <select *ngIf="docType === 'quote' || docType === 'bc' || docType === 'bl' || docType === 'invoice'" 
-                      class="action-btn btn-success-light" 
-                      (change)="onGenerateSelect($event, doc)" 
-                      style="width: auto; cursor: pointer; font-weight: 600; padding: 6px 12px; outline: none; border-radius: 6px;">
-                <option value="" disabled selected>Générer...</option>
-                <option value="quote" *ngIf="doc.type !== 'quote'">Devis</option>
-                <option value="bc" *ngIf="doc.type !== 'bc'">BC (Commande)</option>
-                <option value="bl" *ngIf="doc.type !== 'bl'">BL (Livraison)</option>
-                <option value="invoice" *ngIf="doc.type !== 'invoice'">Facture</option>
-              </select>
 
-              <!-- Dynamic Generation dropdown for purchases cycle -->
-              <select *ngIf="docType === 'purchase_order' || docType === 'receipt' || docType === 'bill'" 
-                      class="action-btn btn-success-light" 
-                      (change)="onGenerateSelect($event, doc)" 
-                      style="width: auto; cursor: pointer; font-weight: 600; padding: 6px 12px; outline: none; border-radius: 6px;">
-                <option value="" disabled selected>Générer...</option>
-                <option value="purchase_order" *ngIf="doc.type !== 'purchase_order'">Commande (Achat)</option>
-                <option value="receipt" *ngIf="doc.type !== 'receipt'">BR (Réception)</option>
-                <option value="bill" *ngIf="doc.type !== 'bill'">Facture (Achat)</option>
-              </select>
+            <!-- Actions Cell -->
+            <td class="col-actions">
+              <div class="actions-group">
 
-              <button *ngIf="(docType === 'invoice' || docType === 'bill') && doc.status !== 'paid'" (click)="markAsPaid(doc.id!)" class="action-btn btn-success-light" [title]="docType === 'invoice' ? 'Régler la facture' : 'Payer la facture'">
-                Régler
-              </button>
-              <button (click)="printDocument(doc.id!)" class="action-btn btn-primary-light" title="Aperçu / Imprimer">
-                Imprimer
-              </button>
-              <button (click)="deleteDocument(doc.id!)" class="action-btn btn-danger-light" title="Supprimer le document">
-                Supprimer
-              </button>
-            </td>
-          </tr>
-          
-          <!-- Empty States -->
-          <tr *ngIf="documents.length === 0">
-            <td colspan="6" class="text-center text-muted empty-state-row">
-              <div class="empty-state-content">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="empty-icon">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <p>Aucun document trouvé. Créez-en un nouveau pour commencer.</p>
+                <!-- Validate Quote (primary CTA) -->
+                <button *ngIf="docType === 'quote' && doc.status !== 'accepted'" (click)="validateQuote(doc.id!)"
+                  class="icon-btn icon-btn-success" title="Valider et Accepter le devis">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span class="btn-label">Valider</span>
+                </button>
+
+                <!-- Mark as Paid -->
+                <button
+                  *ngIf="(docType === 'invoice' || docType === 'bill') && (doc.status !== 'paid' && doc.status !== 'cancelled')"
+                  (click)="markAsPaid(doc.id!)" class="icon-btn icon-btn-success"
+                  [title]="docType === 'invoice' ? 'Régler la facture' : 'Payer la facture'">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span class="btn-label">Régler</span>
+                </button>
+
+                <!-- Generate dropdown (sales cycle) -->
+                <div class="select-wrapper"
+                  *ngIf="docType === 'quote' || docType === 'bc' || docType === 'bl' || docType === 'invoice'">
+                  <select class="generate-select" (change)="onGenerateSelect($event, doc)">
+                    <option value="" disabled selected>Générer ▾</option>
+                    <option value="quote" *ngIf="doc.type !== 'quote'">→ Devis</option>
+                    <option value="bc" *ngIf="doc.type !== 'bc'">→ BC (Commande)</option>
+                    <option value="bl" *ngIf="doc.type !== 'bl'">→ BL (Livraison)</option>
+                    <option value="invoice" *ngIf="doc.type !== 'invoice'">→ Facture</option>
+                    <option value="avoir"
+                      *ngIf="doc.type === 'invoice' && doc.status !== 'draft' && doc.is_avoir !== 1">→ Avoir (Crédit)
+                    </option>
+                  </select>
+                </div>
+
+                <!-- Generate dropdown (purchases cycle) -->
+                <div class="select-wrapper"
+                  *ngIf="docType === 'purchase_order' || docType === 'receipt' || docType === 'bill'">
+                  <select class="generate-select" (change)="onGenerateSelect($event, doc)">
+                    <option value="" disabled selected>Générer ▾</option>
+                    <option value="purchase_order" *ngIf="doc.type !== 'purchase_order'">→ Commande (Achat)</option>
+                    <option value="receipt" *ngIf="doc.type !== 'receipt'">→ BR (Réception)</option>
+                    <option value="bill" *ngIf="doc.type !== 'bill'">→ Facture (Achat)</option>
+                  </select>
+                </div>
+
+                <!-- Separator -->
+                <div class="action-sep"></div>
+
+                <!-- View / Print -->
+                <button (click)="printDocument(doc.id!)" class="icon-btn" title="Aperçu / Imprimer">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                  </svg>
+                </button>
+
+                <!-- Share via WhatsApp -->
+                <button (click)="shareViaWhatsAppDirectly(doc.id!)" class="icon-btn icon-btn-whatsapp"
+                  title="Partager via WhatsApp">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                    <path
+                      d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.717-1.464L0 24zm6.135-4.173a1 1 0 00.566-.079c1.608.952 3.44 1.454 5.308 1.455 5.925 0 10.745-4.763 10.748-10.617.002-2.836-1.1-5.503-3.106-7.51-2.005-2.007-4.676-3.111-7.513-3.112-5.929 0-10.75 4.766-10.754 10.621-.001 1.895.497 3.747 1.442 5.347a1 1 0 00.082.583l-.934 3.41 3.498-.902zm12.39-7.142c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.521.151-.174.2-.298.3-.496.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+                  </svg>
+                </button>
+
+                <!-- Edit: enabled for drafts, disabled for validated invoices -->
+                <button *ngIf="doc.type !== 'invoice' || doc.status === 'draft'" [routerLink]="['edit', doc.id]"
+                  class="icon-btn" title="Modifier le document">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </button>
+                <button *ngIf="doc.type === 'invoice' && doc.status !== 'draft'" class="icon-btn icon-btn-locked"
+                  disabled title="Les factures validées ne peuvent pas être modifiées">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                </button>
+
+                <!-- Delete: enabled for drafts, disabled for validated invoices -->
+                <button *ngIf="doc.type !== 'invoice' || doc.status === 'draft'" (click)="deleteDocument(doc.id!)"
+                  class="icon-btn icon-btn-danger" title="Supprimer le document">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+                <button *ngIf="doc.type === 'invoice' && doc.status !== 'draft'" class="icon-btn icon-btn-locked"
+                  disabled title="Les factures validées ne peuvent pas être supprimées">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                </button>
+
               </div>
             </td>
           </tr>
-          
-          <tr *ngIf="documents.length > 0 && filteredDocuments.length === 0">
-            <td colspan="6" class="text-center text-muted empty-state-row">
+
+          <!-- Empty States -->
+          <tr *ngIf="documents.length === 0">
+            <td colspan="6" class="empty-state-row">
               <div class="empty-state-content">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="empty-icon">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-                <p>Aucun document ne correspond à vos filtres de recherche.</p>
+                <div class="empty-icon-wrap">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </div>
+                <p class="empty-title">Aucun document trouvé</p>
+                <p class="empty-sub">Créez votre premier document pour commencer.</p>
+              </div>
+            </td>
+          </tr>
+
+          <tr *ngIf="documents.length > 0 && filteredDocuments.length === 0">
+            <td colspan="6" class="empty-state-row">
+              <div class="empty-state-content">
+                <div class="empty-icon-wrap">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
+                <p class="empty-title">Aucun résultat</p>
+                <p class="empty-sub">Aucun document ne correspond à vos critères de recherche.</p>
               </div>
             </td>
           </tr>
         </tbody>
       </table>
-   </div>
+    </div>
+  </div>
 </div>
 
 <!-- ════════════════════════════════════════════
@@ -244,7 +356,8 @@
     <!-- Header Row -->
     <header class="details-modal-header">
       <div class="header-left">
-        <span class="doc-badge">{{ formatDocNumber(selectedDocDetails.document.type, selectedDocDetails.document.id, selectedDocDetails.document.is_avoir) }}</span>
+        <span class="doc-badge">{{ formatDocNumber(selectedDocDetails.document.type, selectedDocDetails.document.id,
+          selectedDocDetails.document.is_avoir, selectedDocDetails.document.status, selectedDocDetails.document.doc_number) }}</span>
         <h3>Détails du Document</h3>
       </div>
       <button class="btn-close-modal" (click)="closePrintModal()">✕</button>
@@ -258,11 +371,20 @@
           <h4 class="party-name">{{ companySettings.name }}</h4>
           <p class="party-sub">{{ companySettings.legalForm }} . Capital {{ companySettings.capitalSocial }}</p>
           <p class="party-sub">{{ companySettings.address }}</p>
-          <p class="party-sub" *ngIf="companySettings.phone">Tél : {{ companySettings.phone }}</p>
+          <p class="party-sub" *ngIf="companySettings.phone">Tél : {{ companySettings.phone }} <span
+              *ngIf="companySettings.email">. Email : {{ companySettings.email }}</span></p>
+          <p class="party-sub" style="margin-top: 6px; font-size: 0.75rem; color: var(--text-main);">
+            <span *ngIf="companySettings.ice">ICE : <strong>{{ companySettings.ice }}</strong> </span>
+            <span *ngIf="companySettings.taxId">. IF : <strong>{{ companySettings.taxId }}</strong> </span>
+            <span *ngIf="companySettings.rc">. RC : <strong>{{ companySettings.rc }}</strong> </span>
+            <span *ngIf="companySettings.tp">. Patente : <strong>{{ companySettings.tp }}</strong></span>
+          </p>
         </div>
 
         <div class="party-details-card partner-card">
-          <span class="card-kicker">{{ (selectedDocDetails.document.type === 'purchase_order' || selectedDocDetails.document.type === 'receipt' || selectedDocDetails.document.type === 'bill') ? 'Fournisseur' : 'Client' }}</span>
+          <span class="card-kicker">{{ (selectedDocDetails.document.type === 'purchase_order' ||
+            selectedDocDetails.document.type === 'receipt' || selectedDocDetails.document.type === 'bill') ?
+            'Fournisseur' : 'Client' }}</span>
           <h4 class="party-name">{{ selectedDocDetails.document.contact_name }}</h4>
           <ng-container *ngIf="selectedContact">
             <p class="party-sub">{{ selectedContact.address || '-' }}</p>
@@ -278,7 +400,8 @@
           <span class="label">Date d'émission</span>
           <span class="value">{{ formatFrenchDate(selectedDocDetails.document.issue_date) }}</span>
         </div>
-        <div class="info-item" *ngIf="selectedDocDetails.document.due_date && selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
+        <div class="info-item"
+          *ngIf="selectedDocDetails.document.due_date && selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
           <span class="label">{{ selectedDocDetails.document.type === 'quote' ? 'Validité' : 'Échéance' }}</span>
           <span class="value">{{ formatFrenchDate(selectedDocDetails.document.due_date) }}</span>
         </div>
@@ -294,10 +417,18 @@
           <span class="label">Réf. BL</span>
           <span class="value font-mono">{{ selectedDocDetails.document.bl_ref }}</span>
         </div>
-        <div class="info-item" *ngFor="let field of selectedDocMetadata">
-          <span class="label">{{ field.label }}</span>
-          <span class="value">{{ selectedDocMetadataValues[field.key] }}</span>
+        <div class="info-item"
+          *ngIf="selectedDocDetails.document.is_avoir === 1 && selectedDocDetails.document.corrected_invoice_ref">
+          <span class="label" style="color: var(--danger-text);">Facture d'Origine</span>
+          <span class="value font-mono" style="color: var(--danger-text); font-weight: 700;">{{
+            selectedDocDetails.document.corrected_invoice_ref }}</span>
         </div>
+        <ng-container *ngFor="let field of selectedDocMetadata">
+          <div class="info-item" *ngIf="field.position !== 'bottom'">
+            <span class="label">{{ field.label }}</span>
+            <span class="value">{{ selectedDocMetadataValues[field.key] }}</span>
+          </div>
+        </ng-container>
       </div>
 
       <!-- Items Grid Table -->
@@ -309,25 +440,52 @@
               <th class="text-center">Unité</th>
               <th class="text-right">Qté</th>
               <th class="text-right">P.U. HT</th>
-              <th class="text-right" *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">Remise</th>
-              <th class="text-right" *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">Total HT</th>
+              <th class="text-right"
+                *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
+                Remise</th>
+              <th class="text-center"
+                *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">Taux
+                TVA</th>
+              <th class="text-right"
+                *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">Mnt.
+                TVA</th>
+              <th class="text-right"
+                *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
+                Total HT</th>
             </tr>
           </thead>
           <tbody>
             <tr *ngFor="let line of selectedDocDetails.lines; let i = index">
               <td>
-                <div class="sku-cell">{{ line.item_sku }}</div>
-                <div class="desc-cell text-muted" *ngIf="line.description || line.item_description">
-                  {{ line.description || line.item_description }}
+                <div class="product-name-cell font-semibold">{{ line.item_description || line.item_sku }}</div>
+                <div class="desc-cell text-muted"
+                  style="font-size: 0.75rem; margin-top: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <span class="font-mono text-xs"
+                    style="background-color: var(--neutral-bg); padding: 1px 5px; border-radius: 4px; color: var(--neutral-text);"
+                    *ngIf="line.item_sku">Réf : {{ line.item_sku }}</span>
+                  <span style="color: #cbd5e1;"
+                    *ngIf="line.item_sku && line.description && line.description !== line.item_description">|</span>
+                  <span *ngIf="line.description && line.description !== line.item_description">{{ line.description
+                    }}</span>
                 </div>
               </td>
               <td class="text-center font-mono">{{ line.unit || '-' }}</td>
               <td class="text-right font-medium">{{ line.quantity }}</td>
               <td class="text-right font-mono">{{ line.unit_price | number:'1.2-2' }}</td>
-              <td class="text-right text-muted font-mono" *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
-                {{ line.discount ? (line.discount | number:'1.2-2') : '-' }}
+              <td class="text-right text-muted font-mono"
+                *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
+                {{ line.discount ? (line.discount | number:'1.2-2') : '—' }}
               </td>
-              <td class="text-right font-semibold font-mono" *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
+              <td class="text-center text-muted font-mono"
+                *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
+                {{ line.tax_amount > 0 ? '20%' : '0%' }}
+              </td>
+              <td class="text-right text-muted font-mono"
+                *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
+                {{ line.tax_amount ? (line.tax_amount | number:'1.2-2') : '—' }}
+              </td>
+              <td class="text-right font-semibold font-mono"
+                *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
                 {{ (line.quantity * line.unit_price - (line.discount || 0)) | number:'1.2-2' }}
               </td>
             </tr>
@@ -336,19 +494,61 @@
       </div>
 
       <!-- Bottom Details Block (Totals) -->
-      <div class="bottom-details-summary" *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
-        <div class="summary-card">
-          <div class="summary-row">
-            <span class="label">Sous-total HT :</span>
-            <span class="value font-mono">{{ printSubtotal | number:'1.2-2' }} MAD</span>
+      <div class="bottom-details-summary"
+        *ngIf="selectedDocDetails.document.type !== 'bl' && selectedDocDetails.document.type !== 'receipt'">
+        <!-- Left Column: Bottom Metadata, Spelled Amount, Payment Info -->
+        <div class="bottom-left-column">
+          <!-- Bottom Metadata Fields -->
+          <div class="bottom-metadata-block" *ngIf="hasBottomMetadata()">
+            <ng-container *ngFor="let field of selectedDocMetadata">
+              <div class="bottom-meta-item" *ngIf="field.position === 'bottom'">
+                <span class="meta-label">{{ field.label }} :</span>
+                <span class="meta-value font-semibold">{{ selectedDocMetadataValues[field.key] }}</span>
+              </div>
+            </ng-container>
           </div>
-          <div class="summary-row">
-            <span class="label">{{ (selectedDocDetails.document.type === 'purchase_order' || selectedDocDetails.document.type === 'bill') ? 'TVA Récupérable (20%):' : 'TVA Collectée (20%):' }}</span>
-            <span class="value font-mono">{{ printTax | number:'1.2-2' }} MAD</span>
+
+          <!-- Spelled-out Amount -->
+          <div class="spelled-amount-block" *ngIf="printOptions.showSpelledAmount">
+            <span class="spelled-label">Arrêtée la présente à la somme de :</span>
+            <span class="spelled-value">{{ getAmountInWords(selectedDocDetails.document.total_amount) }}</span>
           </div>
-          <div class="summary-row grand-total-row">
-            <span class="label-large">TOTAL TTC :</span>
-            <span class="value-large font-mono">{{ selectedDocDetails.document.total_amount | number:'1.2-2' }} MAD</span>
+
+          <!-- Payment Type & RIB -->
+          <div class="payment-info-block"
+            *ngIf="(selectedDocDetails.document.type === 'invoice' || selectedDocDetails.document.type === 'bill') && selectedDocMetadataValues['modalite_de_paiement']">
+            <div class="payment-row">
+              <span class="label">Mode de règlement :</span>
+              <span class="value font-semibold">{{ selectedDocMetadataValues['modalite_de_paiement'] ||
+                selectedDocMetadataValues['modalite_paiement'] || selectedDocMetadataValues['modalité_de_paiement']
+                }}</span>
+            </div>
+            <div class="payment-row"
+              *ngIf="printOptions.showBank && (selectedDocMetadataValues['modalite_de_paiement'] || selectedDocMetadataValues['modalite_paiement'] || selectedDocMetadataValues['modalité_de_paiement'])?.toLowerCase()?.includes('virement')">
+              <span class="label">RIB :</span>
+              <span class="value font-mono">{{ formatRIB(companySettings.rib) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Totals -->
+        <div class="bottom-right-column">
+          <div class="summary-card">
+            <div class="summary-row">
+              <span class="label">Sous-total HT :</span>
+              <span class="value font-mono">{{ printSubtotal | number:'1.2-2' }} MAD</span>
+            </div>
+            <div class="summary-row">
+              <span class="label">{{ (selectedDocDetails.document.type === 'purchase_order' ||
+                selectedDocDetails.document.type === 'bill') ? 'TVA Récupérable (20%):' : 'TVA Collectée (20%):'
+                }}</span>
+              <span class="value font-mono">{{ printTax | number:'1.2-2' }} MAD</span>
+            </div>
+            <div class="summary-row grand-total-row">
+              <span class="label-large">TOTAL TTC :</span>
+              <span class="value-large font-mono">{{ selectedDocDetails.document.total_amount | number:'1.2-2' }}
+                MAD</span>
+            </div>
           </div>
         </div>
       </div>
@@ -360,21 +560,36 @@
         <button class="btn-action-close" (click)="closePrintModal()">Fermer</button>
       </div>
       <div class="footer-right">
+        <button class="btn-action-secondary whatsapp-btn" (click)="shareViaWhatsApp()"
+          style="background-color:#22c55e; color:white; border-color:#22c55e; font-weight:600; display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" class="action-icon"
+            style="width: 14px; height: 14px;">
+            <path
+              d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.717-1.464L0 24zm6.135-4.173a1 1 0 00.566-.079c1.608.952 3.44 1.454 5.308 1.455 5.925 0 10.745-4.763 10.748-10.617.002-2.836-1.1-5.503-3.106-7.51-2.005-2.007-4.676-3.111-7.513-3.112-5.929 0-10.75 4.766-10.754 10.621-.001 1.895.497 3.747 1.442 5.347a1 1 0 00.082.583l-.934 3.41 3.498-.902zm12.39-7.142c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.521.151-.174.2-.298.3-.496.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+          </svg>
+          Partager WhatsApp
+        </button>
         <button class="btn-action-secondary" (click)="downloadPdf()">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="action-icon">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+            class="action-icon">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
           Télécharger PDF
         </button>
         <button class="btn-action-secondary" (click)="openPdf()">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="action-icon">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+            class="action-icon">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
           </svg>
           Ouvrir PDF
         </button>
         <button class="btn-action-primary" (click)="triggerPrint()">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="action-icon">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+            class="action-icon">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
           </svg>
           Imprimer (Générer)
         </button>
@@ -383,12 +598,6 @@
   </div>
 </div>
 
-<app-confirm-modal
-  [isOpen]="isConfirmModalOpen"
-  [title]="confirmModalTitle"
-  [message]="confirmModalMessage"
-  [isDanger]="true"
-  confirmText="Supprimer"
-  (confirm)="onConfirmDelete()"
-  (cancel)="onCancelDelete()">
+<app-confirm-modal [isOpen]="isConfirmModalOpen" [title]="confirmModalTitle" [message]="confirmModalMessage"
+  [isDanger]="true" confirmText="Supprimer" (confirm)="onConfirmDelete()" (cancel)="onCancelDelete()">
 </app-confirm-modal>

@@ -14,7 +14,7 @@
   <!-- Add Item Form (Conditional rendering) -->
   <div class="form-section-slide" *ngIf="showForm">
     <div class="form-container">
-      <h3>Ajouter une Référence au Catalogue</h3>
+      <h3>{{ isEditing ? 'Modifier la Référence' : 'Ajouter une Référence au Catalogue' }}</h3>
       <div class="form-grid">
         <div class="form-group">
           <label>Référence Unique (SKU) <span class="required">*</span></label>
@@ -52,7 +52,7 @@
       </div>
       <div class="form-actions-row">
         <button class="btn-secondary" (click)="toggleForm()">Annuler</button>
-        <button class="btn-primary" (click)="addProduct()">Insérer dans SQLite</button>
+        <button class="btn-primary" (click)="addProduct()">{{ isEditing ? 'Enregistrer les modifications' : 'Ajouter au catalogue' }}</button>
       </div>
     </div>
   </div>
@@ -96,6 +96,8 @@
               </span>
             </td>
             <td class="action-cell text-right">
+              <a [routerLink]="['/inventory/products/detail', item.id]" class="btn-link" style="text-decoration: none; cursor: pointer; color: #0d9488; font-weight: 600; font-size: 13px; margin-right: 12px;">Détails & KPIs</a>
+              <button (click)="editProduct(item)" class="btn-link text-blue" style="background: none; border: none; cursor: pointer; color: #02343F; font-weight: 500; font-size: 13px; margin-right: 12px;">Modifier</button>
               <button (click)="deleteProduct(item.id!)" class="btn-link text-danger" style="background: none; border: none; cursor: pointer; color: #ef4444; font-weight: 500; font-size: 13px;">Retirer</button>
             </td>
           </tr>

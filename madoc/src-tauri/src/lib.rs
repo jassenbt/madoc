@@ -2,7 +2,7 @@ mod db;
 
 use db::{
     Account, Contact, DbState, Document, DocumentDetails, DocumentLine, Item, JournalEntry,
-    JournalLine,
+    JournalLine, ItemKpis, ContactKpis,
 };
 use tauri::{command, Manager, State};
 
@@ -58,6 +58,18 @@ fn db_delete_item(state: State<'_, DbState>, id: i64) -> Result<(), String> {
     db::delete_item(&conn, id).map_err(|e| e.to_string())
 }
 
+#[command]
+fn db_get_item_kpis(state: State<'_, DbState>, id: i64) -> Result<ItemKpis, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    db::get_item_kpis(&conn, id).map_err(|e| e.to_string())
+}
+
+#[command]
+fn db_get_contact_kpis(state: State<'_, DbState>, id: i64) -> Result<ContactKpis, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    db::get_contact_kpis(&conn, id).map_err(|e| e.to_string())
+}
+
 // --- Documents Commands ---
 
 #[command]
@@ -93,6 +105,16 @@ fn db_update_document_status(
 ) -> Result<(), String> {
     let mut conn = state.0.lock().map_err(|e| e.to_string())?;
     db::update_document_status(&mut conn, id, status).map_err(|e| e.to_string())
+}
+
+#[command]
+fn db_update_document(
+    state: State<'_, DbState>,
+    document: Document,
+    lines: Vec<DocumentLine>,
+) -> Result<(), String> {
+    let mut conn = state.0.lock().map_err(|e| e.to_string())?;
+    db::update_document(&mut conn, document, lines).map_err(|e| e.to_string())
 }
 
 #[command]
@@ -138,12 +160,22 @@ fn save_pdf_file(
     app: tauri::AppHandle,
     bytes: Vec<u8>,
     filename: String,
+    custom_path: Option<String>,
 ) -> Result<String, String> {
-    let download_dir = app
-        .path()
-        .download_dir()
-        .map_err(|e| format!("Failed to get downloads folder: {}", e))?;
-    let file_path = download_dir.join(&filename);
+    let base_dir = if let Some(path) = custom_path {
+        if !path.trim().is_empty() {
+            std::path::PathBuf::from(path)
+        } else {
+            app.path()
+                .download_dir()
+                .map_err(|e| format!("Failed to get downloads folder: {}", e))?
+        }
+    } else {
+        app.path()
+            .download_dir()
+            .map_err(|e| format!("Failed to get downloads folder: {}", e))?
+    };
+    let file_path = base_dir.join(&filename);
     std::fs::write(&file_path, &bytes).map_err(|e| format!("Failed to save PDF: {}", e))?;
     Ok(file_path.to_string_lossy().into_owned())
 }
@@ -164,6 +196,38 @@ fn open_pdf_file(app: tauri::AppHandle, bytes: Vec<u8>, filename: String) -> Res
         app.opener()
             .open_path(file_path.to_string_lossy().into_owned(), None::<String>)
             .map_err(|e| format!("Failed to open PDF: {}", e))?;
+    }
+    Ok(())
+}
+
+#[command]
+fn show_in_folder(path: String) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::process::Command;
+        Command::new("explorer")
+            .arg(format!("/select,{}", path))
+            .spawn()
+            .map_err(|e| format!("Failed to open explorer: {}", e))?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use std::process::Command;
+        Command::new("open")
+            .args(&["-R", &path])
+            .spawn()
+            .map_err(|e| format!("Failed to open finder: {}", e))?;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use std::path::Path;
+        use std::process::Command;
+        if let Some(parent) = Path::new(&path).parent() {
+            Command::new("xdg-open")
+                .arg(parent)
+                .spawn()
+                .map_err(|e| format!("Failed to open file manager: {}", e))?;
+        }
     }
     Ok(())
 }
@@ -231,9 +295,21 @@ fn db_save_auto_backup(
     bytes: Vec<u8>,
     filename: String,
     max_backups: usize,
+    custom_path: Option<String>,
 ) -> Result<String, String> {
-    let mut backup_dir = app_handle.path().app_local_data_dir().map_err(|e| e.to_string())?;
-    backup_dir.push("auto_backups");
+    let backup_dir = if let Some(path) = custom_path {
+        if !path.trim().is_empty() {
+            std::path::PathBuf::from(path)
+        } else {
+            let mut default_dir = app_handle.path().app_local_data_dir().map_err(|e| e.to_string())?;
+            default_dir.push("auto_backups");
+            default_dir
+        }
+    } else {
+        let mut default_dir = app_handle.path().app_local_data_dir().map_err(|e| e.to_string())?;
+        default_dir.push("auto_backups");
+        default_dir
+    };
     
     std::fs::create_dir_all(&backup_dir).map_err(|e| format!("Impossible de créer le dossier d'auto-sauvegarde : {}", e))?;
     let file_path = backup_dir.join(&filename);
@@ -271,9 +347,23 @@ fn db_save_auto_backup(
 }
 
 #[command]
-fn db_list_auto_backups(app_handle: tauri::AppHandle) -> Result<Vec<AutoBackupFileInfo>, String> {
-    let mut backup_dir = app_handle.path().app_local_data_dir().map_err(|e| e.to_string())?;
-    backup_dir.push("auto_backups");
+fn db_list_auto_backups(
+    app_handle: tauri::AppHandle,
+    custom_path: Option<String>,
+) -> Result<Vec<AutoBackupFileInfo>, String> {
+    let backup_dir = if let Some(path) = custom_path {
+        if !path.trim().is_empty() {
+            std::path::PathBuf::from(path)
+        } else {
+            let mut default_dir = app_handle.path().app_local_data_dir().map_err(|e| e.to_string())?;
+            default_dir.push("auto_backups");
+            default_dir
+        }
+    } else {
+        let mut default_dir = app_handle.path().app_local_data_dir().map_err(|e| e.to_string())?;
+        default_dir.push("auto_backups");
+        default_dir
+    };
     
     if !backup_dir.exists() {
         return Ok(Vec::new());
@@ -331,10 +421,13 @@ pub fn run() {
             db_create_item,
             db_update_item,
             db_delete_item,
+            db_get_item_kpis,
+            db_get_contact_kpis,
             db_get_documents,
             db_get_document_details,
             db_create_document,
             db_update_document_status,
+            db_update_document,
             db_delete_document,
             db_get_accounts,
             db_create_account,
@@ -349,6 +442,7 @@ pub fn run() {
             db_list_auto_backups,
             save_pdf_file,
             open_pdf_file,
+            show_in_folder,
             log_js,
         ])
         .run(tauri::generate_context!())
