@@ -1,4 +1,12 @@
 <main class="container">
-
-  <app-dashboard-layout></app-dashboard-layout>
+  <!-- Beautiful Global Checking Spinner -->
+  <div *ngIf="isChecking" class="checking-license-overlay">
+    <div class="checking-license-spinner"></div>
+    <p>Vérification de la licence...</p>
+  </div>
+  
+  <ng-container *ngIf="!isChecking">
+    <app-dashboard-layout *ngIf="isLicenseValid"></app-dashboard-layout>
+    <app-activation-screen *ngIf="!isLicenseValid" (onActivated)="onLicenseActivated()"></app-activation-screen>
+  </ng-container>
 </main>

@@ -1185,19 +1185,28 @@ pub fn update_document_status(
 ) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let tx = conn.transaction()?;
 
-    // Fetch existing status & details
-    let (old_status, doc_type, issue_date, total_amount): (String, String, String, f64) = tx
+    // Fetch existing status & details, including is_avoir
+    let (old_status, doc_type, issue_date, total_amount, is_avoir): (String, String, String, f64, Option<i32>) = tx
         .query_row(
-            "SELECT status, type, issue_date, total_amount FROM documents WHERE id = ?",
+            "SELECT status, type, issue_date, total_amount, is_avoir FROM documents WHERE id = ?",
             params![doc_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )?;
 
     if old_status != new_status {
-        tx.execute(
-            "UPDATE documents SET status = ? WHERE id = ?",
-            params![new_status, doc_id],
-        )?;
+        if old_status == "draft" && new_status != "draft" {
+            let is_avoir_val = is_avoir.unwrap_or(0);
+            let doc_number = generate_doc_number(&tx, &doc_type, is_avoir_val, &issue_date);
+            tx.execute(
+                "UPDATE documents SET status = ?, doc_number = ? WHERE id = ?",
+                params![new_status, doc_number, doc_id],
+            )?;
+        } else {
+            tx.execute(
+                "UPDATE documents SET status = ? WHERE id = ?",
+                params![new_status, doc_id],
+            )?;
+        }
 
         // If transitioning to paid, add bank entry
         if new_status == "paid" {

@@ -22,6 +22,7 @@ export class ToastService {
     this.toastsSubject.next([...currentToasts, toast]);
 
     setTimeout(() => {
+
       this.remove(id);
     }, duration);
   }

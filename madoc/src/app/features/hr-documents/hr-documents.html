@@ -1,0 +1,606 @@
+<div class="page-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-icon-container">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+      </svg>
+    </div>
+    <div class="header-titles">
+      <h2>Générateur de Documents RH</h2>
+      <p>Créez, remplissez et générez des documents administratifs et RH officiels au format PDF en quelques secondes.</p>
+    </div>
+  </div>
+
+  <!-- Category Tabs Navigation -->
+  <div class="tabs-navigation">
+    <button *ngFor="let cat of categories" 
+            class="tab-btn" 
+            [class.active]="activeCategory === cat.id"
+            [class]="cat.id"
+            (click)="setActiveCategory(cat.id)">
+      <span class="tab-label">{{ cat.label }}</span>
+      <span class="tab-badge">{{ getDocCountByCategory(cat.id) }}</span>
+    </button>
+  </div>
+
+  <!-- Cards Grid for Documents -->
+  <div class="cards-grid">
+    <div *ngFor="let doc of getFilteredDocuments()" 
+         class="doc-card"
+         [style.--card-accent-color]="getCategoryColor(doc.category)"
+         [style.--card-bg-light]="getCategoryLightColor(doc.category)"
+         (click)="openModal(doc.id)">
+      
+      <div class="card-header-icon">
+        <!-- Dynamic Category-specific Icon -->
+        <svg *ngIf="doc.category === 'embauche'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+        </svg>
+        <svg *ngIf="doc.category === 'gestion'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+        </svg>
+        <svg *ngIf="doc.category === 'conges'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <svg *ngIf="doc.category === 'depart'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg>
+      </div>
+
+      <h3>{{ doc.title }}</h3>
+      <p>{{ doc.description }}</p>
+
+      <div class="card-footer-action">
+        <span>Remplir & Générer</span>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Modal Overlay Form System -->
+  <div class="modal-overlay" *ngIf="activeModalDocType" (click)="closeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()" 
+         [style.--accent-color]="getCategoryColor(activeDocCategory)"
+         [style.--accent-light]="getCategoryLightColor(activeDocCategory)"
+         [style.--accent-shadow]="getCategoryShadowColor(activeDocCategory)">
+      
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <div class="modal-header-title">
+          <div class="modal-header-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <h3>{{ activeDocTitle }}</h3>
+        </div>
+        <button class="close-btn" (click)="closeModal()" title="Fermer">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body (Dynamic Forms) -->
+      <div class="modal-body">
+        
+        <!-- ============================================ -->
+        <!-- 1. CDI / CDD / ANAPEC CONTRACT FORM -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="isContractType(activeModalDocType)">
+          <div class="form-section-title">Informations du Salarié</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet du Salarié <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName" placeholder="Ex: Yassine Benjelloun">
+            </div>
+            <div class="form-group">
+              <label>N° C.I.N <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin" placeholder="Ex: AB123456">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse Résidentielle <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress" placeholder="Ex: 45 Rue de la Liberté, Apt 6, Casablanca">
+            </div>
+          </div>
+
+          <div class="form-section-title">Détails de l'Emploi</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Intitulé du Poste <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.jobTitle" placeholder="Ex: Développeur Full-Stack">
+            </div>
+            <div class="form-group">
+              <label>Date de Début <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.startDate">
+            </div>
+            
+            <!-- Conditional Field: CDD / ANAPEC End Date -->
+            <div class="form-group" *ngIf="activeModalDocType !== 'contrat_cdi'">
+              <label>Date de Fin <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.endDate">
+            </div>
+
+            <!-- Conditional Field: CDD Reason -->
+            <div class="form-group" *ngIf="activeModalDocType === 'contrat_cdd'">
+              <label>Motif du CDD <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.cddReason" placeholder="Ex: Remplacement temporaire d'un salarié">
+            </div>
+
+            <!-- Conditional Field: ANAPEC Registration -->
+            <div class="form-group" *ngIf="activeModalDocType === 'contrat_anapec'">
+              <label>N° Enregistrement ANAPEC <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.anapecRegNo" placeholder="Ex: ANAPEC-2026-9876">
+            </div>
+
+            <div class="form-group">
+              <label>Salaire Brut Mensuel (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.monthlySalary" placeholder="Ex: 8500">
+            </div>
+            <div class="form-group">
+              <label>Période d'Essai (Mois) <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.trialPeriod" placeholder="Ex: 3 mois (renouvelable 1 fois)">
+            </div>
+            <div class="form-group">
+              <label>Durée Hebdomadaire de Travail <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.workHours" placeholder="Ex: 44 heures par semaine">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- 2. FICHE DE RENSEIGNEMENTS SALARIE -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'fiche_renseignements'">
+          <div class="form-section-title">Informations Personnelles</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName" placeholder="Ex: Amina Elmiri">
+            </div>
+            <div class="form-group">
+              <label>N° C.I.N <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin" placeholder="Ex: BK654321">
+            </div>
+            <div class="form-group">
+              <label>Date de Naissance <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.birthDate">
+            </div>
+            <div class="form-group">
+              <label>N° Téléphone <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.phone" placeholder="Ex: +212 661-234567">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse Résidentielle <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress" placeholder="Ex: 12 Rue de Fès, Résidence Al-Amine, Fès">
+            </div>
+          </div>
+
+          <div class="form-section-title">Informations Administratives & Médicales</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>N° CNSS <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.cnssNo" placeholder="Ex: 123456789">
+            </div>
+            <div class="form-group">
+              <label>Groupe Sanguin</label>
+              <select class="form-control" [(ngModel)]="formData.bloodType">
+                <option value="">Sélectionner</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+              </select>
+            </div>
+            <div class="form-group form-grid-full">
+              <label>N° R.I.B Bancaire (24 Chiffres) <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.bankRib" placeholder="Ex: 007780000000000000000012">
+            </div>
+          </div>
+
+          <div class="form-section-title">Contact d'Urgence</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom du Contact d'Urgence <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.emergencyContactName" placeholder="Ex: Mohamed Elmiri (Père)">
+            </div>
+            <div class="form-group">
+              <label>N° Téléphone d'Urgence <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.emergencyContactPhone" placeholder="Ex: +212 662-987654">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- 3. ENGAGEMENT DE CONFIDENTIALITE (NDA) -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'engagement_nda'">
+          <div class="form-section-title">Informations du Salarié</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet du Salarié <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName" placeholder="Ex: Khalid Naciri">
+            </div>
+            <div class="form-group">
+              <label>N° C.I.N <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin" placeholder="Ex: CD998877">
+            </div>
+            <div class="form-group">
+              <label>Intitulé du Poste <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.jobTitle" placeholder="Ex: Ingénieur Système">
+            </div>
+            <div class="form-group">
+              <label>Date de l'Engagement <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.ndaDate">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Périmètre de Confidentialité (Optionnel)</label>
+              <textarea class="form-control" rows="3" [(ngModel)]="formData.scopeOfConfidentiality" placeholder="Ex: Codes sources, informations financières, secrets industriels, et données clients de l'entreprise."></textarea>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- 4. REÇU D'AVANCE SUR SALAIRE -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'recu_avance'">
+          <div class="form-section-title">Détails du Reçu</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet du Salarié <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName" placeholder="Ex: Mehdi Tazi">
+            </div>
+            <div class="form-group">
+              <label>N° C.I.N <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin" placeholder="Ex: EE342211">
+            </div>
+            <div class="form-group">
+              <label>Montant de l'Avance (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.advanceAmount" placeholder="Ex: 2000">
+            </div>
+            <div class="form-group">
+              <label>Date du Versement <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.advanceDate">
+            </div>
+            <div class="form-group">
+              <label>Mois de Retenue / Déduction <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.deductionMonth" placeholder="Ex: Juin 2026">
+            </div>
+            <div class="form-group">
+              <label>Mode de Paiement</label>
+              <select class="form-control" [(ngModel)]="formData.paymentMethod">
+                <option value="Espèces">Espèces</option>
+                <option value="Virement Bancaire">Virement Bancaire</option>
+                <option value="Chèque">Chèque</option>
+              </select>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- 5. NOTE DE FRAIS (EXPENSE REPORT) -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'note_frais'">
+          <div class="form-section-title">Informations Générales</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet du Déclarant <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName" placeholder="Ex: Yasmine Berrada">
+            </div>
+            <div class="form-group">
+              <label>Poste Occupé <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.jobTitle" placeholder="Ex: Responsable Commerciale">
+            </div>
+            <div class="form-group">
+              <label>Période du <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.periodStart">
+            </div>
+            <div class="form-group">
+              <label>Au <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.periodEnd">
+            </div>
+          </div>
+
+          <div class="form-section-title">Lignes de Dépenses</div>
+          <div class="expenses-table-container">
+            <table class="expenses-table">
+              <thead>
+                <tr>
+                  <th style="width: 15%">Date</th>
+                  <th style="width: 50%">Désignation / Justification</th>
+                  <th style="width: 25%">Montant (DHS)</th>
+                  <th style="width: 10%; text-align: center">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of expenseLines; let i = index">
+                  <td>
+                    <input type="date" class="form-control" [(ngModel)]="item.date">
+                  </td>
+                  <td>
+                    <input type="text" class="form-control" [(ngModel)]="item.description" placeholder="Ex: Carburant / Déjeuner client">
+                  </td>
+                  <td>
+                    <input type="number" class="form-control" [(ngModel)]="item.amount" placeholder="0.00" (ngModelChange)="calculateExpenseTotal()">
+                  </td>
+                  <td style="text-align: center">
+                    <button class="btn-icon-danger" (click)="removeExpenseLine(i)" title="Supprimer la ligne">
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="expenses-total-summary">
+              <span>Total Note de Frais :</span>
+              <strong>{{ expenseTotalAmount | number:'1.2-2' }} DHS</strong>
+            </div>
+          </div>
+          
+          <button class="btn-add-line" (click)="addExpenseLine()">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Ajouter une ligne de dépense
+          </button>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- 6. FEUILLE DE PRÉSENCE -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'feuille_presence'">
+          <div class="form-section-title">Paramètres de la Feuille de Présence</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom de l'Employé (ou "Tous les Salariés") <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName" placeholder="Ex: Tous les Salariés (Département Technique)">
+            </div>
+            <div class="form-group">
+              <label>Mois <span class="required">*</span></label>
+              <select class="form-control" [(ngModel)]="formData.month">
+                <option value="1">Janvier</option>
+                <option value="2">Février</option>
+                <option value="3">Mars</option>
+                <option value="4">Avril</option>
+                <option value="5">Mai</option>
+                <option value="6">Juin</option>
+                <option value="7">Juillet</option>
+                <option value="8">Août</option>
+                <option value="9">Septembre</option>
+                <option value="10">Octobre</option>
+                <option value="11">Novembre</option>
+                <option value="12">Décembre</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Année <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.year" placeholder="Ex: 2026">
+            </div>
+            <div class="form-group">
+              <label>Responsable de Validation</label>
+              <input type="text" class="form-control" [(ngModel)]="formData.validatorName" placeholder="Ex: Directeur Général / RH">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- 7. TITRE DE CONGÉ -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'titre_conge'">
+          <div class="form-section-title">Informations du Demandeur</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet du Salarié <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName" placeholder="Ex: Sofia Mansouri">
+            </div>
+            <div class="form-group">
+              <label>N° C.I.N <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin" placeholder="Ex: G765432">
+            </div>
+            <div class="form-group">
+              <label>Intitulé du Poste <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.jobTitle" placeholder="Ex: Comptable Senior">
+            </div>
+            <div class="form-group">
+              <label>Type de Congé <span class="required">*</span></label>
+              <select class="form-control" [(ngModel)]="formData.leaveType">
+                <option value="Congé Annuel Payé">Congé Annuel Payé</option>
+                <option value="Congé de Maladie">Congé de Maladie</option>
+                <option value="Congé Exceptionnel (Événement familial)">Congé Exceptionnel (Événement familial)</option>
+                <option value="Congé sans solde">Congé sans solde</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-section-title">Dates & Soldes</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Date de Début <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.startDate">
+            </div>
+            <div class="form-group">
+              <label>Date de Fin <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.endDate">
+            </div>
+            <div class="form-group">
+              <label>Nombre de Jours Ouvrables <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.daysCount" placeholder="Ex: 6">
+            </div>
+            <div class="form-group">
+              <label>Solde de Congé Restant (Optionnel)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.remainingDays" placeholder="Ex: 18">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- 8. CERTIFICAT DE REPRISE DE TRAVAIL -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'reprise_travail'">
+          <div class="form-section-title">Détails de la Reprise</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet du Salarié <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName" placeholder="Ex: Younes Chraibi">
+            </div>
+            <div class="form-group">
+              <label>N° C.I.N <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin" placeholder="Ex: AA876543">
+            </div>
+            <div class="form-group">
+              <label>Motif de l'Absence / Congé <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.absenceReason" placeholder="Ex: Congé Annuel / Congé de Maternité / Arrêt Maladie">
+            </div>
+            <div class="form-group">
+              <label>Date de Reprise Effective <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.returnDate">
+            </div>
+            <div class="form-group">
+              <label>Poste Occupé <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.jobTitle" placeholder="Ex: Chef de Projet Digital">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- 9. MISE EN DEMEURE (ABANDON DE POSTE) -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'mise_demeure'">
+          <div class="form-section-title">Informations Générales</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet du Salarié <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName" placeholder="Ex: Adil El Fassi">
+            </div>
+            <div class="form-group">
+              <label>N° C.I.N <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin" placeholder="Ex: F765123">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Dernière Adresse Résidentielle Connue <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress" placeholder="Ex: 89 Bd Zerktouni, Résidence Horizon, Casablanca">
+            </div>
+            <div class="form-group">
+              <label>Date de Dernière Présence Réelle <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.lastDayPresent">
+            </div>
+            <div class="form-group">
+              <label>Date de la Lettre <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.letterDate">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- 10. REÇU POUR SOLDE DE TOUT COMPTE (STC) -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'solde_tout_compte'">
+          <div class="form-section-title">Informations du Salarié Sortant</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet du Salarié <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName" placeholder="Ex: Sarah Bennani">
+            </div>
+            <div class="form-group">
+              <label>N° C.I.N <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin" placeholder="Ex: T876543">
+            </div>
+            <div class="form-group">
+              <label>Date de Sortie / Départ <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.departureDate">
+            </div>
+            <div class="form-group">
+              <label>Intitulé du Poste <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.jobTitle" placeholder="Ex: Chargée de clientèle">
+            </div>
+          </div>
+
+          <div class="form-section-title">Indemnités et Règlements Finaux</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Salaire Restant dû (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.salaryDue" placeholder="Ex: 4500" (ngModelChange)="calculateStcTotal()">
+            </div>
+            <div class="form-group">
+              <label>Indemnité de Congés non pris (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.leavePay" placeholder="Ex: 2300" (ngModelChange)="calculateStcTotal()">
+            </div>
+            <div class="form-group">
+              <label>Indemnité de Préavis / Licenciement (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.severancePay" placeholder="0" (ngModelChange)="calculateStcTotal()">
+            </div>
+            <div class="form-group">
+              <label>Montant Net Total du Solde (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.totalAmount" placeholder="Total calculé automatiquement">
+            </div>
+            <div class="form-group">
+              <label>Mode de Règlement</label>
+              <select class="form-control" [(ngModel)]="formData.paymentMethod">
+                <option value="Chèque Bancaire">Chèque Bancaire</option>
+                <option value="Virement Bancaire">Virement Bancaire</option>
+                <option value="Espèces">Espèces</option>
+              </select>
+            </div>
+            <div class="form-group" *ngIf="formData.paymentMethod !== 'Espèces'">
+              <label>Référence / N° de chèque ou virement</label>
+              <input type="text" class="form-control" [(ngModel)]="formData.paymentReference" placeholder="Ex: N° Chq 45290">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- 11. CERTIFICAT DE TRAVAIL -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'certificat_travail'">
+          <div class="form-section-title">Informations de Carrière du Salarié</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet du Salarié <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName" placeholder="Ex: Youssef Mansour">
+            </div>
+            <div class="form-group">
+              <label>N° C.I.N <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin" placeholder="Ex: HH998877">
+            </div>
+            <div class="form-group">
+              <label>Date de Recrutement (Début) <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.startDate">
+            </div>
+            <div class="form-group">
+              <label>Date de Départ (Fin) <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.endDate">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Postes Occupés <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.jobTitle" placeholder="Ex: Commercial Senior (puis Directeur des Ventes)">
+            </div>
+          </div>
+        </ng-container>
+
+      </div>
+
+      <!-- Modal Footer (Actions) -->
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="closeModal()">Annuler</button>
+        <button class="btn-primary" (click)="generatePDF()" [disabled]="!validateForm()">
+          <span style="display: flex; align-items: center; gap: 8px;">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 18px; height: 18px;">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            Générer & Télécharger PDF
+          </span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

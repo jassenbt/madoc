@@ -143,6 +143,12 @@ export const routes: Routes = [
     loadComponent: () => import("./features/settings/settings").then(m => m.Settings)
   },
 
+  // HR Documents Page
+  {
+    path: "hr/documents",
+    loadComponent: () => import("./features/hr-documents/hr-documents").then(m => m.HrDocuments)
+  },
+
   // Redirect fallback to dashboard
   {
     path: "**",

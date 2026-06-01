@@ -4,21 +4,44 @@ import { RouterOutlet } from "@angular/router";
 import { invoke } from "@tauri-apps/api/core";
 import { DashboardLayout } from "./layout/dashboard-layout/dashboard-layout";
 import { BackupSchedulerService } from "./core/services/backup-scheduler.service";
+import { LicenceService } from "./core/services/licence.service";
+import { ActivationScreen } from "./core/components/activation-screen/activation-screen";
 
 @Component({
   selector: "app-root",
-  imports: [RouterOutlet,CommonModule,DashboardLayout],
+  imports: [RouterOutlet, CommonModule, DashboardLayout, ActivationScreen],
   templateUrl: "./app.component.html",
   styleUrl: "./app.component.css",
 })
 export class AppComponent implements OnInit {
-  constructor(private backupScheduler: BackupSchedulerService) {}
+  isChecking: boolean = true;
+  isLicenseValid: boolean = false;
 
-  ngOnInit() {
+  constructor(
+    private backupScheduler: BackupSchedulerService,
+    private licenceService: LicenceService
+  ) { }
+
+  async ngOnInit() {
+    try {
+      this.isLicenseValid = await this.licenceService.checkStartupActivation();
+      if (this.isLicenseValid) {
+        this.backupScheduler.initScheduler();
+      }
+    } catch (e) {
+      console.error("Startup license check failed:", e);
+      this.isLicenseValid = false;
+    } finally {
+      this.isChecking = false;
+    }
+  }
+
+  onLicenseActivated() {
+    this.isLicenseValid = true;
     this.backupScheduler.initScheduler();
   }
 
- // Key Performance Indicators
+  // Key Performance Indicators
   kpiMetrics = [
     { title: 'Monthly Revenue', value: '124,500 MAD', trend: '+12%', isPositive: true },
     { title: 'Outstanding Receivables', value: '18,200 MAD', trend: '-2%', isPositive: true },

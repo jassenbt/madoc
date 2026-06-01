@@ -22,7 +22,8 @@ export class DashboardLayout implements OnInit, OnDestroy {
   openSubmenus: { [key: string]: boolean } = {
     sales: true,
     purchases: true,
-    inventory: true
+    inventory: true,
+    hr: true
   };
 
   private onlineListener!: () => void;

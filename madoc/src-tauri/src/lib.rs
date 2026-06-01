@@ -401,6 +401,17 @@ fn log_js(message: String) {
     println!("[JS LOG] {}", message);
 }
 
+use sha2::{Sha256, Digest};
+
+#[command]
+fn get_machine_fingerprint() -> Result<String, String> {
+    let uid = machine_uid::get().map_err(|e| format!("Impossible de lire l'identifiant matériel : {}", e))?;
+    let mut hasher = Sha256::new();
+    hasher.update(uid.as_bytes());
+    let hash = hasher.finalize();
+    Ok(format!("{:x}", hash))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -444,6 +455,7 @@ pub fn run() {
             open_pdf_file,
             show_in_folder,
             log_js,
+            get_machine_fingerprint,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,0 +1,60 @@
+<div class="activation-container">
+  <div class="activation-card">
+    
+    <!-- Branding Header -->
+    <div class="branding">
+      <div class="logo-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+      </div>
+      <span class="brand-text">MADOC</span>
+    </div>
+
+    <h2>Activation de l'Application</h2>
+    <p class="description">
+      Cette copie de Madoc ERP est verrouillée par machine. Veuillez renseigner votre clé de licence pour l'activer sur cet appareil.
+    </p>
+
+    <!-- Error Message Panel -->
+    <div class="error-message" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+
+    <!-- Machine Fingerprint -->
+    <div class="form-group">
+      <label>Code Matériel Machine (Fingerprint)</label>
+      <div class="fingerprint-container">
+        <div class="fingerprint-box" title="Code unique de votre ordinateur">
+          {{ fingerprint || 'Chargement...' }}
+        </div>
+        <button class="btn-copy" (click)="copyFingerprint()" title="Copier le code">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m-5 4h5m-5 4h5m-9 4h9" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- License Key Input -->
+    <div class="form-group">
+      <label for="licenseKey">Clé de Licence (Keygen)</label>
+      <input type="text" 
+             id="licenseKey" 
+             class="form-control" 
+             [(ngModel)]="licenseKey" 
+             placeholder="Ex: XXXX-XXXX-XXXX-XXXX" 
+             (keyup.enter)="activate()"
+             [disabled]="isLoading">
+    </div>
+
+    <!-- Trigger Button -->
+    <button class="btn-activate" 
+            [disabled]="isLoading || !licenseKey.trim()" 
+            (click)="activate()">
+      <span class="spinner" *ngIf="isLoading"></span>
+      <span>{{ isLoading ? "Validation en cours..." : "Activer Madoc" }}</span>
+    </button>
+
+  </div>
+</div>
