@@ -50,10 +50,10 @@ export class LicenceService {
         return { valid: true, code: 'VALID', licenseId: json.data.id };
       }
 
-      // Si la machine n'est pas encore liée à cette licence
+      // Si la machine n'est pas encore liée à cette licence ou s'il n'y a pas encore de machine associée
       const code = json.meta?.code;
-      if (code === 'FINGERPRINT_REJECTED') {
-        return { valid: false, code: 'FINGERPRINT_REJECTED', licenseId: json.data.id };
+      if (code === 'FINGERPRINT_REJECTED' || code === 'NO_MACHINES') {
+        return { valid: false, code: code, licenseId: json.data?.id };
       }
 
       return { valid: false, code: code || 'INVALID' };

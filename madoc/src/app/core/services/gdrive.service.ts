@@ -11,7 +11,7 @@ export interface GDriveBackupFile {
   providedIn: 'root'
 })
 export class GDriveService {
-  constructor() {}
+  constructor() { }
 
   /**
    * Exchanges authorization code for Access & Refresh tokens.

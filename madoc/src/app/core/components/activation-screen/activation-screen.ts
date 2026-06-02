@@ -61,8 +61,8 @@ export class ActivationScreen implements OnInit {
         return;
       }
 
-      if (result.code === 'FINGERPRINT_REJECTED' && result.licenseId) {
-        // Option 2: License valid but machine unknown - bind this machine to the license
+      if ((result.code === 'FINGERPRINT_REJECTED' || result.code === 'NO_MACHINES') && result.licenseId) {
+        // Option 2: License valid but machine unknown or not associated yet - bind this machine to the license
         try {
           const registered = await this.licenceService.registerMachine(
             result.licenseId, 
