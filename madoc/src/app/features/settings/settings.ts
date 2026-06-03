@@ -108,6 +108,7 @@ export class Settings implements OnInit {
   // Custom paths
   downloadPath = '';
   backupPath = '';
+  bypassEditing = false;
 
   // Tabbed Navigation
   activeTab: string = 'profile';
@@ -160,27 +161,82 @@ export class Settings implements OnInit {
     if (savedMeta) {
       try {
         this.metadataSettings = JSON.parse(savedMeta);
+        // Ensure all 7 document types exist and have the 'Objet' field
+        const docTypes = ['quote', 'bc', 'bl', 'invoice', 'purchase_order', 'receipt', 'bill'];
+        let updated = false;
+        for (const type of docTypes) {
+          let setting = this.metadataSettings.find(s => s.docType === type);
+          if (!setting) {
+            setting = { docType: type, fields: [] };
+            this.metadataSettings.push(setting);
+            updated = true;
+          }
+          const hasObjet = setting.fields.some(f => f.key === 'objet');
+          if (!hasObjet) {
+            setting.fields.unshift({
+              label: 'Objet',
+              key: 'objet',
+              type: 'text',
+              required: false,
+              position: 'top'
+            });
+            updated = true;
+          }
+        }
+        if (updated) {
+          localStorage.setItem('madoc_document_metadata_settings', JSON.stringify(this.metadataSettings));
+        }
       } catch (e) {
         console.error('Failed to parse metadata settings:', e);
       }
     } else {
-      // Seed default metadata settings
+      // Seed default metadata settings for all 7 types with 'Objet' as first field
       this.metadataSettings = [
         {
           docType: 'quote',
-          fields: [{ label: 'Agent Commercial', key: 'agent_commercial', type: 'text', required: false, position: 'top' }]
+          fields: [
+            { label: 'Objet', key: 'objet', type: 'text', required: false, position: 'top' },
+            { label: 'Agent Commercial', key: 'agent_commercial', type: 'text', required: false, position: 'top' }
+          ]
         },
         {
           docType: 'bc',
-          fields: [{ label: 'N° Commande Externe', key: 'no_commande_externe', type: 'text', required: false, position: 'top' }]
+          fields: [
+            { label: 'Objet', key: 'objet', type: 'text', required: false, position: 'top' },
+            { label: 'N° Commande Externe', key: 'no_commande_externe', type: 'text', required: false, position: 'top' }
+          ]
         },
         {
           docType: 'bl',
-          fields: [{ label: 'Livreur', key: 'livreur', type: 'text', required: false, position: 'top' }]
+          fields: [
+            { label: 'Objet', key: 'objet', type: 'text', required: false, position: 'top' },
+            { label: 'Livreur', key: 'livreur', type: 'text', required: false, position: 'top' }
+          ]
         },
         {
           docType: 'invoice',
-          fields: [{ label: 'N° Contrat', key: 'no_contrat', type: 'text', required: false, position: 'top' }]
+          fields: [
+            { label: 'Objet', key: 'objet', type: 'text', required: false, position: 'top' },
+            { label: 'N° Contrat', key: 'no_contrat', type: 'text', required: false, position: 'top' }
+          ]
+        },
+        {
+          docType: 'purchase_order',
+          fields: [
+            { label: 'Objet', key: 'objet', type: 'text', required: false, position: 'top' }
+          ]
+        },
+        {
+          docType: 'receipt',
+          fields: [
+            { label: 'Objet', key: 'objet', type: 'text', required: false, position: 'top' }
+          ]
+        },
+        {
+          docType: 'bill',
+          fields: [
+            { label: 'Objet', key: 'objet', type: 'text', required: false, position: 'top' }
+          ]
         }
       ];
       localStorage.setItem('madoc_document_metadata_settings', JSON.stringify(this.metadataSettings));
@@ -208,6 +264,7 @@ export class Settings implements OnInit {
     // Load Custom storage paths
     this.downloadPath = localStorage.getItem('madoc_download_path') || '';
     this.backupPath = localStorage.getItem('madoc_backup_path') || '';
+    this.bypassEditing = localStorage.getItem('madoc_bypass_editing') === 'true';
 
     this.loadLocalAutoBackups();
   }
@@ -262,6 +319,7 @@ export class Settings implements OnInit {
       // Save Custom storage paths
       localStorage.setItem('madoc_download_path', this.downloadPath);
       localStorage.setItem('madoc_backup_path', this.backupPath);
+      localStorage.setItem('madoc_bypass_editing', String(this.bypassEditing));
 
       this.toastService.success('Paramètres enregistrés avec succès !');
     } catch (e) {

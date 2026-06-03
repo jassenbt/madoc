@@ -130,6 +130,103 @@ export class InvoicingList implements OnInit {
   newLink: string = '/sales/invoices/new';
   newButtonText: string = '+ Nouvelle Facture';
 
+  bypassEditing = false;
+
+  // Status transition modal state
+  showStatusModal = false;
+  statusModalDoc: Document | null = null;
+  statusChangeReason = '';
+  pendingStatusTarget = '';
+
+  readonly STATUS_TRANSITIONS: Record<string, Record<string, { status: string; label: string; icon: string; variant: string }[]>> = {
+    invoice: {
+      draft: [
+        { status: 'pending', label: 'Émettre la facture', icon: 'paper-airplane', variant: 'primary' }
+      ],
+      pending: [
+        { status: 'paid', label: 'Régler la facture', icon: 'check-circle', variant: 'success' },
+        { status: 'cancelled', label: 'Annuler (Créer Avoir)', icon: 'x-circle', variant: 'danger' }
+      ],
+      paid: [],
+      overdue: [
+        { status: 'paid', label: 'Régler la facture', icon: 'check-circle', variant: 'success' },
+        { status: 'cancelled', label: 'Annuler (Créer Avoir)', icon: 'x-circle', variant: 'danger' }
+      ],
+      cancelled: []
+    },
+    bill: {
+      draft: [
+        { status: 'pending', label: 'Enregistrer / Valider', icon: 'check', variant: 'primary' }
+      ],
+      pending: [
+        { status: 'paid', label: 'Marquer Payée', icon: 'check-circle', variant: 'success' },
+        { status: 'cancelled', label: 'Annuler', icon: 'x-circle', variant: 'danger' }
+      ],
+      paid: [],
+      overdue: [
+        { status: 'paid', label: 'Marquer Payée', icon: 'check-circle', variant: 'success' },
+        { status: 'cancelled', label: 'Annuler', icon: 'x-circle', variant: 'danger' }
+      ],
+      cancelled: []
+    },
+    quote: {
+      draft: [
+        { status: 'pending', label: 'Envoyer au client', icon: 'paper-airplane', variant: 'primary' }
+      ],
+      pending: [
+        { status: 'accepted', label: 'Accepter le devis', icon: 'check-circle', variant: 'success' },
+        { status: 'declined', label: 'Refuser le devis', icon: 'x-circle', variant: 'danger' }
+      ],
+      accepted: [
+        { status: 'declined', label: 'Annuler acceptation (Refuser)', icon: 'x-circle', variant: 'warning' }
+      ],
+      declined: [
+        { status: 'pending', label: 'Remettre en attente', icon: 'arrow-path', variant: 'secondary' }
+      ]
+    },
+    bl: {
+      draft: [
+        { status: 'pending', label: 'Valider le BL', icon: 'check', variant: 'primary' }
+      ],
+      pending: [
+        { status: 'delivered', label: 'Marquer Livré', icon: 'truck', variant: 'success' }
+      ],
+      delivered: []
+    },
+    receipt: {
+      draft: [
+        { status: 'pending', label: 'Valider le BR', icon: 'check', variant: 'primary' }
+      ],
+      pending: [
+        { status: 'delivered', label: 'Marquer Réceptionné', icon: 'archive-box', variant: 'success' }
+      ],
+      delivered: []
+    },
+    bc: {
+      draft: [
+        { status: 'pending', label: 'Confirmer la commande', icon: 'paper-airplane', variant: 'primary' }
+      ],
+      pending: [
+        { status: 'accepted', label: 'Valider la commande', icon: 'check-circle', variant: 'success' },
+        { status: 'declined', label: 'Rejeter la commande', icon: 'x-circle', variant: 'danger' }
+      ],
+      accepted: [],
+      declined: []
+    },
+    purchase_order: {
+      draft: [
+        { status: 'pending', label: 'Envoyer la commande', icon: 'paper-airplane', variant: 'primary' }
+      ],
+      pending: [
+        { status: 'accepted', label: 'Accuser réception', icon: 'check-circle', variant: 'success' },
+        { status: 'declined', label: 'Annuler la commande', icon: 'x-circle', variant: 'danger' }
+      ],
+      accepted: [],
+      declined: []
+    }
+  };
+
+
   constructor(
     private dbService: DbService,
     private route: ActivatedRoute,
@@ -150,6 +247,8 @@ export class InvoicingList implements OnInit {
   }
 
   async resolveDocTypeAndLoad(url: string) {
+    this.bypassEditing = localStorage.getItem('madoc_bypass_editing') === 'true';
+
     if (url.includes('quotes')) {
       this.docType = 'quote';
       this.pageTitle = 'Devis de Vente';
@@ -201,22 +300,12 @@ export class InvoicingList implements OnInit {
     try {
       this.documents = await this.dbService.getDocuments(this.docType);
 
-      // Post-process overdue status dynamically for invoices and sanitize statuses for other types
+      // Post-process overdue status dynamically for invoices and bills
       const todayStr = new Date().toISOString().substring(0, 10);
       for (const doc of this.documents) {
-        if (this.docType === 'invoice' || this.docType === 'bill') {
-          if (doc.status === 'pending' && doc.due_date && doc.due_date < todayStr) {
+        if ((this.docType === 'invoice' || this.docType === 'bill') && doc.status === 'pending') {
+          if (doc.due_date && doc.due_date < todayStr) {
             doc.status = 'overdue';
-          } else if (doc.status === 'accepted' || doc.status === 'declined' || doc.status === 'delivered') {
-            doc.status = 'pending';
-          }
-        } else if (this.docType === 'quote' || this.docType === 'purchase_order' || this.docType === 'bc') {
-          if (doc.status === 'overdue' || doc.status === 'paid' || doc.status === 'delivered') {
-            doc.status = 'pending';
-          }
-        } else if (this.docType === 'bl' || this.docType === 'receipt') {
-          if (doc.status === 'overdue' || doc.status === 'paid' || doc.status === 'accepted' || doc.status === 'declined') {
-            doc.status = 'pending';
           }
         }
       }
@@ -365,6 +454,116 @@ export class InvoicingList implements OnInit {
     } catch (e) {
       this.toastService.error('Erreur lors de la validation du devis: ' + e);
     }
+  }
+
+  openStatusModal(doc: Document) {
+    this.statusModalDoc = doc;
+    this.statusChangeReason = localStorage.getItem(`madoc_status_reason_${doc.id}`) || '';
+    this.pendingStatusTarget = '';
+    this.showStatusModal = true;
+  }
+
+  closeStatusModal() {
+    this.showStatusModal = false;
+    this.statusModalDoc = null;
+    this.statusChangeReason = '';
+    this.pendingStatusTarget = '';
+  }
+
+  getAllowedTransitions(doc: Document): { status: string; label: string; icon: string; variant: string }[] {
+    const type = doc.type || this.docType;
+    const currentStatus = doc.status || 'draft';
+    let transitions = this.STATUS_TRANSITIONS[type]?.[currentStatus] || [];
+
+    if (type === 'invoice' && doc.is_avoir === 1) {
+      transitions = transitions.map(t => {
+        if (t.status === 'cancelled') {
+          return { ...t, label: "Annuler l'avoir" };
+        }
+        return t;
+      });
+    }
+    return transitions;
+  }
+
+  async applyStatusChange(newStatus: string) {
+    if (!this.statusModalDoc || !this.statusModalDoc.id) return;
+
+    if ((newStatus === 'declined' || newStatus === 'cancelled') && this.pendingStatusTarget !== newStatus) {
+      this.pendingStatusTarget = newStatus;
+      return;
+    }
+
+    try {
+      await this.dbService.updateDocumentStatus(this.statusModalDoc.id, newStatus);
+
+      if (newStatus === 'declined' || newStatus === 'cancelled') {
+        if (this.statusChangeReason.trim()) {
+          localStorage.setItem(`madoc_status_reason_${this.statusModalDoc.id}`, this.statusChangeReason.trim());
+        } else {
+          localStorage.removeItem(`madoc_status_reason_${this.statusModalDoc.id}`);
+        }
+      }
+
+      // If we are cancelling an avoir (credit note), return the main/parent invoice back to 'pending' (validated) status.
+      if (this.statusModalDoc.is_avoir === 1 && newStatus === 'cancelled' && this.statusModalDoc.corrected_invoice_ref) {
+        const parentInvoice = await this.findInvoiceByRef(this.statusModalDoc.corrected_invoice_ref);
+        if (parentInvoice && parentInvoice.id) {
+          await this.dbService.updateDocumentStatus(parentInvoice.id, 'pending');
+          this.toastService.success(`La facture d'origine ${parentInvoice.doc_number} a été rétablie au statut En attente.`);
+        }
+      }
+
+      this.toastService.success(`Statut mis à jour : ${this.getStatusDisplay(newStatus)}`);
+      this.closeStatusModal();
+      await this.loadDocuments();
+    } catch (e) {
+      this.toastService.error('Erreur lors du changement de statut : ' + e);
+    }
+  }
+
+  async findInvoiceByRef(ref: string): Promise<Document | null> {
+    if (!ref) return null;
+    try {
+      const allInvoices = await this.dbService.getDocuments('invoice');
+      const found = allInvoices.find(inv => inv.doc_number === ref);
+      return found || null;
+    } catch (e) {
+      console.error('Error finding parent invoice by reference:', e);
+    }
+    return null;
+  }
+
+  getWorkflowSteps(docType: string): string[] {
+    switch (docType) {
+      case 'invoice':
+      case 'bill':
+        return ['draft', 'pending', 'paid'];
+      case 'quote':
+      case 'bc':
+      case 'purchase_order':
+        return ['draft', 'pending', 'accepted'];
+      case 'bl':
+      case 'receipt':
+        return ['draft', 'pending', 'delivered'];
+      default:
+        return ['draft', 'pending'];
+    }
+  }
+
+  getStepIndex(docType: string, status: string): number {
+    const steps = this.getWorkflowSteps(docType);
+    const idx = steps.indexOf(status);
+    if (idx !== -1) return idx;
+
+    if (status === 'declined' || status === 'cancelled') {
+      return steps.length - 1;
+    }
+    return 0;
+  }
+
+  isTerminalStatus(status: string): boolean {
+    return ['paid', 'cancelled', 'declined', 'delivered', 'accepted'].includes(status);
   }
 
   onGenerateSelect(event: Event, doc: Document) {
@@ -558,14 +757,7 @@ export class InvoicingList implements OnInit {
       });
     }
 
-    // 1. Entity / Purchaser
-    metadataLines.push({
-      text: [
-        { text: 'ÉMETTEUR / ENTITÉ : ', bold: true, fontSize: 8.5, color: '#1A1A1A' },
-        { text: entiteAchat.toUpperCase(), bold: true, fontSize: 8.5, color: '#2B6CB0' }
-      ],
-      margin: [0, 0, 0, 6]
-    });
+    const objetVal = this.selectedDocMetadataValues['objet'] || this.selectedDocMetadataValues['subject'];
 
     // 2. Contract Reference
     if (refContractuelle) {
@@ -591,7 +783,7 @@ export class InvoicingList implements OnInit {
 
     // 4. Other dynamic custom metadata fields
     for (const field of this.selectedDocMetadata) {
-      if (field.position !== 'bottom' && !['entite_d_achat', 'entite_achat', 'entité_d_achat', 'reference_contractuelle', 'référence_contractuelle', 'no_da', 'modalite_de_paiement', 'modalite_paiement', 'modalité_de_paiement', 'delai_de_livraison', 'delai_livraison', 'délai_de_livraison', 'controle_qualite', 'contrôle_qualité'].includes(field.key)) {
+      if (field.position !== 'bottom' && !['objet', 'subject', 'entite_d_achat', 'entite_achat', 'entité_d_achat', 'reference_contractuelle', 'référence_contractuelle', 'no_da', 'modalite_de_paiement', 'modalite_paiement', 'modalité_de_paiement', 'delai_de_livraison', 'delai_livraison', 'délai_de_livraison', 'controle_qualite', 'contrôle_qualité'].includes(field.key)) {
         const val = this.selectedDocMetadataValues[field.key];
         if (val) {
           metadataLines.push({
@@ -1068,6 +1260,15 @@ export class InvoicingList implements OnInit {
           },
           margin: [0, 0, 0, 25]
         },
+
+        // 4b. Objet Section (Above item table, without color)
+        ...(objetVal ? [{
+          text: [
+            { text: 'OBJET : ', bold: true, fontSize: 8.5, color: '#1A1A1A' },
+            { text: objetVal, fontSize: 8.5, color: '#1A1A1A' }
+          ],
+          margin: [0, 0, 0, 15]
+        }] : []),
 
         // 5. Main Items Table Grid
         {

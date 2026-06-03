@@ -113,6 +113,15 @@
       </div>
     </div>
 
+    <!-- Operational Volumes Row -->
+    <div class="doc-volumes-row">
+      <div class="volume-badge-card" *ngFor="let item of docTypeCounts">
+        <span class="volume-bullet" [style.background-color]="item.color"></span>
+        <span class="volume-label">{{ item.label }} :</span>
+        <span class="volume-count font-mono">{{ item.count }}</span>
+      </div>
+    </div>
+
     <!-- Graphique section -->
     <div class="chart-and-info-section">
       <div class="dashboard-chart-card">
@@ -215,7 +224,7 @@
 
     <!-- Deuxième Grid: Dernières Transactions & Activités -->
     <div class="dashboard-bottom-grid">
-      <!-- 1. Dernières Transactions Table -->
+      <!-- 1. Dernières Transactions Table (Left Column) -->
       <div class="bottom-card recent-transactions">
         <div class="card-header">
           <h3>Dernières Transactions</h3>
@@ -254,6 +263,72 @@
             </tbody>
           </table>
         </div>
+      </div>
+
+      <!-- 2. Tops & GDrive Panel (Right Column) -->
+      <div class="bottom-sidebar-panel">
+        
+        <!-- Top Clients / Fournisseurs -->
+        <div class="bottom-card tops-card">
+          <div class="card-header">
+            <h3>Classement des Tiers</h3>
+            <p>Tops clients et fournisseurs par volume financier</p>
+          </div>
+          <div class="tops-body">
+            <!-- Top Clients -->
+            <div class="tops-group">
+              <span class="tops-subtitle">Top Clients (CA Facturé)</span>
+              <div class="top-list-item" *ngFor="let tc of topClients; let i = index">
+                <span class="rank-badge font-bold">#{{ i + 1 }}</span>
+                <span class="partner-name">{{ tc.name }}</span>
+                <span class="partner-amount font-mono font-bold">{{ tc.amount | number:'1.0-0' }} MAD</span>
+              </div>
+              <div class="no-tops-notice" *ngIf="topClients.length === 0">Aucune donnée de vente.</div>
+            </div>
+
+            <!-- Top Suppliers -->
+            <div class="tops-group" style="margin-top: 14px;">
+              <span class="tops-subtitle">Top Fournisseurs (Achats)</span>
+              <div class="top-list-item" *ngFor="let ts of topSuppliers; let i = index">
+                <span class="rank-badge font-bold" style="background-color: rgba(16, 185, 129, 0.1); color: #10b981;">#{{ i + 1 }}</span>
+                <span class="partner-name">{{ ts.name }}</span>
+                <span class="partner-amount font-mono font-bold">{{ ts.amount | number:'1.0-0' }} MAD</span>
+              </div>
+              <div class="no-tops-notice" *ngIf="topSuppliers.length === 0">Aucune donnée d'achat.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Google Drive & Cloud Status Card -->
+        <div class="bottom-card cloud-status-card">
+          <div class="card-header">
+            <h3>Sauvegarde &amp; Cloud</h3>
+            <p>Statut de synchronisation Google Drive</p>
+          </div>
+          <div class="cloud-status-body">
+            <div class="status-row">
+              <span class="status-label">Google Drive :</span>
+              <span class="badge" [ngClass]="backupStatus.gdriveConnected ? 'badge-success' : 'badge-neutral'">
+                <span class="badge-dot"></span> {{ backupStatus.gdriveConnected ? 'Connecté' : 'Déconnecté' }}
+              </span>
+            </div>
+            <div class="status-row" style="margin-top: 10px;" *ngIf="backupStatus.gdriveConnected">
+              <span class="status-label">Compte Cloud :</span>
+              <span class="status-val font-mono font-semibold" style="word-break: break-all;">{{ backupStatus.gdriveEmail }}</span>
+            </div>
+            <div class="status-row" style="margin-top: 10px;">
+              <span class="status-label">Auto-sauvegardes :</span>
+              <span class="badge" [ngClass]="backupStatus.autoBackupEnabled ? 'badge-success' : 'badge-neutral'">
+                <span class="badge-dot"></span> {{ backupStatus.autoBackupEnabled ? 'Actives (' + backupStatus.autoBackupInterval + ')' : 'Inactives' }}
+              </span>
+            </div>
+            <div class="status-row" style="margin-top: 10px;">
+              <span class="status-label">Dernier envoi :</span>
+              <span class="status-val font-mono font-semibold">{{ backupStatus.lastBackup }}</span>
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
   </div>

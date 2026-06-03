@@ -586,17 +586,211 @@
           </div>
         </ng-container>
 
+        <!-- ========================================== -->
+        <!-- LETTRE D'AVERTISSEMENT -->
+        <!-- ========================================== -->
+        <ng-container *ngIf="activeModalDocType === 'avertissement'">
+          <div class="form-section-title">⚠️ Informations de l'Avertissement</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet du Salarié <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Rachid Berrada">
+            </div>
+            <div class="form-group">
+              <label>N° C.I.N <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin"
+                (blur)="onFieldBlur('employeeCin')" [class.invalid]="isFieldInvalid('employeeCin')"
+                placeholder="Ex: AB123456">
+            </div>
+            <div class="form-group">
+              <label>Intitulé du Poste <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.jobTitle"
+                (blur)="onFieldBlur('jobTitle')" [class.invalid]="isFieldInvalid('jobTitle')"
+                placeholder="Ex: Technicien Réseau">
+            </div>
+            <div class="form-group">
+              <label>Type d'Avertissement <span class="required">*</span></label>
+              <select class="form-control" [(ngModel)]="formData.warningType">
+                <option value="Premier Avertissement">Premier Avertissement</option>
+                <option value="Deuxième Avertissement">Deuxième Avertissement</option>
+                <option value="Dernier Avertissement Avant Licenciement">Dernier Avertissement Avant Licenciement</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Date de la Lettre <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.warningDate"
+                (blur)="onFieldBlur('warningDate')" [class.invalid]="isFieldInvalid('warningDate')">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Motif / Faits Reprochés <span class="required">*</span></label>
+              <textarea class="form-control" rows="4" [(ngModel)]="formData.warningReason"
+                (blur)="onFieldBlur('warningReason')" [class.invalid]="isFieldInvalid('warningReason')"
+                placeholder="Décrivez précisément les faits reprochés : date, nature du manquement..."></textarea>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ========================================== -->
+        <!-- ATTESTATION DE SALAIRE -->
+        <!-- ========================================== -->
+        <ng-container *ngIf="activeModalDocType === 'attestation_salaire'">
+          <div class="form-section-title">💰 Informations Salariales</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet du Salarié <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Nadia Elbouari">
+            </div>
+            <div class="form-group">
+              <label>N° C.I.N <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin"
+                (blur)="onFieldBlur('employeeCin')" [class.invalid]="isFieldInvalid('employeeCin')"
+                placeholder="Ex: BK654321">
+            </div>
+            <div class="form-group">
+              <label>Intitulé du Poste <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.jobTitle"
+                (blur)="onFieldBlur('jobTitle')" [class.invalid]="isFieldInvalid('jobTitle')"
+                placeholder="Ex: Assistante RH">
+            </div>
+            <div class="form-group">
+              <label>Date d'Entrée dans l'Entreprise</label>
+              <input type="date" class="form-control" [(ngModel)]="formData.startDate">
+            </div>
+            <div class="form-group">
+              <label>Salaire Mensuel Brut (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.monthlySalary"
+                (blur)="onFieldBlur('monthlySalary')" [class.invalid]="isFieldInvalid('monthlySalary')"
+                placeholder="Ex: 9000">
+            </div>
+            <div class="form-group">
+              <label>Salaire Mensuel Net (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.netSalary"
+                placeholder="Optionnel - Ex: 7800">
+            </div>
+            <div class="form-group">
+              <label>Date de Délivrance <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.attestationDate"
+                (blur)="onFieldBlur('attestationDate')" [class.invalid]="isFieldInvalid('attestationDate')">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ========================================== -->
+        <!-- AVENANT AU CONTRAT DE TRAVAIL -->
+        <!-- ========================================== -->
+        <ng-container *ngIf="activeModalDocType === 'avenant_contrat'">
+          <div class="form-section-title">📝 Modification du Contrat</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet du Salarié <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Omar Benbrahim">
+            </div>
+            <div class="form-group">
+              <label>N° C.I.N <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin"
+                (blur)="onFieldBlur('employeeCin')" [class.invalid]="isFieldInvalid('employeeCin')"
+                placeholder="Ex: CD998877">
+            </div>
+            <div class="form-group">
+              <label>Intitulé du Poste <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.jobTitle"
+                (blur)="onFieldBlur('jobTitle')" [class.invalid]="isFieldInvalid('jobTitle')"
+                placeholder="Ex: Responsable Logistique">
+            </div>
+            <div class="form-group">
+              <label>Date d'Effet de l'Avenant <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.effectiveDate"
+                (blur)="onFieldBlur('effectiveDate')" [class.invalid]="isFieldInvalid('effectiveDate')">
+            </div>
+            <div class="form-group">
+              <label>Nouveau Salaire Brut (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.newSalary"
+                placeholder="Optionnel - Ex: 12000">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Description de la Modification <span class="required">*</span></label>
+              <textarea class="form-control" rows="4" [(ngModel)]="formData.avenantDescription"
+                (blur)="onFieldBlur('avenantDescription')" [class.invalid]="isFieldInvalid('avenantDescription')"
+                placeholder="Ex: Le salarié est promu au poste de Directeur Logistique avec effet immédiat..."></textarea>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ========================================== -->
+        <!-- LETTRE DE RECOMMANDATION -->
+        <!-- ========================================== -->
+        <ng-container *ngIf="activeModalDocType === 'lettre_recommandation'">
+          <div class="form-section-title">⭐ Informations du Collaborateur</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom Complet <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Salma Ait Hassan">
+            </div>
+            <div class="form-group">
+              <label>N° C.I.N <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin"
+                (blur)="onFieldBlur('employeeCin')" [class.invalid]="isFieldInvalid('employeeCin')"
+                placeholder="Ex: T876543">
+            </div>
+            <div class="form-group">
+              <label>Poste Occupé <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.jobTitle"
+                (blur)="onFieldBlur('jobTitle')" [class.invalid]="isFieldInvalid('jobTitle')"
+                placeholder="Ex: Chef de Projet Marketing">
+            </div>
+            <div class="form-group">
+              <label>Date de Délivrance <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.recommendationDate"
+                (blur)="onFieldBlur('recommendationDate')" [class.invalid]="isFieldInvalid('recommendationDate')">
+            </div>
+            <div class="form-group">
+              <label>Date de Début du Contrat</label>
+              <input type="date" class="form-control" [(ngModel)]="formData.startDate">
+            </div>
+            <div class="form-group">
+              <label>Date de Fin du Contrat</label>
+              <input type="date" class="form-control" [(ngModel)]="formData.endDate">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Qualités et Compétences Clés (Optionnel)</label>
+              <textarea class="form-control" rows="3" [(ngModel)]="formData.qualities"
+                placeholder="Ex: Rigueur, leadership, maîtrise des outils digitaux, sens de l'initiative..."></textarea>
+            </div>
+          </div>
+        </ng-container>
+
       </div>
 
       <!-- Modal Footer (Actions) -->
       <div class="modal-footer">
-        <button class="btn-secondary" (click)="closeModal()">Annuler</button>
-        <button class="btn-primary" (click)="generatePDF()" [disabled]="!validateForm()">
-          <span style="display: flex; align-items: center; gap: 8px;">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 18px; height: 18px;">
+        <button class="btn-secondary" (click)="closeModal()" [disabled]="isGenerating">Annuler</button>
+
+        <button class="btn-outline-primary" (click)="generateAndOpen()" [disabled]="!validateForm() || isGenerating" id="btn-open-pdf">
+          <span class="btn-content">
+            <svg *ngIf="!isGenerating" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <span class="spinner" *ngIf="isGenerating"></span>
+            Aperçu / Ouvrir
+          </span>
+        </button>
+
+        <button class="btn-primary" (click)="generateAndDownload()" [disabled]="!validateForm() || isGenerating" id="btn-download-pdf">
+          <span class="btn-content">
+            <svg *ngIf="!isGenerating" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
             </svg>
-            Générer & Télécharger PDF
+            <span class="spinner" *ngIf="isGenerating"></span>
+            Télécharger PDF
           </span>
         </button>
       </div>

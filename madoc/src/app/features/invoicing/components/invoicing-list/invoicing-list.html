@@ -206,25 +206,32 @@
             <td class="col-actions">
               <div class="actions-group">
 
-                <!-- Validate Quote (primary CTA) -->
-                <button *ngIf="docType === 'quote' && doc.status !== 'accepted'" (click)="validateQuote(doc.id!)"
-                  class="icon-btn icon-btn-success" title="Valider et Accepter le devis">
+                <!-- Émettre button (for draft documents) -->
+                <button *ngIf="doc.status === 'draft'" (click)="openStatusModal(doc)"
+                  class="icon-btn icon-btn-success" title="Émettre / Finaliser le document">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
                   </svg>
-                  <span class="btn-label">Valider</span>
+                  <span class="btn-label">Émettre</span>
                 </button>
 
-                <!-- Mark as Paid -->
-                <button
-                  *ngIf="(docType === 'invoice' || docType === 'bill') && (doc.status !== 'paid' && doc.status !== 'cancelled')"
-                  (click)="markAsPaid(doc.id!)" class="icon-btn icon-btn-success"
-                  [title]="docType === 'invoice' ? 'Régler la facture' : 'Payer la facture'">
+                <!-- Status Change Button (for non-draft, non-terminal) -->
+                <button *ngIf="doc.status !== 'draft' && !isTerminalStatus(doc.status)" (click)="openStatusModal(doc)"
+                  class="icon-btn icon-btn-status" title="Modifier le statut du document">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                   </svg>
-                  <span class="btn-label">Régler</span>
+                  <span class="btn-label">Statut</span>
+                </button>
+
+                <!-- Status Details Button (for terminal statuses) -->
+                <button *ngIf="isTerminalStatus(doc.status)" (click)="openStatusModal(doc)"
+                  class="icon-btn icon-btn-status-view" title="Voir les détails du statut">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                  <span class="btn-label">Détails</span>
                 </button>
 
                 <!-- Generate dropdown (sales cycle) -->
@@ -273,32 +280,32 @@
                   </svg>
                 </button>
 
-                <!-- Edit: enabled for drafts, disabled for validated invoices -->
-                <button *ngIf="doc.type !== 'invoice' || doc.status === 'draft'" [routerLink]="['edit', doc.id]"
+                <!-- Edit: enabled for drafts, or if bypass editing is active -->
+                <button *ngIf="doc.status === 'draft' || bypassEditing" [routerLink]="['edit', doc.id]"
                   class="icon-btn" title="Modifier le document">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                   </svg>
                 </button>
-                <button *ngIf="doc.type === 'invoice' && doc.status !== 'draft'" class="icon-btn icon-btn-locked"
-                  disabled title="Les factures validées ne peuvent pas être modifiées">
+                <button *ngIf="doc.status !== 'draft' && !bypassEditing" class="icon-btn icon-btn-locked"
+                  disabled title="Les documents validés ne peuvent pas être modifiés">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                   </svg>
                 </button>
 
-                <!-- Delete: enabled for drafts, disabled for validated invoices -->
-                <button *ngIf="doc.type !== 'invoice' || doc.status === 'draft'" (click)="deleteDocument(doc.id!)"
+                <!-- Delete: enabled for drafts, or if bypass editing is active -->
+                <button *ngIf="doc.status === 'draft' || bypassEditing" (click)="deleteDocument(doc.id!)"
                   class="icon-btn icon-btn-danger" title="Supprimer le document">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                   </svg>
                 </button>
-                <button *ngIf="doc.type === 'invoice' && doc.status !== 'draft'" class="icon-btn icon-btn-locked"
-                  disabled title="Les factures validées ne peuvent pas être supprimées">
+                <button *ngIf="doc.status !== 'draft' && !bypassEditing" class="icon-btn icon-btn-locked"
+                  disabled title="Les documents validés ne peuvent pas être supprimés">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -594,6 +601,136 @@
           Imprimer (Générer)
         </button>
       </div>
+    </footer>
+  </div>
+</div>
+
+<!-- Status Transition Modal -->
+<div class="status-modal-overlay" *ngIf="showStatusModal && statusModalDoc">
+  <div class="status-modal-container">
+    <header class="status-modal-header">
+      <h3>Suivi & Validation du Statut</h3>
+      <button class="close-btn" (click)="closeStatusModal()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 24px; height: 24px;">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="status-modal-body">
+      <!-- Info Header -->
+      <div class="doc-info-summary">
+        <div class="info-item">
+          <span class="info-label">Document :</span>
+          <span class="info-value font-mono">{{ formatDocNumber(statusModalDoc.type, statusModalDoc.id, statusModalDoc.is_avoir, statusModalDoc.status, statusModalDoc.doc_number) }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Client :</span>
+          <span class="info-value">{{ statusModalDoc.contact_name }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Montant :</span>
+          <span class="info-value font-semibold">{{ statusModalDoc.total_amount | number:'1.2-2' }} MAD</span>
+        </div>
+      </div>
+
+      <!-- Workflow Stepper -->
+      <div class="workflow-stepper">
+        <div class="step-item" 
+             *ngFor="let step of getWorkflowSteps(statusModalDoc.type); let i = index"
+             [ngClass]="{
+               'active': getStepIndex(statusModalDoc.type, statusModalDoc.status) === i,
+               'done': getStepIndex(statusModalDoc.type, statusModalDoc.status) > i,
+               'pending': getStepIndex(statusModalDoc.type, statusModalDoc.status) < i
+             }">
+          <div class="step-circle">
+            <span class="step-num" *ngIf="getStepIndex(statusModalDoc.type, statusModalDoc.status) <= i">{{ i + 1 }}</span>
+            <span class="step-check" *ngIf="getStepIndex(statusModalDoc.type, statusModalDoc.status) > i">✓</span>
+          </div>
+          <div class="step-label">
+            <!-- If this is the last step and the document has an exceptional status, display that custom status instead -->
+            <span *ngIf="i === getWorkflowSteps(statusModalDoc.type).length - 1 && (statusModalDoc.status === 'declined' || statusModalDoc.status === 'cancelled')">
+              {{ getStatusDisplay(statusModalDoc.status) }}
+            </span>
+            <span *ngIf="!(i === getWorkflowSteps(statusModalDoc.type).length - 1 && (statusModalDoc.status === 'declined' || statusModalDoc.status === 'cancelled'))">
+              {{ getStatusDisplay(step) }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transition Actions -->
+      <div class="transition-actions-section" *ngIf="!pendingStatusTarget">
+        <h4 class="section-title">Transitions disponibles :</h4>
+        <div class="transition-btn-grid" *ngIf="getAllowedTransitions(statusModalDoc).length > 0; else noTransitions">
+          <button *ngFor="let transition of getAllowedTransitions(statusModalDoc)"
+                  (click)="applyStatusChange(transition.status)"
+                  class="transition-btn transition-btn-{{ transition.variant }}">
+            <span class="transition-btn-content">
+              <!-- Render icon dynamically based on config -->
+              <svg *ngIf="transition.icon === 'paper-airplane'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="btn-icon">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+              <svg *ngIf="transition.icon === 'check-circle'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="btn-icon">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <svg *ngIf="transition.icon === 'x-circle'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="btn-icon">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <svg *ngIf="transition.icon === 'check'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="btn-icon">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+              </svg>
+              <svg *ngIf="transition.icon === 'truck'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="btn-icon">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10M21 16V10a2 2 0 00-2-2h-3v8m3 0H9m12 0a2 2 0 01-2 2H5a2 2 0 01-2-2m0 0h3" />
+              </svg>
+              <svg *ngIf="transition.icon === 'archive-box'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="btn-icon">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+              </svg>
+              <svg *ngIf="transition.icon === 'arrow-path'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="btn-icon">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18" />
+              </svg>
+              <span class="btn-text">{{ transition.label }}</span>
+            </span>
+          </button>
+        </div>
+        <ng-template #noTransitions>
+          <div class="no-transitions-notice">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="notice-icon">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <p>Le document est dans son état final. Aucune transition supplémentaire n'est disponible.</p>
+          </div>
+        </ng-template>
+      </div>
+
+      <!-- Reason notes / Cancellation justification -->
+      <div class="reason-input-section" *ngIf="pendingStatusTarget">
+        <h4 class="section-title text-danger">Justification du changement ({{ getStatusDisplay(pendingStatusTarget) }}) :</h4>
+        <p class="reason-help-text">Veuillez indiquer le motif du refus ou de l'annulation de ce document.</p>
+        <textarea [(ngModel)]="statusChangeReason" 
+                  class="status-reason-area" 
+                  placeholder="Ex: Refus client pour motif tarifaire, erreur de saisie..."
+                  rows="3">
+        </textarea>
+        <div class="reason-actions">
+          <button class="btn-action-secondary" (click)="pendingStatusTarget = ''" style="margin-right: 8px;">Retour</button>
+          <button class="btn-action-danger" (click)="applyStatusChange(pendingStatusTarget)">Confirmer le changement</button>
+        </div>
+      </div>
+
+      <!-- Existing persistent reason display (read-only) -->
+      <div class="existing-reason-block" *ngIf="!pendingStatusTarget && statusChangeReason">
+        <h4 class="section-title">Motif enregistré :</h4>
+        <blockquote class="reason-quote">
+          "{{ statusChangeReason }}"
+        </blockquote>
+      </div>
+
+    </div>
+
+    <footer class="status-modal-footer">
+      <button class="btn-action-secondary" (click)="closeStatusModal()">Fermer</button>
     </footer>
   </div>
 </div>

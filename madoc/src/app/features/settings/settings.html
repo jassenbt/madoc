@@ -545,6 +545,35 @@
             </div>
           </div>
         </div>
+
+        <!-- Bypass Editing Toggle -->
+        <div class="letterhead-section" style="margin-top: 28px;">
+          <div class="letterhead-card" [class.letterhead-active]="bypassEditing">
+            <div class="letterhead-left">
+              <div class="letterhead-icon" [class.active]="bypassEditing">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h16.5a1.5 1.5 0 001.5-1.5V12a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 12v8.25a1.5 1.5 0 001.5 1.5z" />
+                </svg>
+              </div>
+              <div>
+                <p class="letterhead-title">Contourner le verrouillage de modification (Bypass Editing)</p>
+                <p class="letterhead-desc">Autoriser la modification et la suppression de tous les documents validés (non-brouillons) directement depuis les listes et les formulaires.</p>
+                <div class="letterhead-badge-row" *ngIf="bypassEditing">
+                  <span class="letterhead-badge">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" style="width:11px;height:11px;">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                    </svg>
+                    Verrou de modification désactivé
+                  </span>
+                </div>
+              </div>
+            </div>
+            <label class="switch" for="bypass_editing_toggle">
+              <input id="bypass_editing_toggle" type="checkbox" [(ngModel)]="bypassEditing">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
       </section>
 
       <!-- ═══════════════════════════════════════════════════════

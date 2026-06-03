@@ -60,9 +60,13 @@ export class InvoiceForm implements OnInit {
   editingDocId: number | null = null;
 
   parentInvoiceId: number | null = null;
+  bypassEditing: boolean = false;
 
   get isFormDisabled(): boolean {
-    return this.docType === 'invoice' && this.isEditing && this.status !== 'draft';
+    if (this.bypassEditing) {
+      return false;
+    }
+    return this.isEditing && this.status !== 'draft';
   }
 
   constructor(
@@ -80,6 +84,8 @@ export class InvoiceForm implements OnInit {
   }
 
   async ngOnInit() {
+    this.bypassEditing = localStorage.getItem('madoc_bypass_editing') === 'true';
+
     combineLatest([this.route.url, this.route.queryParams]).subscribe(async ([urlSegments, queryParams]) => {
       const fullUrl = this.router.url;
       const queryTargetType = queryParams['targetType'];

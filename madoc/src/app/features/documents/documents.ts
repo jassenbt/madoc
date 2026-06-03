@@ -46,6 +46,18 @@ export class Documents implements OnInit {
   yGridLines: any[] = [];
   hoveredIndex: number | null = null;
 
+  // New Dashboard States
+  topClients: any[] = [];
+  topSuppliers: any[] = [];
+  docTypeCounts: any[] = [];
+  backupStatus = {
+    gdriveConnected: false,
+    gdriveEmail: '',
+    autoBackupEnabled: false,
+    autoBackupInterval: 'daily',
+    lastBackup: 'Jamais'
+  };
+
   // Forms Binding Models
   newContact = { name: '', type: 'client' as 'client'|'supplier', tax_id: '', email: '', address: '' };
   newItem = { sku: '', description: '', price: 0, tax_rate_id: '20', type: 'good' as 'good'|'service', unit: '' };
@@ -68,11 +80,21 @@ export class Documents implements OnInit {
       this.journalEntries = await this.db.getJournalEntries();
       this.documents = await this.db.getDocuments();
 
+      this.loadBackupStatus();
       this.calculateKpis();
     } catch (e) {
       console.error('Failed to load SQLite databases:', e);
       this.toastService.error('Erreur lors du chargement des données : ' + e);
     }
+  }
+
+  loadBackupStatus() {
+    this.backupStatus.gdriveConnected = localStorage.getItem('madoc_gdrive_connected') === 'true';
+    this.backupStatus.gdriveEmail = localStorage.getItem('madoc_gdrive_email') || '';
+    this.backupStatus.autoBackupEnabled = localStorage.getItem('madoc_backup_auto_enabled') === 'true';
+    this.backupStatus.autoBackupInterval = localStorage.getItem('madoc_backup_auto_interval') || 'daily';
+    const lastTime = localStorage.getItem('madoc_backup_last_time');
+    this.backupStatus.lastBackup = lastTime ? new Date(lastTime).toLocaleDateString() : 'Jamais';
   }
 
   calculateKpis() {
@@ -102,6 +124,64 @@ export class Documents implements OnInit {
     this.kpis.payables = pay;
     this.kpis.itemsCount = this.items.length;
     this.kpis.contactsCount = this.contacts.length;
+
+    // Group documents by client/supplier for tops
+    const clientMap: Record<string, { amount: number; count: number }> = {};
+    const supplierMap: Record<string, { amount: number; count: number }> = {};
+    const typeCountMap: Record<string, number> = {
+      quote: 0,
+      bc: 0,
+      bl: 0,
+      invoice: 0,
+      purchase_order: 0,
+      receipt: 0,
+      bill: 0
+    };
+
+    for (const doc of this.documents) {
+      if (typeCountMap[doc.type] !== undefined) {
+        typeCountMap[doc.type]++;
+      }
+
+      if (!doc.contact_name) continue;
+
+      if (doc.type === 'invoice') {
+        if (!clientMap[doc.contact_name]) clientMap[doc.contact_name] = { amount: 0, count: 0 };
+        clientMap[doc.contact_name].amount += doc.total_amount || 0;
+        clientMap[doc.contact_name].count++;
+      } else if (doc.type === 'bill') {
+        if (!supplierMap[doc.contact_name]) supplierMap[doc.contact_name] = { amount: 0, count: 0 };
+        supplierMap[doc.contact_name].amount += doc.total_amount || 0;
+        supplierMap[doc.contact_name].count++;
+      }
+    }
+
+    this.topClients = Object.entries(clientMap)
+      .map(([name, data]) => ({ name, amount: data.amount, count: data.count }))
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 3);
+
+    this.topSuppliers = Object.entries(supplierMap)
+      .map(([name, data]) => ({ name, amount: data.amount, count: data.count }))
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 3);
+
+    const docTypeLabels: Record<string, { label: string; color: string }> = {
+      quote: { label: 'Devis', color: '#6366f1' },
+      bc: { label: 'Commandes Client', color: '#3b82f6' },
+      bl: { label: 'Bons de Livraison', color: '#10b981' },
+      invoice: { label: 'Factures de Vente', color: '#02343F' },
+      purchase_order: { label: 'Commandes Fournisseur', color: '#f59e0b' },
+      receipt: { label: 'Bons de Réception', color: '#ec4899' },
+      bill: { label: 'Factures d\'Achat', color: '#ef4444' }
+    };
+
+    this.docTypeCounts = Object.entries(typeCountMap).map(([type, count]) => ({
+      type,
+      count,
+      label: docTypeLabels[type]?.label || type,
+      color: docTypeLabels[type]?.color || '#cbd5e1'
+    }));
 
     // Load recent transactions (top 5 sorted by id DESC)
     this.recentDocuments = [...this.documents]

@@ -1,10 +1,11 @@
-﻿import { Component, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ToastService } from '../../core/services/toast.service';
 import pdfMake from 'pdfmake/build/pdfmake';
 import pdfFonts from 'pdfmake/build/vfs_fonts';
+import { invoke } from '@tauri-apps/api/core';
 
 // Register pdfMake fonts exactly as done in invoicing-list.ts
 let vfsObj = null;
@@ -152,6 +153,34 @@ export class HrDocuments implements OnInit {
       title: 'Certificat de Travail Légal',
       description: 'Attestation officielle remise au départ confirmant la période d\'emploi et le poste occupé.',
       category: 'depart'
+    },
+
+    // 5. Gestion - Documents supplémentaires
+    {
+      id: 'avertissement',
+      title: 'Lettre d\'Avertissement',
+      description: 'Courrier disciplinaire officiel adressant un avertissement écrit pour faute ou manquement professionnel.',
+      category: 'gestion'
+    },
+    {
+      id: 'attestation_salaire',
+      title: 'Attestation de Salaire',
+      description: 'Attestation officielle certifiant le salaire mensuel brut et net du salarié pour toute démarche administrative.',
+      category: 'gestion'
+    },
+    {
+      id: 'avenant_contrat',
+      title: 'Avenant au Contrat de Travail',
+      description: 'Modification contractuelle officielle du poste, de la rémunération ou des conditions de travail existantes.',
+      category: 'gestion'
+    },
+
+    // 6. Départ - Documents supplémentaires
+    {
+      id: 'lettre_recommandation',
+      title: 'Lettre de Recommandation',
+      description: 'Lettre professionnelle valorisant les qualités et compétences d\'un ancien collaborateur auprès de futurs employeurs.',
+      category: 'depart'
     }
   ];
 
@@ -206,7 +235,18 @@ export class HrDocuments implements OnInit {
     salaryDue: null,
     leavePay: null,
     severancePay: null,
-    totalAmount: null
+    totalAmount: null,
+    // New document form fields
+    warningReason: '',
+    warningDate: '',
+    warningType: 'Premier Avertissement',
+    attestationDate: '',
+    netSalary: null,
+    avenantDescription: '',
+    newSalary: null,
+    effectiveDate: '',
+    qualities: '',
+    recommendationDate: ''
   };
 
   // Dynamic rows for Note de Frais
@@ -214,6 +254,8 @@ export class HrDocuments implements OnInit {
     { date: '', description: '', amount: null }
   ];
   expenseTotalAmount: number = 0;
+  isGenerating: boolean = false;
+  touched: { [field: string]: boolean } = {};
 
   constructor(private toastService: ToastService) { }
 
@@ -360,11 +402,24 @@ export class HrDocuments implements OnInit {
       salaryDue: null,
       leavePay: null,
       severancePay: null,
-      totalAmount: null
+      totalAmount: null,
+      // New document form fields
+      warningReason: '',
+      warningDate: new Date().toISOString().split('T')[0],
+      warningType: 'Premier Avertissement',
+      attestationDate: new Date().toISOString().split('T')[0],
+      netSalary: null,
+      avenantDescription: '',
+      newSalary: null,
+      effectiveDate: '',
+      qualities: '',
+      recommendationDate: new Date().toISOString().split('T')[0]
     };
 
     this.expenseLines = [{ date: '', description: '', amount: null }];
     this.expenseTotalAmount = 0;
+    this.touched = {};
+    this.isGenerating = false;
   }
 
   isContractType(type: string | null): boolean {
@@ -444,8 +499,88 @@ export class HrDocuments implements OnInit {
       case 'certificat_travail':
         return !!(f.employeeName && f.employeeCin && f.startDate && f.endDate && f.jobTitle);
 
+      // New document types
+      case 'avertissement':
+        return !!(f.employeeName && f.employeeCin && f.jobTitle && f.warningReason && f.warningDate);
+
+      case 'attestation_salaire':
+        return !!(f.employeeName && f.employeeCin && f.jobTitle && f.monthlySalary && f.attestationDate);
+
+      case 'avenant_contrat':
+        return !!(f.employeeName && f.employeeCin && f.jobTitle && f.effectiveDate && f.avenantDescription);
+
+      case 'lettre_recommandation':
+        return !!(f.employeeName && f.employeeCin && f.jobTitle && f.recommendationDate);
+
       default:
         return false;
+    }
+  }
+
+  // ==========================================
+  // FORM UX HELPERS
+  // ==========================================
+
+  onFieldBlur(field: string) {
+    this.touched[field] = true;
+  }
+
+  isFieldInvalid(field: string): boolean {
+    if (!this.touched[field]) return false;
+    const val = this.formData[field];
+    return val === null || val === undefined || val === '';
+  }
+
+  getCategoryAccentColor(category: string): string {
+    switch (category) {
+      case 'embauche': return '#3b82f6';
+      case 'gestion': return '#10b981';
+      case 'conges': return '#f59e0b';
+      case 'depart': return '#8b5cf6';
+      default: return '#02343F';
+    }
+  }
+
+  generateAndOpen() {
+    this.executePdfGeneration('open');
+  }
+
+  generateAndDownload() {
+    this.executePdfGeneration('download');
+  }
+
+  private async executePdfGeneration(mode: 'open' | 'download') {
+    if (!this.validateForm()) {
+      this.toastService.error('Veuillez remplir tous les champs obligatoires.');
+      return;
+    }
+    this.isGenerating = true;
+    try {
+      const docDefinition = this.buildDocDefinition();
+      const safeName = (this.formData.employeeName || 'document').replace(/\s+/g, '_');
+      const filename = `${this.activeModalDocType}_${safeName}_${Date.now()}.pdf`;
+      const pdfDocGenerator = pdfMake.createPdf(docDefinition);
+      const buffer: ArrayBuffer = await (pdfDocGenerator as any).getBuffer();
+      const bytesArray = Array.from(new Uint8Array(buffer));
+      const customPath = localStorage.getItem('madoc_download_path') || undefined;
+
+      if (mode === 'open') {
+        await invoke('open_pdf_file', { bytes: bytesArray, filename });
+        this.toastService.success('PDF ouvert dans la visionneuse système.');
+      } else {
+        const filePath = await invoke<string>('save_pdf_file', { bytes: bytesArray, filename, customPath });
+        this.toastService.success('PDF enregistré dans vos Téléchargements.');
+        try {
+          const { openPath } = await import('@tauri-apps/plugin-opener');
+          await openPath(filePath);
+        } catch (_) { /* viewer open is best-effort */ }
+      }
+      this.closeModal();
+    } catch (e: any) {
+      console.error(e);
+      this.toastService.error('Erreur de génération PDF : ' + (e.message || e));
+    } finally {
+      this.isGenerating = false;
     }
   }
 
@@ -477,39 +612,52 @@ export class HrDocuments implements OnInit {
     return months[idx - 1] || 'Mois';
   }
 
-  // Build standard PDF Header & Letterhead
+  // Build standard PDF Header & Letterhead — with category accent bar
   buildLetterhead(): any {
     const c = this.companySettings;
+    const accentColor = this.getCategoryAccentColor(this.activeDocCategory);
     return [
+      // Colored top accent bar
+      {
+        canvas: [
+          { type: 'rect', x: 0, y: 0, w: 515, h: 4, color: accentColor }
+        ],
+        margin: [0, 0, 0, 10]
+      },
       {
         columns: [
-          // Logo text or base64 logo image
-          c.logoUrl ?
-            { image: c.logoUrl, width: 80 } :
-            { text: c.logoText || 'MADOC', fontSize: 24, bold: true, color: '#02343F', width: 'auto' },
-
-          // Company metadata
+          // Logo or brand text
+          c.logoUrl
+            ? { image: c.logoUrl, width: 72, margin: [0, 0, 0, 0] }
+            : {
+                stack: [
+                  { text: c.logoText || 'MADOC', fontSize: 20, bold: true, color: accentColor },
+                  { text: c.legalForm || '', fontSize: 7.5, color: '#94a3b8', margin: [0, 2, 0, 0] }
+                ],
+                width: 'auto'
+              },
+          // Company info block
           {
-            text: [
-              { text: `${c.name || 'Entreprise'}\n`, bold: true, fontSize: 13, color: '#02343F' },
-              { text: `${c.address || ''}\n`, fontSize: 9 },
-              { text: `Tél: ${c.phone || ''}  |  Email: ${c.email || ''}`, fontSize: 9 }
-            ],
-            alignment: 'right'
+            stack: [
+              { text: (c.name || 'Entreprise').toUpperCase(), bold: true, fontSize: 11, color: '#0f172a', alignment: 'right' },
+              { text: c.address || '', fontSize: 8, color: '#64748b', alignment: 'right', margin: [0, 2, 0, 0] },
+              { text: `Tél : ${c.phone || ''}   |   Email : ${c.email || ''}`, fontSize: 8, color: '#64748b', alignment: 'right', margin: [0, 2, 0, 0] },
+              { text: `ICE : ${c.ice || '---'}   |   I.F : ${c.taxId || '---'}`, fontSize: 7.5, color: '#94a3b8', alignment: 'right', margin: [0, 2, 0, 0] }
+            ]
           }
         ]
       },
       {
         canvas: [
-          { type: 'line', x1: 0, y1: 10, x2: 515, y2: 10, lineWidth: 1.5, strokeColor: '#02343F' }
+          { type: 'line', x1: 0, y1: 8, x2: 515, y2: 8, lineWidth: 0.5, strokeColor: '#e2e8f0' }
         ],
-        margin: [0, 5, 0, 20]
+        margin: [0, 4, 0, 18]
       }
     ];
   }
 
-  // Build Moroccan Legal IDs Footer
-  buildFooter(): any {
+  // Build Moroccan Legal IDs Footer with page numbers
+  buildFooter(currentPage: number = 1, pageCount: number = 1): any {
     const c = this.companySettings;
     return {
       stack: [
@@ -517,46 +665,41 @@ export class HrDocuments implements OnInit {
           canvas: [
             { type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 0.5, strokeColor: '#e2e8f0' }
           ],
-          margin: [0, 0, 0, 5]
+          margin: [0, 0, 0, 4]
         },
         {
-          text: `${c.name || ''} - ${c.legalForm || 'S.A.R.L'} au capital de ${c.capitalSocial || '10 000.00'} DHS\n` +
-            `R.C: ${c.rc || '-'} | Patente: ${c.tp || '-'} | I.F: ${c.taxId || '-'} | I.C.E: ${c.ice || '-'}\n` +
-            `RIB: ${c.rib || '-'}`,
-          alignment: 'center',
-          fontSize: 8,
-          color: '#64748b',
-          lineHeight: 1.3
+          columns: [
+            {
+              text: `${c.name || ''} — ${c.legalForm || 'S.A.R.L'} au capital de ${c.capitalSocial || '10 000.00'} DHS\n` +
+                `R.C : ${c.rc || '-'} | I.F : ${c.taxId || '-'} | I.C.E : ${c.ice || '-'}   |   RIB : ${c.rib || '-'}`,
+              alignment: 'center',
+              fontSize: 7.5,
+              color: '#94a3b8',
+              lineHeight: 1.35
+            }
+          ]
+        },
+        {
+          text: `Page ${currentPage} / ${pageCount}`,
+          alignment: 'right',
+          fontSize: 7.5,
+          color: '#cbd5e1',
+          margin: [0, 2, 0, 0]
         }
       ],
-      margin: [40, 0, 40, 20]
+      margin: [40, 8, 40, 0]
     };
   }
 
   generatePDF() {
-    if (!this.validateForm()) {
-      this.toastService.error('Veuillez remplir tous les champs obligatoires.');
-      return;
-    }
-
-    try {
-      this.toastService.success('Génération du PDF en cours...');
-      const docDefinition = this.buildDocDefinition();
-
-      const fileName = `${this.activeModalDocType}_${this.formData.employeeName.replace(/\s+/g, '_')}_${Date.now()}.pdf`;
-      pdfMake.createPdf(docDefinition).download(fileName);
-      this.toastService.success('PDF généré et téléchargé avec succès !');
-      this.closeModal();
-    } catch (e: any) {
-      console.error(e);
-      this.toastService.error('Erreur de génération PDF : ' + (e.message || e));
-    }
+    // Delegate to the new Tauri-native download method
+    this.generateAndDownload();
   }
 
   // Router for definitions
   buildDocDefinition(): any {
     const header = this.buildLetterhead();
-    const footer = (currentPage: number, pageCount: number) => this.buildFooter();
+    const footer = (currentPage: number, pageCount: number) => this.buildFooter(currentPage, pageCount);
 
     let content: any[] = [];
     const f = this.formData;
@@ -1310,30 +1453,288 @@ export class HrDocuments implements OnInit {
         content = [...header, { text: 'Document RH' }];
     }
 
+      // ==========================================
+      // LETTRE D'AVERTISSEMENT
+      // ==========================================
+      if (this.activeModalDocType === 'avertissement' && content.length <= 1) {
+        content = [
+          ...header,
+          { text: 'LETTRE D\'AVERTISSEMENT', style: 'docTitle' },
+          { text: `Fait \u00e0 ${city}, le ${this.formatFrenchDate(f.warningDate || todayStr)}`, style: 'metaDate' },
+
+          {
+            columns: [
+              { text: '' },
+              {
+                stack: [
+                  { text: 'DESTINATAIRE :\n', bold: true, fontSize: 10, color: '#475569' },
+                  { text: `M. / Mme\u00a0: ${f.employeeName}`, bold: true, fontSize: 11, margin: [0, 2, 0, 0] },
+                  { text: `C.I.N\u00a0: ${f.employeeCin}   |   Poste\u00a0: ${f.jobTitle}`, fontSize: 9, color: '#64748b', margin: [0, 2, 0, 0] }
+                ],
+                width: '55%',
+                margin: [0, 0, 0, 24]
+              }
+            ]
+          },
+
+          { text: `Objet\u00a0: ${f.warningType}`, bold: true, fontSize: 11, color: '#0f172a', margin: [0, 0, 0, 4] },
+          { text: 'Lettre remise en main propre contre d\u00e9charge / Courrier recommand\u00e9', italic: true, fontSize: 9, color: '#94a3b8', margin: [0, 0, 0, 20] },
+
+          {
+            text: [
+              `M. / Mme,\n\n`,
+              `Nous avons constat\u00e9 de votre part un manquement \u00e0 vos obligations professionnelles au sein de la soci\u00e9t\u00e9 ${c.name || ''}, et ce \u00e0 la date du ${this.formatFrenchDate(f.warningDate)}.\n\n`,
+              { text: 'Les faits reproch\u00e9s sont les suivants :\n', bold: true }
+            ],
+            style: 'paragraph'
+          },
+
+          {
+            text: f.warningReason,
+            fontSize: 10,
+            color: '#0f172a',
+            background: '#fef9c3',
+            margin: [16, 0, 16, 16],
+            lineHeight: 1.5,
+            alignment: 'justify'
+          },
+
+          {
+            text: [
+              `Ces agissements constituent une violation de vos obligations contractuelles et du r\u00e8glement int\u00e9rieur de l\u2019entreprise, conform\u00e9ment aux dispositions du Code du Travail marocain.\n\n`,
+              `Par la pr\u00e9sente, nous vous adressons formellement un `,
+              { text: f.warningType, bold: true, color: '#991b1b' },
+              `. Nous vous demandons de mettre fin imm\u00e9diatement \u00e0 ces comportements et de vous y conformer strictement.\n\n`,
+              `Sachez que toute r\u00e9cidive sera susceptible d\u2019entra\u00eener des sanctions disciplinaires plus s\u00e9v\u00e8res, pouvant aller jusqu\u2019au licenciement pour faute grave sans indemnit\u00e9 ni pr\u00e9avis.\n\n`,
+              `Nous esp\u00e9rons que ce rappel vous incitera \u00e0 corriger votre comportement pour le bien de notre collaboration.\n\n`,
+              `Veuillez agr\u00e9er, M. / Mme, nos salutations distingu\u00e9es.`
+            ],
+            style: 'paragraph',
+            lineHeight: 1.55
+          },
+
+          this.buildSignatureSection('Salari\u00e9(e) \u2014 Signature\n(Lu et pris connaissance)', 'Pour la Direction\n(Cachet et Signature)')
+        ];
+      }
+
+      // ==========================================
+      // ATTESTATION DE SALAIRE
+      // ==========================================
+      if (this.activeModalDocType === 'attestation_salaire' && content.length <= 1) {
+        content = [
+          ...header,
+          { text: 'ATTESTATION DE SALAIRE', style: 'docTitle' },
+          { text: `D\u00e9livr\u00e9e le ${this.formatFrenchDate(f.attestationDate || todayStr)}`, style: 'metaDate' },
+
+          {
+            text: [
+              { text: 'Nous soussign\u00e9s, la direction de la soci\u00e9t\u00e9 ', bold: true }, `${c.name || ''}, certifions par la pr\u00e9sente que :\n\n`,
+              { text: 'M. / Mme\u00a0: ', bold: true }, `${f.employeeName}\n`,
+              { text: 'Num\u00e9ro C.I.N\u00a0: ', bold: true }, `${f.employeeCin}\n`,
+              { text: 'Poste Occup\u00e9\u00a0: ', bold: true }, `${f.jobTitle}`,
+              f.startDate ? ['\n', { text: 'En poste depuis le\u00a0: ', bold: true }, this.formatFrenchDate(f.startDate)] : '',
+              `\n\nPerçoit une r\u00e9mun\u00e9ration mensuelle comme suit :`
+            ],
+            style: 'paragraph',
+            lineHeight: 1.7
+          },
+
+          {
+            table: {
+              widths: ['65%', '35%'],
+              body: [
+                [
+                  { text: 'Salaire Mensuel Brut', bold: true, fillColor: '#f1f5f9', margin: [6, 6, 6, 6] },
+                  { text: `${f.monthlySalary || 0}\u00a0DHS`, bold: true, alignment: 'right', fillColor: '#f1f5f9', margin: [6, 6, 6, 6], color: '#02343F' }
+                ],
+                [
+                  { text: 'Salaire Mensuel Net (estim\u00e9)', fillColor: '#ffffff', margin: [6, 6, 6, 6] },
+                  { text: f.netSalary ? `${f.netSalary}\u00a0DHS` : 'Non renseign\u00e9', alignment: 'right', fillColor: '#ffffff', margin: [6, 6, 6, 6] }
+                ]
+              ]
+            },
+            layout: {
+              hLineWidth: () => 1,
+              vLineWidth: () => 1,
+              hLineColor: () => '#e2e8f0',
+              vLineColor: () => '#e2e8f0'
+            },
+            margin: [0, 8, 0, 24]
+          },
+
+          {
+            text: `Cette attestation est \u00e9tablie \u00e0 la demande de l\u2019int\u00e9ress\u00e9(e) et lui est remise pour servir et valoir ce que de droit.`,
+            style: 'paragraph',
+            italic: true
+          },
+
+          { text: 'Pour la Soci\u00e9t\u00e9 / Direction g\u00e9n\u00e9rale\u00a0:', bold: true, alignment: 'right', margin: [0, 50, 0, 0] }
+        ];
+      }
+
+      // ==========================================
+      // AVENANT AU CONTRAT DE TRAVAIL
+      // ==========================================
+      if (this.activeModalDocType === 'avenant_contrat' && content.length <= 1) {
+        content = [
+          ...header,
+          { text: 'AVENANT AU CONTRAT DE TRAVAIL', style: 'docTitle' },
+          { text: `Fait \u00e0 ${city}, le ${this.formatFrenchDate(f.effectiveDate || todayStr)}`, style: 'metaDate' },
+
+          { text: 'ENTRE LES SOUSSIGN\u00c9S\u00a0:', style: 'sectionTitle' },
+          {
+            text: [
+              { text: 'La soci\u00e9t\u00e9\u00a0: ', bold: true }, `${c.name || ''}, ${c.legalForm || 'S.A.R.L'} au capital de ${c.capitalSocial || ''}, dont le si\u00e8ge social est situ\u00e9 \u00e0 ${c.address || ''}, repr\u00e9sent\u00e9e par son g\u00e9rant / repr\u00e9sentant l\u00e9gal.\n`,
+              { text: 'Ci-apr\u00e8s d\u00e9sign\u00e9e \u00abl\u2019Employeur\u00bb,', italic: true, bold: true }
+            ],
+            style: 'paragraph'
+          },
+          { text: 'ET\u00a0:', style: 'sectionTitle' },
+          {
+            text: [
+              { text: 'M. / Mme\u00a0: ', bold: true }, `${f.employeeName}, titulaire de la CIN n\u00b0 `,
+              { text: f.employeeCin, bold: true }, `.\n`,
+              { text: 'Ci-apr\u00e8s d\u00e9sign\u00e9(e) \u00able Salari\u00e9\u00bb,', italic: true, bold: true }
+            ],
+            style: 'paragraph'
+          },
+
+          { text: 'IL A \u00c9T\u00c9 CONVENU CE QUI SUIT\u00a0:', style: 'sectionTitle' },
+
+          {
+            text: [
+              { text: `Article 1\u00a0: Objet de l\u2019Avenant\n`, bold: true },
+              `Les parties conviennent de modifier les conditions du contrat de travail initial en qualit\u00e9 de `,
+              { text: f.jobTitle, bold: true },
+              `. Les modifications sont les suivantes\u00a0:\n\n`,
+              f.avenantDescription
+            ],
+            style: 'paragraph'
+          },
+
+          f.newSalary ? {
+            text: [
+              { text: `Article 2\u00a0: Nouvelle R\u00e9mun\u00e9ration\n`, bold: true },
+              `\u00c0 compter du `,
+              { text: this.formatFrenchDate(f.effectiveDate), bold: true },
+              `, la r\u00e9mun\u00e9ration mensuelle brute est port\u00e9e \u00e0 `,
+              { text: `${f.newSalary}\u00a0DHS`, bold: true },
+              ` (Dirhams marocains). Les pr\u00e9l\u00e8vements sociaux et fiscaux obligatoires demeurent applicables conform\u00e9ment \u00e0 la l\u00e9gislation en vigueur.`
+            ],
+            style: 'paragraph'
+          } : { text: '' },
+
+          {
+            text: `Toutes les autres clauses et conditions du contrat de travail initial, non affect\u00e9es par le pr\u00e9sent avenant, demeurent inchang\u00e9es et continuent \u00e0 produire leurs effets.`,
+            style: 'paragraph',
+            italic: true,
+            margin: [0, 0, 0, 20]
+          },
+
+          this.buildSignatureSection('Signature du Salari\u00e9\n(\u00abu et approuv\u00e9\u00bb)', 'Pour l\u2019Employeur\n(Cachet et Signature)')
+        ];
+      }
+
+      // ==========================================
+      // LETTRE DE RECOMMANDATION
+      // ==========================================
+      if (this.activeModalDocType === 'lettre_recommandation' && content.length <= 1) {
+        content = [
+          ...header,
+          { text: 'LETTRE DE RECOMMANDATION', style: 'docTitle' },
+          { text: `D\u00e9livr\u00e9e le ${this.formatFrenchDate(f.recommendationDate || todayStr)}`, style: 'metaDate' },
+
+          {
+            text: [
+              `\u00c0 qui de droit,\n\n`,
+              `Nous soussign\u00e9s, la direction de la soci\u00e9t\u00e9 `,
+              { text: c.name || '', bold: true },
+              `, avons le plaisir de recommander chaleureusement\u00a0:\n`
+            ],
+            style: 'paragraph',
+            lineHeight: 1.6
+          },
+
+          {
+            table: {
+              widths: ['100%'],
+              body: [
+                [{
+                  stack: [
+                    { text: `${f.employeeName}`, bold: true, fontSize: 13, color: '#02343F', alignment: 'center' },
+                    { text: `C.I.N\u00a0: ${f.employeeCin}   \u2014   Poste occup\u00e9\u00a0: ${f.jobTitle}`, fontSize: 9, color: '#64748b', alignment: 'center', margin: [0, 4, 0, 0] }
+                  ],
+                  margin: [10, 10, 10, 10],
+                  fillColor: '#f8fafc'
+                }]
+              ]
+            },
+            layout: {
+              hLineWidth: () => 1,
+              vLineWidth: () => 1,
+              hLineColor: () => '#e2e8f0',
+              vLineColor: () => '#e2e8f0'
+            },
+            margin: [0, 4, 0, 20]
+          },
+
+          (f.startDate || f.endDate) ? {
+            text: [
+              `M. / Mme ${f.employeeName} a fait partie de notre \u00e9quipe`,
+              f.startDate ? [` du `, { text: this.formatFrenchDate(f.startDate), bold: true }] : '',
+              f.endDate ? [` au `, { text: this.formatFrenchDate(f.endDate), bold: true }] : '',
+              `. Durant toute cette p\u00e9riode, il / elle a toujours fait preuve d\u2019un grand professionnalisme, d\u2019une rigueur exemplaire et d\u2019un sens aigu des responsabilit\u00e9s.`
+            ],
+            style: 'paragraph',
+            lineHeight: 1.5
+          } : { text: '' },
+
+          f.qualities ? {
+            text: [
+              { text: 'Qualit\u00e9s et comp\u00e9tences notables\u00a0:\n', bold: true },
+              f.qualities
+            ],
+            style: 'paragraph',
+            lineHeight: 1.5
+          } : { text: '' },
+
+          {
+            text: [
+              `Nous le / la recommandons sans r\u00e9serve \u00e0 tout employeur ou partenaire qui pourrait b\u00e9n\u00e9ficier de ses qualit\u00e9s professionnelles et humaines exceptionnelles.\n\n`,
+              `Cette lettre lui est remise pour servir et valoir ce que de droit.`
+            ],
+            style: 'paragraph',
+            lineHeight: 1.5
+          },
+
+          { text: 'Pour la Soci\u00e9t\u00e9 / Direction g\u00e9n\u00e9rale\u00a0:', bold: true, alignment: 'right', margin: [0, 50, 0, 0] }
+        ];
+      }
+
+
     return {
       content,
       footer,
       pageMargins: [40, 40, 40, 60],
       styles: {
         docTitle: {
-          fontSize: 16,
+          fontSize: 15,
           bold: true,
           alignment: 'center',
-          color: '#02343F',
-          margin: [0, 10, 0, 5],
-          decoration: 'underline'
+          color: '#0f172a',
+          margin: [0, 8, 0, 16]
         },
         metaDate: {
           fontSize: 9,
           alignment: 'right',
           color: '#64748b',
-          margin: [0, 0, 0, 25]
+          margin: [0, 0, 0, 22]
         },
         sectionTitle: {
           fontSize: 10,
           bold: true,
           color: '#02343F',
-          margin: [0, 12, 0, 6],
+          margin: [0, 14, 0, 6],
           textTransform: 'uppercase'
         },
         paragraph: {
@@ -1341,14 +1742,14 @@ export class HrDocuments implements OnInit {
           color: '#0f172a',
           margin: [0, 0, 0, 12],
           alignment: 'justify',
-          lineHeight: 1.45
+          lineHeight: 1.5
         },
         bulletParagraph: {
           fontSize: 10,
           color: '#0f172a',
           margin: [15, 0, 0, 8],
           alignment: 'justify',
-          lineHeight: 1.4
+          lineHeight: 1.45
         }
       },
       defaultStyle: {
@@ -1357,25 +1758,43 @@ export class HrDocuments implements OnInit {
     };
   }
 
-  // Double signatures columns layout
+  // Professional boxed dual-signature section
   buildSignatureSection(salariedText: string, employerText: string): any {
     return {
-      columns: [
-        {
-          stack: [
-            { text: salariedText, bold: true, fontSize: 9, alignment: 'center' },
-            { text: '\n\n\n\n___________________________', alignment: 'center', color: '#94a3b8' }
-          ],
-          width: '50%'
-        },
-        {
-          stack: [
-            { text: employerText, bold: true, fontSize: 9, alignment: 'center' },
-            { text: '\n\n\n\n___________________________', alignment: 'center', color: '#94a3b8' }
-          ],
-          width: '50%'
-        }
-      ],
+      table: {
+        widths: ['48%', '4%', '48%'],
+        body: [
+          [
+            {
+              stack: [
+                { text: salariedText, bold: true, fontSize: 9, alignment: 'center', color: '#475569' },
+                { text: '\n\n\n\n', fontSize: 6 },
+                { canvas: [{ type: 'line', x1: 20, y1: 0, x2: 170, y2: 0, lineWidth: 0.5, strokeColor: '#cbd5e1' }] },
+                { text: 'Date et Signature', fontSize: 7.5, alignment: 'center', color: '#94a3b8', italic: true, margin: [0, 4, 0, 0] }
+              ],
+              fillColor: '#f8fafc',
+              margin: [8, 12, 8, 12]
+            },
+            { text: '', border: [false, false, false, false] },
+            {
+              stack: [
+                { text: employerText, bold: true, fontSize: 9, alignment: 'center', color: '#475569' },
+                { text: '\n\n\n\n', fontSize: 6 },
+                { canvas: [{ type: 'line', x1: 20, y1: 0, x2: 170, y2: 0, lineWidth: 0.5, strokeColor: '#cbd5e1' }] },
+                { text: 'Date, Cachet et Signature', fontSize: 7.5, alignment: 'center', color: '#94a3b8', italic: true, margin: [0, 4, 0, 0] }
+              ],
+              fillColor: '#f8fafc',
+              margin: [8, 12, 8, 12]
+            }
+          ]
+        ]
+      },
+      layout: {
+        hLineWidth: (i: number, node: any) => 1,
+        vLineWidth: (i: number, node: any) => (i === 0 || i === node.table.widths.length) ? 1 : 0,
+        hLineColor: () => '#e2e8f0',
+        vLineColor: () => '#e2e8f0'
+      },
       margin: [0, 40, 0, 10]
     };
   }
