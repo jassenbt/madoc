@@ -2,7 +2,7 @@ mod db;
 
 use db::{
     Account, Contact, DbState, Document, DocumentDetails, DocumentLine, Item, JournalEntry,
-    JournalLine, ItemKpis, ContactKpis,
+    JournalLine, ItemKpis, ContactKpis, VatReport, Expense, ProfitLossReport,
 };
 use tauri::{command, Manager, State};
 
@@ -153,6 +153,54 @@ fn db_create_journal_entry(
 ) -> Result<JournalEntry, String> {
     let mut conn = state.0.lock().map_err(|e| e.to_string())?;
     db::create_journal_entry(&mut conn, entry, lines).map_err(|e| e.to_string())
+}
+
+// --- VAT Report Command ---
+
+#[command]
+fn db_get_vat_report(
+    state: State<'_, DbState>,
+    from: Option<String>,
+    to: Option<String>,
+) -> Result<VatReport, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    db::get_vat_report(&conn, from, to).map_err(|e| e.to_string())
+}
+
+// --- Expenses Commands ---
+
+#[command]
+fn db_get_expenses(state: State<'_, DbState>) -> Result<Vec<Expense>, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    db::get_expenses(&conn).map_err(|e| e.to_string())
+}
+
+#[command]
+fn db_create_expense(state: State<'_, DbState>, expense: Expense) -> Result<Expense, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    db::create_expense(&conn, expense).map_err(|e| e.to_string())
+}
+
+#[command]
+fn db_update_expense(state: State<'_, DbState>, expense: Expense) -> Result<(), String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    db::update_expense(&conn, expense).map_err(|e| e.to_string())
+}
+
+#[command]
+fn db_delete_expense(state: State<'_, DbState>, id: i64) -> Result<(), String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    db::delete_expense(&conn, id).map_err(|e| e.to_string())
+}
+
+#[command]
+fn db_get_profit_loss_report(
+    state: State<'_, DbState>,
+    from: Option<String>,
+    to: Option<String>,
+) -> Result<ProfitLossReport, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    db::get_profit_loss_report(&conn, from, to).map_err(|e| e.to_string())
 }
 
 #[command]
@@ -444,6 +492,12 @@ pub fn run() {
             db_create_account,
             db_get_journal_entries,
             db_create_journal_entry,
+            db_get_vat_report,
+            db_get_expenses,
+            db_create_expense,
+            db_update_expense,
+            db_delete_expense,
+            db_get_profit_loss_report,
             db_export_database,
             db_import_database,
             db_save_backup_file,

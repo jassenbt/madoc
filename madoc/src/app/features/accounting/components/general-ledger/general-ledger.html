@@ -1,0 +1,357 @@
+<div class="page-container">
+
+  <!-- ════ PAGE HEADER ════ -->
+  <header class="page-header">
+    <div class="header-titles">
+      <div class="header-title-row">
+        <div class="page-icon-wrap">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </div>
+        <div>
+          <h2>Grand Livre Général</h2>
+          <p>Historique complet de toutes les écritures comptables, classées chronologiquement.</p>
+        </div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-secondary" (click)="exportCsv()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        Exporter CSV
+      </button>
+      <button class="btn-primary" (click)="openNewEntryModal()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        Nouvelle écriture
+      </button>
+    </div>
+  </header>
+
+  <!-- ════ KPI CARDS ════ -->
+  <div class="kpi-grid">
+    <div class="kpi-card kpi-entries">
+      <div class="kpi-card-glow"></div>
+      <div class="kpi-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+        </svg>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Écritures au journal</span>
+        <span class="kpi-value">{{ entries.length }}</span>
+        <span class="kpi-sub">{{ filteredEntries.length }} affichées</span>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-debit">
+      <div class="kpi-card-glow"></div>
+      <div class="kpi-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+        </svg>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Total Débit</span>
+        <span class="kpi-value">{{ totalDebit | number:'1.2-2' }}</span>
+        <span class="kpi-sub">MAD</span>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-credit">
+      <div class="kpi-card-glow"></div>
+      <div class="kpi-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+        </svg>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Total Crédit</span>
+        <span class="kpi-value">{{ totalCredit | number:'1.2-2' }}</span>
+        <span class="kpi-sub">MAD</span>
+      </div>
+    </div>
+
+    <div class="kpi-card" [ngClass]="isBalanced ? 'kpi-balanced' : 'kpi-unbalanced'">
+      <div class="kpi-card-glow"></div>
+      <div class="kpi-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+        </svg>
+      </div>
+      <div class="kpi-info">
+        <span class="kpi-label">Équilibre</span>
+        <span class="kpi-value">{{ isBalanced ? 'Équilibré' : 'Déséquilibré' }}</span>
+        <span class="kpi-sub">{{ (totalDebit - totalCredit) | number:'1.2-2' }} MAD d'écart</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ FILTERS ════ -->
+  <div class="data-section">
+    <div class="filters-bar">
+      <div class="search-wrapper">
+        <svg xmlns="http://www.w3.org/2000/svg" class="search-icon" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input type="text" class="search-input" placeholder="Rechercher par libellé, date..." [(ngModel)]="searchTerm"
+          (input)="applyFilters()">
+      </div>
+
+      <div class="date-range-group">
+        <label class="filter-label">Du</label>
+        <input type="date" class="filter-date" [(ngModel)]="dateFrom" (change)="applyFilters()">
+        <label class="filter-label">au</label>
+        <input type="date" class="filter-date" [(ngModel)]="dateTo" (change)="applyFilters()">
+      </div>
+
+      <select class="filter-select" [(ngModel)]="accountFilter" (change)="applyFilters()">
+        <option [ngValue]="0">Tous les comptes</option>
+        <option *ngFor="let acc of accounts" [ngValue]="acc.id">
+          {{ acc.code }} – {{ acc.name }}
+        </option>
+      </select>
+
+      <button class="btn-ghost" (click)="clearFilters()" *ngIf="searchTerm || dateFrom || dateTo || accountFilter > 0">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        Réinitialiser
+      </button>
+
+      <div class="filter-count">
+        <span>{{ filteredEntries.length }} écriture{{ filteredEntries.length !== 1 ? 's' : '' }}</span>
+      </div>
+    </div>
+
+    <!-- ════ LEDGER TABLE ════ -->
+    <div class="ledger-list" *ngIf="filteredEntries.length > 0; else emptyState">
+      <div class="ledger-entry" *ngFor="let entry of filteredEntries" [class.expanded]="expandedEntryId === entry.id">
+
+        <!-- Entry Header Row -->
+        <div class="entry-header" (click)="toggleEntry(entry.id)">
+          <div class="entry-header-left">
+            <div class="entry-id-badge">#{{ entry.id }}</div>
+            <div class="entry-meta">
+              <span class="entry-date">{{ entry.date }}</span>
+              <span class="entry-desc">{{ entry.description || 'Écriture sans libellé' }}</span>
+            </div>
+          </div>
+          <div class="entry-header-right">
+            <div class="entry-amounts">
+              <div class="amount-pill debit-pill">
+                <span class="pill-label">Débit</span>
+                <span class="pill-value">{{ entryTotalDebit(entry) | number:'1.2-2' }}</span>
+              </div>
+              <div class="amount-pill credit-pill">
+                <span class="pill-label">Crédit</span>
+                <span class="pill-value">{{ entryTotalCredit(entry) | number:'1.2-2' }}</span>
+              </div>
+            </div>
+            <div class="entry-lines-count">{{ (entry.lines?.length ?? 0) }} ligne{{ (entry.lines?.length ?? 0) !== 1 ?
+              's' : '' }}</div>
+            <div class="expand-chevron" [class.rotated]="expandedEntryId === entry.id">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expanded Lines -->
+        <div class="entry-lines" *ngIf="expandedEntryId === entry.id">
+          <table class="lines-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Compte</th>
+                <th class="text-right">Débit (MAD)</th>
+                <th class="text-right">Crédit (MAD)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let line of entry.lines" class="line-row" [class.debit-row]="line.debit_amount > 0"
+                [class.credit-row]="line.credit_amount > 0">
+                <td><span class="account-code-badge">{{ line.account_code }}</span></td>
+                <td class="account-name-cell">{{ line.account_name }}</td>
+                <td class="text-right">
+                  <span class="debit-amount" *ngIf="line.debit_amount > 0">{{ line.debit_amount | number:'1.2-2'
+                    }}</span>
+                  <span class="zero-amount" *ngIf="line.debit_amount === 0">—</span>
+                </td>
+                <td class="text-right">
+                  <span class="credit-amount" *ngIf="line.credit_amount > 0">{{ line.credit_amount | number:'1.2-2'
+                    }}</span>
+                  <span class="zero-amount" *ngIf="line.credit_amount === 0">—</span>
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="totals-row">
+                <td colspan="2"><strong>Totaux</strong></td>
+                <td class="text-right"><strong class="debit-amount">{{ entryTotalDebit(entry) | number:'1.2-2'
+                    }}</strong></td>
+                <td class="text-right"><strong class="credit-amount">{{ entryTotalCredit(entry) | number:'1.2-2'
+                    }}</strong></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <ng-template #emptyState>
+      <div class="empty-state">
+        <div class="empty-icon-wrap">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </div>
+        <p class="empty-title">Aucune écriture trouvée</p>
+        <p class="empty-sub">Modifiez vos filtres ou créez une première écriture.</p>
+        <button class="btn-primary" (click)="openNewEntryModal()">+ Nouvelle écriture</button>
+      </div>
+    </ng-template>
+  </div>
+</div>
+
+<!-- ════ NEW ENTRY MODAL ════ -->
+<div class="modal-overlay" *ngIf="showNewEntryModal" (click)="closeNewEntryModal()">
+  <div class="modal-container" (click)="$event.stopPropagation()">
+    <header class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h3>Nouvelle écriture comptable</h3>
+          <p>Saisie en partie double — Débit doit égaler Crédit.</p>
+        </div>
+      </div>
+      <button class="modal-close-btn" (click)="closeNewEntryModal()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="modal-body">
+      <!-- Meta fields -->
+      <div class="form-row two-col">
+        <div class="form-group">
+          <label class="form-label">Date *</label>
+          <input type="date" class="form-input" [(ngModel)]="newEntryDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Libellé</label>
+          <input type="text" class="form-input" placeholder="Ex : Règlement facture #FA-2026-0001"
+            [(ngModel)]="newEntryDescription">
+        </div>
+      </div>
+
+      <!-- Lines table -->
+      <div class="lines-form-section">
+        <div class="lines-form-header">
+          <span class="lines-form-title">Lignes d'écriture</span>
+          <button class="btn-ghost-sm" (click)="addNewLine()">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Ajouter une ligne
+          </button>
+        </div>
+
+        <table class="lines-form-table">
+          <thead>
+            <tr>
+              <th>Compte</th>
+              <th class="text-right">Débit (MAD)</th>
+              <th class="text-right">Crédit (MAD)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let line of newEntryLines; let i = index">
+              <td>
+                <select class="form-select" [(ngModel)]="line.account_id">
+                  <option [ngValue]="0" disabled>Sélectionner un compte…</option>
+                  <option *ngFor="let acc of accounts" [ngValue]="acc.id">
+                    {{ acc.code }} – {{ acc.name }}
+                  </option>
+                </select>
+              </td>
+              <td>
+                <input type="number" class="form-input-num debit-input" min="0" step="0.01"
+                  [(ngModel)]="line.debit_amount" placeholder="0.00">
+              </td>
+              <td>
+                <input type="number" class="form-input-num credit-input" min="0" step="0.01"
+                  [(ngModel)]="line.credit_amount" placeholder="0.00">
+              </td>
+              <td>
+                <button class="btn-remove-line" (click)="removeLine(i)" [disabled]="newEntryLines.length <= 2"
+                  title="Supprimer cette ligne">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="totals-form-row">
+              <td><strong>Totaux</strong></td>
+              <td class="text-right">
+                <strong class="debit-amount">{{ newEntryTotalDebit | number:'1.2-2' }}</strong>
+              </td>
+              <td class="text-right">
+                <strong class="credit-amount">{{ newEntryTotalCredit | number:'1.2-2' }}</strong>
+              </td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <!-- Balance indicator -->
+        <div class="balance-indicator" [class.balanced]="newEntryIsBalanced"
+          [class.unbalanced]="!newEntryIsBalanced && newEntryTotalDebit > 0">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" *ngIf="newEntryIsBalanced" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" *ngIf="!newEntryIsBalanced" />
+          </svg>
+          <span *ngIf="newEntryIsBalanced">Écriture équilibrée — prête à enregistrer</span>
+          <span *ngIf="!newEntryIsBalanced && newEntryTotalDebit > 0">
+            Écart : {{ (newEntryTotalDebit - newEntryTotalCredit) | number:'1.2-2' }} MAD
+          </span>
+          <span *ngIf="newEntryTotalDebit === 0">Saisissez les montants ci-dessus</span>
+        </div>
+      </div>
+    </div>
+
+    <footer class="modal-footer">
+      <button class="btn-secondary" (click)="closeNewEntryModal()">Annuler</button>
+      <button class="btn-primary" (click)="submitNewEntry()" [disabled]="!newEntryIsBalanced">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+        Enregistrer l'écriture
+      </button>
+    </footer>
+  </div>
+</div>

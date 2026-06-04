@@ -1,0 +1,396 @@
+/* ═══════════════════════════════════════════════
+   Trial Balance — Styles
+   ═══════════════════════════════════════════════ */
+
+:host {
+  --primary:           #02343F;
+  --primary-dark:      #011a20;
+  --primary-gradient:  linear-gradient(135deg, #02343F, #045263);
+  --primary-glow:      rgba(2, 52, 63, 0.25);
+  --secondary:         #F0EDCC;
+
+  --debit-color:       #10b981;
+  --debit-bg:          rgba(16, 185, 129, 0.08);
+  --debit-border:      rgba(16, 185, 129, 0.2);
+
+  --credit-color:      #f43f5e;
+  --credit-bg:         rgba(244, 63, 94, 0.08);
+  --credit-border:     rgba(244, 63, 94, 0.2);
+
+  --asset-color:       #3b82f6;
+  --asset-bg:          rgba(59, 130, 246, 0.08);
+  --liability-color:   #f59e0b;
+  --liability-bg:      rgba(245, 158, 11, 0.08);
+  --revenue-color:     #10b981;
+  --revenue-bg:        rgba(16, 185, 129, 0.06);
+  --expense-color:     #ef4444;
+  --expense-bg:        rgba(239, 68, 68, 0.06);
+
+  --border:            #e2e8f0;
+  --bg-page:           #f8fafc;
+  --bg-card:           #ffffff;
+  --text-main:         #0f172a;
+  --text-muted:        #64748b;
+  --text-sub:          #94a3b8;
+
+  --radius-sm:         6px;
+  --radius-md:         10px;
+  --radius-lg:         14px;
+  --shadow-sm:         0 1px 3px rgba(0,0,0,0.07);
+  --shadow-md:         0 4px 16px rgba(0,0,0,0.08);
+}
+
+/* ─── Page Shell ─────────────────────────────── */
+.page-container {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-height: 100%;
+}
+
+/* ─── Header ─────────────────────────────────── */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.header-title-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.page-icon-wrap {
+  width: 48px;
+  height: 48px;
+  background: var(--primary-gradient);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px var(--primary-glow);
+  flex-shrink: 0;
+}
+.page-icon-wrap svg { width: 24px; height: 24px; color: var(--secondary); }
+
+.header-titles h2 { font-size: 1.6rem; font-weight: 700; color: var(--text-main); margin: 0 0 4px 0; letter-spacing: -0.02em; }
+.header-titles p  { font-size: 0.875rem; color: var(--text-muted); margin: 0; }
+
+.header-actions { display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
+
+/* ─── Buttons ────────────────────────────────── */
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-secondary:hover { background: #f1f5f9; border-color: #cbd5e1; }
+.btn-secondary svg { width: 16px; height: 16px; color: var(--text-muted); }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-ghost:hover { background: #f1f5f9; color: var(--text-main); }
+.btn-ghost svg { width: 14px; height: 14px; }
+
+/* ─── KPI Cards ──────────────────────────────── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+@media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px)  { .kpi-grid { grid-template-columns: 1fr; } }
+
+.kpi-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+
+.kpi-card-glow {
+  position: absolute;
+  top: -20px; right: -20px;
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.kpi-total-debit   { border-top: 3px solid var(--debit-color);   }
+.kpi-total-debit   .kpi-card-glow  { background: var(--debit-color);   }
+.kpi-total-debit   .kpi-icon { background: var(--debit-bg);   color: var(--debit-color);   }
+
+.kpi-total-credit  { border-top: 3px solid var(--credit-color);  }
+.kpi-total-credit  .kpi-card-glow  { background: var(--credit-color);  }
+.kpi-total-credit  .kpi-icon { background: var(--credit-bg);  color: var(--credit-color);  }
+
+.kpi-balanced   { border-top: 3px solid var(--debit-color);   }
+.kpi-balanced   .kpi-card-glow  { background: var(--debit-color);   }
+.kpi-balanced   .kpi-icon { background: rgba(16,185,129,0.1);  color: var(--debit-color);   }
+
+.kpi-unbalanced { border-top: 3px solid var(--credit-color);  }
+.kpi-unbalanced .kpi-card-glow  { background: var(--credit-color);  }
+.kpi-unbalanced .kpi-icon { background: rgba(244,63,94,0.1); color: var(--credit-color);  }
+
+.kpi-accounts   { border-top: 3px solid #8b5cf6; }
+.kpi-accounts   .kpi-card-glow  { background: #8b5cf6; }
+.kpi-accounts   .kpi-icon { background: rgba(139,92,246,0.1); color: #8b5cf6; }
+
+.kpi-icon {
+  width: 46px; height: 46px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.kpi-icon svg { width: 22px; height: 22px; }
+
+.kpi-info { display: flex; flex-direction: column; gap: 2px; }
+.kpi-label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.kpi-value { font-size: 1.45rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em; line-height: 1.2; }
+.kpi-sub   { font-size: 0.75rem; color: var(--text-sub); }
+
+/* ─── Filters Bar ────────────────────────────── */
+.filters-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+
+.filter-label-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+.filter-label-group svg { width: 16px; height: 16px; color: var(--primary); }
+
+.filter-label { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; }
+.filter-date {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.83rem;
+  color: var(--text-main);
+  background: var(--bg-page);
+}
+.filter-date:focus { outline: none; border-color: var(--primary); }
+
+.period-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.period-badge.active {
+  background: rgba(2, 52, 63, 0.08);
+  color: var(--primary);
+  border-color: rgba(2, 52, 63, 0.2);
+}
+
+/* ─── Balance Table ──────────────────────────── */
+.balance-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.balance-table-wrapper { overflow-x: auto; }
+
+.balance-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+/* Column widths */
+.col-code   { width: 90px; }
+.col-amount { width: 170px; }
+.col-net    { width: 170px; }
+.text-right { text-align: right; }
+
+/* Sticky header */
+.balance-table thead tr {
+  background: var(--primary-gradient);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.balance-table thead th {
+  padding: 14px 18px;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: rgba(240, 237, 204, 0.85);
+  white-space: nowrap;
+}
+.balance-table thead th.text-right { text-align: right; }
+
+/* ─── Group Header Rows ──────────────────────── */
+.group-header-row td {
+  padding: 0;
+}
+.group-header-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 18px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.group-type-icon {
+  width: 30px; height: 30px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.group-type-icon svg { width: 15px; height: 15px; }
+
+.group-asset     .group-header-content { background: var(--asset-bg);     color: var(--asset-color);     border-left: 4px solid var(--asset-color);     }
+.group-liability .group-header-content { background: var(--liability-bg); color: var(--liability-color); border-left: 4px solid var(--liability-color); }
+.group-revenue   .group-header-content { background: var(--revenue-bg);   color: var(--revenue-color);   border-left: 4px solid var(--revenue-color);   }
+.group-expense   .group-header-content { background: var(--expense-bg);   color: var(--expense-color);   border-left: 4px solid var(--expense-color);   }
+
+.type-icon-asset     { background: rgba(59, 130, 246, 0.15);  color: var(--asset-color);     }
+.type-icon-liability { background: rgba(245, 158, 11, 0.15);  color: var(--liability-color); }
+.type-icon-revenue   { background: rgba(16, 185, 129, 0.15);  color: var(--revenue-color);   }
+.type-icon-expense   { background: rgba(239, 68, 68, 0.15);   color: var(--expense-color);   }
+
+.group-label { flex: 1; }
+.group-account-count {
+  font-size: 0.7rem;
+  font-weight: 600;
+  opacity: 0.65;
+  background: rgba(255,255,255,0.4);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+/* ─── Account Lines ──────────────────────────── */
+.account-row td {
+  padding: 10px 18px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+.account-row:hover { background: #f8fafc; }
+.account-row:last-of-type td { border-bottom: none; }
+
+.inactive-row { opacity: 0.45; }
+.inactive-row:hover { opacity: 0.65; }
+
+.debit-dominant  { border-left: 3px solid var(--debit-color);  }
+.credit-dominant { border-left: 3px solid var(--credit-color); }
+
+.account-code-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--primary);
+  font-family: monospace;
+  white-space: nowrap;
+}
+
+.debit-amount  { font-weight: 700; color: var(--debit-color);  font-family: monospace; }
+.credit-amount { font-weight: 700; color: var(--credit-color); font-family: monospace; }
+.zero-amount   { color: var(--text-sub); }
+.net-positive  { font-weight: 700; color: var(--debit-color);  font-family: monospace; }
+.net-negative  { font-weight: 700; color: var(--credit-color); font-family: monospace; }
+
+/* ─── Subtotal Rows ──────────────────────────── */
+.subtotal-row td {
+  padding: 11px 18px;
+  font-size: 0.875rem;
+  border-top: 1px solid var(--border);
+}
+.subtotal-asset     td { background: rgba(59, 130, 246, 0.05); }
+.subtotal-liability td { background: rgba(245, 158, 11, 0.05); }
+.subtotal-revenue   td { background: rgba(16, 185, 129, 0.05); }
+.subtotal-expense   td { background: rgba(239, 68, 68, 0.05);  }
+
+/* ─── Grand Total Row ────────────────────────── */
+.grand-total-row td {
+  padding: 16px 18px;
+  border-top: 2px solid var(--primary);
+  background: linear-gradient(135deg, rgba(2,52,63,0.04), rgba(2,52,63,0.02));
+  font-size: 0.95rem;
+}
+
+.grand-debit  { font-size: 1rem; font-weight: 800; color: var(--debit-color);  font-family: monospace; }
+.grand-credit { font-size: 1rem; font-weight: 800; color: var(--credit-color); font-family: monospace; }
+
+.balance-status-badge {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.balance-status-badge.balanced {
+  background: var(--debit-bg);
+  color: var(--debit-color);
+  border: 1px solid var(--debit-border);
+}
+.balance-status-badge.unbalanced {
+  background: var(--credit-bg);
+  color: var(--credit-color);
+  border: 1px solid var(--credit-border);
+}

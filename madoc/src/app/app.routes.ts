@@ -137,6 +137,24 @@ export const routes: Routes = [
     loadComponent: () => import("./shared/components/coming-soon/coming-soon").then(m => m.ComingSoon)
   },
 
+  // Accounting — General Ledger & Trial Balance
+  {
+    path: "accounting/ledger",
+    loadComponent: () => import("./features/accounting/components/general-ledger/general-ledger").then(m => m.GeneralLedger)
+  },
+  {
+    path: "accounting/trial-balance",
+    loadComponent: () => import("./features/accounting/components/trial-balance/trial-balance").then(m => m.TrialBalance)
+  },
+  {
+    path: "accounting/vat-report",
+    loadComponent: () => import("./features/accounting/components/vat-report/vat-report").then(m => m.VatReport)
+  },
+  {
+    path: "accounting/expenses",
+    loadComponent: () => import("./features/accounting/components/expense-tracker/expense-tracker").then(m => m.ExpenseTracker)
+  },
+
   // Settings Page
   {
     path: "settings",

@@ -130,6 +130,45 @@ pub struct ContactTrendPoint {
     pub amount: f64,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VatPeriodEntry {
+    pub month: String,
+    pub tva_collected: f64,
+    pub tva_deductible: f64,
+    pub tva_net: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VatReport {
+    pub period_from: Option<String>,
+    pub period_to: Option<String>,
+    pub tva_collected: f64,
+    pub tva_deductible: f64,
+    pub tva_net: f64,
+    pub monthly_breakdown: Vec<VatPeriodEntry>,
+    pub invoice_count: i64,
+    pub bill_count: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Expense {
+    pub id: Option<i64>,
+    pub date: String,
+    pub description: String,
+    pub category: String,
+    pub amount: f64,
+    pub notes: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProfitLossReport {
+    pub total_revenue: f64,
+    pub total_cogs: f64,
+    pub total_expenses: f64,
+    pub gross_profit: f64,
+    pub net_profit: f64,
+}
+
 // --- Database Initialization and Schema ---
 
 pub fn init_db(
@@ -242,6 +281,18 @@ pub fn init_db(
             credit_amount REAL NOT NULL DEFAULT 0.0,
             FOREIGN KEY(journal_entry_id) REFERENCES journal_entries(id) ON DELETE CASCADE,
             FOREIGN KEY(account_id) REFERENCES accounts(id)
+        );",
+        [],
+    )?;
+
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS expenses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT NOT NULL,
+            description TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT 'other',
+            amount REAL NOT NULL DEFAULT 0.0,
+            notes TEXT
         );",
         [],
     )?;
@@ -1809,3 +1860,222 @@ pub fn get_contact_kpis(conn: &Connection, contact_id: i64) -> Result<ContactKpi
     })
 }
 
+// --- VAT Report ---
+
+pub fn get_vat_report(
+    conn: &Connection,
+    from: Option<String>,
+    to: Option<String>,
+) -> Result<VatReport> {
+    // TVA collectée: sum of tax_amount from invoice lines (non-draft, non-avoir)
+    let collected_query = "
+        SELECT COALESCE(SUM(dl.tax_amount), 0.0)
+        FROM document_lines dl
+        JOIN documents d ON dl.document_id = d.id
+        WHERE d.type = 'invoice' AND d.is_avoir = 0 AND d.status != 'draft'
+        AND (? IS NULL OR d.issue_date >= ?)
+        AND (? IS NULL OR d.issue_date <= ?)";
+    let tva_collected: f64 = conn
+        .query_row(collected_query, params![from, from, to, to], |r| r.get(0))
+        .unwrap_or(0.0);
+
+    // TVA déductible: sum of tax_amount from bill lines (non-draft)
+    let deductible_query = "
+        SELECT COALESCE(SUM(dl.tax_amount), 0.0)
+        FROM document_lines dl
+        JOIN documents d ON dl.document_id = d.id
+        WHERE d.type = 'bill' AND d.status != 'draft'
+        AND (? IS NULL OR d.issue_date >= ?)
+        AND (? IS NULL OR d.issue_date <= ?)";
+    let tva_deductible: f64 = conn
+        .query_row(deductible_query, params![from, from, to, to], |r| r.get(0))
+        .unwrap_or(0.0);
+
+    let tva_net = tva_collected - tva_deductible;
+
+    // Invoice count
+    let inv_count_query = "
+        SELECT COUNT(*) FROM documents
+        WHERE type = 'invoice' AND is_avoir = 0 AND status != 'draft'
+        AND (? IS NULL OR issue_date >= ?)
+        AND (? IS NULL OR issue_date <= ?)";
+    let invoice_count: i64 = conn
+        .query_row(inv_count_query, params![from, from, to, to], |r| r.get(0))
+        .unwrap_or(0);
+
+    // Bill count
+    let bill_count_query = "
+        SELECT COUNT(*) FROM documents
+        WHERE type = 'bill' AND status != 'draft'
+        AND (? IS NULL OR issue_date >= ?)
+        AND (? IS NULL OR issue_date <= ?)";
+    let bill_count: i64 = conn
+        .query_row(bill_count_query, params![from, from, to, to], |r| r.get(0))
+        .unwrap_or(0);
+
+    // Monthly breakdown — collected
+    let monthly_coll_sql = "
+        SELECT substr(d.issue_date, 1, 7) AS month,
+               COALESCE(SUM(dl.tax_amount), 0.0)
+        FROM document_lines dl
+        JOIN documents d ON dl.document_id = d.id
+        WHERE d.type = 'invoice' AND d.is_avoir = 0 AND d.status != 'draft'
+        AND (? IS NULL OR d.issue_date >= ?)
+        AND (? IS NULL OR d.issue_date <= ?)
+        GROUP BY month ORDER BY month ASC";
+    let mut stmt_coll = conn.prepare(monthly_coll_sql)?;
+    let coll_iter = stmt_coll.query_map(params![from, from, to, to], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, f64>(1)?))
+    })?;
+    let mut coll_map: std::collections::HashMap<String, f64> = std::collections::HashMap::new();
+    for row in coll_iter {
+        if let Ok((month, amt)) = row {
+            coll_map.insert(month, amt);
+        }
+    }
+
+    // Monthly breakdown — deductible
+    let monthly_ded_sql = "
+        SELECT substr(d.issue_date, 1, 7) AS month,
+               COALESCE(SUM(dl.tax_amount), 0.0)
+        FROM document_lines dl
+        JOIN documents d ON dl.document_id = d.id
+        WHERE d.type = 'bill' AND d.status != 'draft'
+        AND (? IS NULL OR d.issue_date >= ?)
+        AND (? IS NULL OR d.issue_date <= ?)
+        GROUP BY month ORDER BY month ASC";
+    let mut stmt_ded = conn.prepare(monthly_ded_sql)?;
+    let ded_iter = stmt_ded.query_map(params![from, from, to, to], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, f64>(1)?))
+    })?;
+    let mut ded_map: std::collections::HashMap<String, f64> = std::collections::HashMap::new();
+    for row in ded_iter {
+        if let Ok((month, amt)) = row {
+            ded_map.insert(month, amt);
+        }
+    }
+
+    // Merge months
+    let mut all_months: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for k in coll_map.keys() { all_months.insert(k.clone()); }
+    for k in ded_map.keys()  { all_months.insert(k.clone()); }
+    let mut months_sorted: Vec<String> = all_months.into_iter().collect();
+    months_sorted.sort();
+
+    let monthly_breakdown: Vec<VatPeriodEntry> = months_sorted.iter().map(|m| {
+        let c = *coll_map.get(m).unwrap_or(&0.0);
+        let d = *ded_map.get(m).unwrap_or(&0.0);
+        VatPeriodEntry {
+            month: m.clone(),
+            tva_collected: c,
+            tva_deductible: d,
+            tva_net: c - d,
+        }
+    }).collect();
+
+    Ok(VatReport {
+        period_from: from,
+        period_to: to,
+        tva_collected,
+        tva_deductible,
+        tva_net,
+        monthly_breakdown,
+        invoice_count,
+        bill_count,
+    })
+}
+
+// --- Expenses CRUD ---
+
+pub fn get_expenses(conn: &Connection) -> Result<Vec<Expense>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, date, description, category, amount, notes FROM expenses ORDER BY date DESC, id DESC"
+    )?;
+    let iter = stmt.query_map([], |r| {
+        Ok(Expense {
+            id:          Some(r.get(0)?),
+            date:        r.get(1)?,
+            description: r.get(2)?,
+            category:    r.get(3)?,
+            amount:      r.get(4)?,
+            notes:       r.get(5)?,
+        })
+    })?;
+    let mut list = Vec::new();
+    for e in iter { list.push(e?); }
+    Ok(list)
+}
+
+pub fn create_expense(conn: &Connection, exp: Expense) -> Result<Expense> {
+    conn.execute(
+        "INSERT INTO expenses (date, description, category, amount, notes) VALUES (?, ?, ?, ?, ?)",
+        params![exp.date, exp.description, exp.category, exp.amount, exp.notes],
+    )?;
+    let id = conn.last_insert_rowid();
+    Ok(Expense { id: Some(id), ..exp })
+}
+
+pub fn update_expense(conn: &Connection, exp: Expense) -> Result<()> {
+    conn.execute(
+        "UPDATE expenses SET date=?, description=?, category=?, amount=?, notes=? WHERE id=?",
+        params![exp.date, exp.description, exp.category, exp.amount, exp.notes, exp.id],
+    )?;
+    Ok(())
+}
+
+pub fn delete_expense(conn: &Connection, id: i64) -> Result<()> {
+    conn.execute("DELETE FROM expenses WHERE id=?", params![id])?;
+    Ok(())
+}
+
+// --- Profit & Loss Report ---
+
+pub fn get_profit_loss_report(
+    conn: &Connection,
+    from: Option<String>,
+    to: Option<String>,
+) -> Result<ProfitLossReport> {
+    // Revenue HT: sum of (qty * unit_price - discount) for invoice lines (non-draft, non-avoir)
+    let revenue_query = "
+        SELECT COALESCE(SUM((dl.quantity * dl.unit_price) - dl.discount), 0.0)
+        FROM document_lines dl
+        JOIN documents d ON dl.document_id = d.id
+        WHERE d.type = 'invoice' AND d.is_avoir = 0 AND d.status != 'draft'
+        AND (? IS NULL OR d.issue_date >= ?)
+        AND (? IS NULL OR d.issue_date <= ?)";
+    let total_revenue: f64 = conn
+        .query_row(revenue_query, params![from, from, to, to], |r| r.get(0))
+        .unwrap_or(0.0);
+
+    // COGS HT: sum of (qty * unit_price - discount) for bill lines (non-draft)
+    let cogs_query = "
+        SELECT COALESCE(SUM((dl.quantity * dl.unit_price) - dl.discount), 0.0)
+        FROM document_lines dl
+        JOIN documents d ON dl.document_id = d.id
+        WHERE d.type = 'bill' AND d.status != 'draft'
+        AND (? IS NULL OR d.issue_date >= ?)
+        AND (? IS NULL OR d.issue_date <= ?)";
+    let total_cogs: f64 = conn
+        .query_row(cogs_query, params![from, from, to, to], |r| r.get(0))
+        .unwrap_or(0.0);
+
+    // Non-stock expenses
+    let exp_query = "
+        SELECT COALESCE(SUM(amount), 0.0) FROM expenses
+        WHERE (? IS NULL OR date >= ?)
+        AND (? IS NULL OR date <= ?)";
+    let total_expenses: f64 = conn
+        .query_row(exp_query, params![from, from, to, to], |r| r.get(0))
+        .unwrap_or(0.0);
+
+    let gross_profit = total_revenue - total_cogs;
+    let net_profit   = gross_profit - total_expenses;
+
+    Ok(ProfitLossReport {
+        total_revenue,
+        total_cogs,
+        total_expenses,
+        gross_profit,
+        net_profit,
+    })
+}

@@ -113,6 +113,41 @@ export interface JournalLine {
   credit_amount: number;
 }
 
+export interface VatPeriodEntry {
+  month: string;
+  tva_collected: number;
+  tva_deductible: number;
+  tva_net: number;
+}
+
+export interface VatReport {
+  period_from?: string;
+  period_to?: string;
+  tva_collected: number;
+  tva_deductible: number;
+  tva_net: number;
+  monthly_breakdown: VatPeriodEntry[];
+  invoice_count: number;
+  bill_count: number;
+}
+
+export interface Expense {
+  id?: number;
+  date: string;
+  description: string;
+  category: string;
+  amount: number;
+  notes?: string;
+}
+
+export interface ProfitLossReport {
+  total_revenue: number;
+  total_cogs: number;
+  total_expenses: number;
+  gross_profit: number;
+  net_profit: number;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -202,6 +237,32 @@ export class DbService {
 
   async createJournalEntry(entry: JournalEntry, lines: JournalLine[]): Promise<JournalEntry> {
     return invoke<JournalEntry>('db_create_journal_entry', { entry, lines });
+  }
+
+  // --- VAT Report ---
+  async getVatReport(from?: string, to?: string): Promise<VatReport> {
+    return invoke<VatReport>('db_get_vat_report', { from: from ?? null, to: to ?? null });
+  }
+
+  // --- Expenses ---
+  async getExpenses(): Promise<Expense[]> {
+    return invoke<Expense[]>('db_get_expenses');
+  }
+
+  async createExpense(expense: Expense): Promise<Expense> {
+    return invoke<Expense>('db_create_expense', { expense });
+  }
+
+  async updateExpense(expense: Expense): Promise<void> {
+    return invoke<void>('db_update_expense', { expense });
+  }
+
+  async deleteExpense(id: number): Promise<void> {
+    return invoke<void>('db_delete_expense', { id });
+  }
+
+  async getProfitLossReport(from?: string, to?: string): Promise<ProfitLossReport> {
+    return invoke<ProfitLossReport>('db_get_profit_loss_report', { from: from ?? null, to: to ?? null });
   }
 
   // --- Database Sync & Backup ---
