@@ -6,7 +6,13 @@
       <p>{{ pageSubtitle }}</p>
     </div>
     <div class="header-actions">
-      <button class="btn-secondary">Exporter CSV</button>
+      <button class="btn-secondary" (click)="exportCsv()" [disabled]="filteredDocuments.length === 0">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 16px; height: 16px; margin-right: 6px; display: inline-block; vertical-align: middle;">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        Exporter CSV
+      </button>
       <button class="btn-primary" [routerLink]="newLink">
         {{ newButtonText }}
       </button>
@@ -151,6 +157,20 @@
         <option value="declined" *ngIf="docType === 'quote'">Refusé</option>
         <option value="delivered" *ngIf="docType === 'bl' || docType === 'receipt'">Livré / Réceptionné</option>
       </select>
+
+      <div class="date-range-group">
+        <span class="filter-label">Du</span>
+        <input type="date" class="filter-date" [(ngModel)]="dateFrom" (change)="filterDocuments()">
+        <span class="filter-label">au</span>
+        <input type="date" class="filter-date" [(ngModel)]="dateTo" (change)="filterDocuments()">
+      </div>
+
+      <button class="btn-ghost" (click)="clearFilters()" *ngIf="hasActiveFilters">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 14px; height: 14px;">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        Réinitialiser
+      </button>
 
       <div class="filter-count" *ngIf="filteredDocuments.length > 0">
         <span>{{ filteredDocuments.length }} document{{ filteredDocuments.length > 1 ? 's' : '' }}</span>

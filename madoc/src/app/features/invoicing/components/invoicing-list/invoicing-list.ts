@@ -57,6 +57,8 @@ export class InvoicingList implements OnInit {
 
   searchTerm: string = '';
   statusFilter: string = 'all';
+  dateFrom: string = '';
+  dateTo: string = '';
 
   isConfirmModalOpen = false;
   confirmModalTitle = '';
@@ -360,8 +362,23 @@ export class InvoicingList implements OnInit {
 
       const matchesStatus = this.statusFilter === 'all' || doc.status === this.statusFilter;
 
-      return matchesSearch && matchesStatus;
+      const matchesDateFrom = !this.dateFrom || (doc.issue_date && doc.issue_date >= this.dateFrom);
+      const matchesDateTo = !this.dateTo || (doc.issue_date && doc.issue_date <= this.dateTo);
+
+      return matchesSearch && matchesStatus && matchesDateFrom && matchesDateTo;
     });
+  }
+
+  clearFilters() {
+    this.searchTerm = '';
+    this.statusFilter = 'all';
+    this.dateFrom = '';
+    this.dateTo = '';
+    this.filterDocuments();
+  }
+
+  get hasActiveFilters(): boolean {
+    return !!this.searchTerm || this.statusFilter !== 'all' || !!this.dateFrom || !!this.dateTo;
   }
 
   getStatusDisplay(status: string): string {
@@ -532,6 +549,59 @@ export class InvoicingList implements OnInit {
       console.error('Error finding parent invoice by reference:', e);
     }
     return null;
+  }
+
+  exportCsv() {
+    const isAchat = ['purchase_order', 'receipt', 'bill'].includes(this.docType);
+    const partnerLabel = isAchat ? 'Fournisseur' : 'Client';
+    const docTypeLabel = this.docType === 'invoice' ? 'Factures' :
+      this.docType === 'quote' ? 'Devis' :
+      this.docType === 'bl' ? 'Bons de Livraison' :
+      this.docType === 'bc' ? 'Bons de Commande' :
+      this.docType === 'purchase_order' ? 'Commandes Fournisseurs' :
+      this.docType === 'receipt' ? 'Bons de Réception' :
+      this.docType === 'bill' ? 'Factures Achat' : 'Documents';
+
+    const rows: string[] = [
+      `N° Document,${partnerLabel},Date,Montant TTC (MAD),Statut`
+    ];
+
+    for (const doc of this.filteredDocuments) {
+      const docNum = this.formatDocNumber(doc.type, doc.id, doc.is_avoir, doc.status, doc.doc_number);
+      rows.push([
+        `"${docNum}"`,
+        `"${(doc.contact_name || '').replace(/"/g, '""')}"`,
+        doc.issue_date || '',
+        (doc.total_amount || 0).toFixed(2),
+        `"${this.getStatusDisplay(doc.status)}"`,
+      ].join(','));
+    }
+
+    const csvContent = rows.join('\n');
+    const bytes = new TextEncoder().encode(csvContent);
+    const bytesArray = Array.from(bytes);
+    const filename = `${docTypeLabel.toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().substring(0, 10)}.csv`;
+    const customPath = localStorage.getItem('madoc_download_path') || undefined;
+
+    this.toastService.success('Exportation du fichier CSV en cours...');
+
+    invoke<string>('save_pdf_file', { bytes: bytesArray, filename, customPath })
+      .then(async (filePath) => {
+        const folderMsg = customPath ? 'dans le dossier sélectionné' : 'dans vos Téléchargements';
+        this.toastService.success(`Fichier CSV enregistré ${folderMsg}.`);
+        try {
+          const { openPath } = await import('@tauri-apps/plugin-opener');
+          await openPath(filePath);
+          this.toastService.success('Ouverture du fichier CSV...');
+        } catch (openErr) {
+          console.error('Failed to open CSV after download:', openErr);
+        }
+      })
+      .catch((err: any) => {
+        console.error('Failed to save CSV:', err);
+        const errMsg = err.message || err.toString() || JSON.stringify(err);
+        this.toastService.error(`Erreur lors de l'enregistrement du CSV: ${errMsg}`);
+      });
   }
 
   getWorkflowSteps(docType: string): string[] {

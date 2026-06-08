@@ -5,6 +5,13 @@
        <p>Consultez et gérez vos produits physiques et services facturables.</p>
      </div>
      <div class="header-actions">
+       <button class="btn-secondary" (click)="exportCsv()" [disabled]="items.length === 0">
+         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 16px; height: 16px; margin-right: 6px; display: inline-block; vertical-align: middle;">
+           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+             d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+         </svg>
+         Exporter CSV
+       </button>
        <button class="btn-primary" (click)="toggleForm()">
          {{ showForm ? 'Fermer le formulaire' : '+ Nouveau Produit / Service' }}
        </button>

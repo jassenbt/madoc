@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import { invoke } from '@tauri-apps/api/core';
 import { DbService, Contact } from '../../../../core/services/db.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ConfirmModal } from '../../../../shared/components/confirm-modal/confirm-modal';
@@ -202,5 +203,48 @@ export class ContactList implements OnInit {
   onCancelDelete() {
     this.isConfirmModalOpen = false;
     this.confirmContactToDelete = null;
+  }
+
+  exportCsv() {
+    const typeLabel = this.contactType === 'client' ? 'clients' : 'fournisseurs';
+    const rows: string[] = [
+      'Nom / Raison Sociale,Email,Identifiant Fiscal (IF),ICE,Adresse'
+    ];
+
+    for (const c of this.filteredContacts) {
+      rows.push([
+        `"${(c.name || '').replace(/"/g, '""')}"`,
+        `"${(c.email || '').replace(/"/g, '""')}"`,
+        c.tax_id || '',
+        c.ice || '',
+        `"${(c.address || '').replace(/"/g, '""')}"`,
+      ].join(','));
+    }
+
+    const csvContent = rows.join('\n');
+    const bytes = new TextEncoder().encode(csvContent);
+    const bytesArray = Array.from(bytes);
+    const filename = `${typeLabel}-${new Date().toISOString().substring(0, 10)}.csv`;
+    const customPath = localStorage.getItem('madoc_download_path') || undefined;
+
+    this.toastService.success('Exportation du fichier CSV en cours...');
+
+    invoke<string>('save_pdf_file', { bytes: bytesArray, filename, customPath })
+      .then(async (filePath) => {
+        const folderMsg = customPath ? 'dans le dossier sélectionné' : 'dans vos Téléchargements';
+        this.toastService.success(`Fichier CSV enregistré ${folderMsg}.`);
+        try {
+          const { openPath } = await import('@tauri-apps/plugin-opener');
+          await openPath(filePath);
+          this.toastService.success('Ouverture du fichier CSV...');
+        } catch (openErr) {
+          console.error('Failed to open CSV after download:', openErr);
+        }
+      })
+      .catch((err: any) => {
+        console.error('Failed to save CSV:', err);
+        const errMsg = err.message || err.toString() || JSON.stringify(err);
+        this.toastService.error(`Erreur lors de l'enregistrement du CSV: ${errMsg}`);
+      });
   }
 }

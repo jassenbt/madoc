@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { invoke } from '@tauri-apps/api/core';
 import { DbService, Account, JournalEntry } from '../../../../core/services/db.service';
 import { ToastService } from '../../../../core/services/toast.service';
 
@@ -174,12 +175,30 @@ export class TrialBalance implements OnInit {
       this.totalNet.toFixed(2),
     ].join(','));
 
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `balance-generale-${new Date().toISOString().substring(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const csvContent = rows.join('\n');
+    const bytes = new TextEncoder().encode(csvContent);
+    const bytesArray = Array.from(bytes);
+    const filename = `balance-generale-${new Date().toISOString().substring(0, 10)}.csv`;
+    const customPath = localStorage.getItem('madoc_download_path') || undefined;
+
+    this.toastService.success('Exportation du fichier CSV en cours...');
+
+    invoke<string>('save_pdf_file', { bytes: bytesArray, filename, customPath })
+      .then(async (filePath) => {
+        const folderMsg = customPath ? 'dans le dossier sélectionné' : 'dans vos Téléchargements';
+        this.toastService.success(`Fichier CSV enregistré ${folderMsg}.`);
+        try {
+          const { openPath } = await import('@tauri-apps/plugin-opener');
+          await openPath(filePath);
+          this.toastService.success('Ouverture du fichier CSV...');
+        } catch (openErr) {
+          console.error('Failed to open CSV after download:', openErr);
+        }
+      })
+      .catch((err: any) => {
+        console.error('Failed to save CSV:', err);
+        const errMsg = err.message || err.toString() || JSON.stringify(err);
+        this.toastService.error(`Erreur lors de l'enregistrement du CSV: ${errMsg}`);
+      });
   }
 }
