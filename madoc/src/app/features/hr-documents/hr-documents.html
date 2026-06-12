@@ -7,8 +7,8 @@
       </svg>
     </div>
     <div class="header-titles">
-      <h2>Générateur de Documents RH</h2>
-      <p>Créez, remplissez et générez des documents administratifs et RH officiels au format PDF en quelques secondes.</p>
+      <h2>Centre de Documents</h2>
+      <p>Créez, remplissez et générez tous les documents dont votre entreprise a besoin — RH, commercial, juridique, fiscal et courriers — au format PDF en quelques secondes.</p>
     </div>
   </div>
 
@@ -17,10 +17,10 @@
     <button *ngFor="let cat of categories" 
             class="tab-btn" 
             [class.active]="activeCategory === cat.id"
-            [class]="cat.id"
+            [ngClass]="cat.group"
             (click)="setActiveCategory(cat.id)">
       <span class="tab-label">{{ cat.label }}</span>
-      <span class="tab-badge">{{ getDocCountByCategory(cat.id) }}</span>
+      <span class="tab-badge" *ngIf="cat.id !== 'personnalise'">{{ getDocCountByCategory(cat.id) }}</span>
     </button>
   </div>
 
@@ -33,17 +33,19 @@
          (click)="openModal(doc.id)">
       
       <div class="card-header-icon">
-        <!-- Dynamic Category-specific Icon -->
-        <svg *ngIf="doc.category === 'embauche'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <!-- Emoji icon for new categories -->
+        <span *ngIf="doc.icon" style="font-size: 1.5rem; line-height: 1;">{{ doc.icon }}</span>
+        <!-- SVG icons for original HR categories -->
+        <svg *ngIf="!doc.icon && doc.category === 'embauche'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
         </svg>
-        <svg *ngIf="doc.category === 'gestion'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg *ngIf="!doc.icon && doc.category === 'gestion'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
         </svg>
-        <svg *ngIf="doc.category === 'conges'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg *ngIf="!doc.icon && doc.category === 'conges'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
         </svg>
-        <svg *ngIf="doc.category === 'depart'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg *ngIf="!doc.icon && doc.category === 'depart'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
         </svg>
       </div>
@@ -60,6 +62,84 @@
     </div>
   </div>
 
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- CUSTOM DOCUMENT BUILDER PANEL (Rédaction Libre tab) -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div class="custom-builder-panel" *ngIf="activeCategory === 'personnalise'">
+    <div class="builder-panel-header">
+      <div class="builder-panel-header-icon">✍️</div>
+      <div>
+        <h3>Rédaction Libre</h3>
+        <p>Rédigez un document personnalisé : lettre formelle, mémo interne, rapport ou document vide. Variables dynamiques disponibles.</p>
+      </div>
+    </div>
+
+    <div class="builder-body">
+      <!-- LEFT: Mode + Settings -->
+      <div class="builder-left">
+        <div>
+          <div class="builder-section-label">Type de document</div>
+          <div class="mode-grid">
+            <div *ngFor="let m of customModes"
+                 class="mode-card" [class.selected]="customMode === m.id"
+                 (click)="setCustomMode(m.id)">
+              <span class="mode-card-icon">{{ m.icon }}</span>
+              <span class="mode-card-label">{{ m.label }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="builder-section-label">Titre du document (optionnel)</div>
+          <input class="form-input" type="text" placeholder="Ex: CONTRAT DE PRESTATION" [(ngModel)]="customTitle" />
+        </div>
+
+        <div>
+          <div class="builder-section-label">Objet</div>
+          <input class="form-input" type="text" placeholder="Objet du document" [(ngModel)]="customSubject" />
+        </div>
+
+        <div *ngIf="customMode === 'lettre'">
+          <div class="builder-section-label">Destinataire</div>
+          <input class="form-input" type="text" placeholder="Nom du destinataire" [(ngModel)]="customRecipientName" style="margin-bottom: 8px" />
+          <input class="form-input" type="text" placeholder="Adresse du destinataire" [(ngModel)]="customRecipientAddress" />
+        </div>
+
+        <div>
+          <div class="builder-section-label">Référence (optionnel)</div>
+          <input class="form-input" type="text" placeholder="Réf. / N° dossier" [(ngModel)]="customRef" />
+        </div>
+
+        <div>
+          <div class="builder-section-label">Variables dynamiques</div>
+          <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0 0 8px;">Cliquez pour insérer dans le corps :</p>
+          <div class="variable-chips">
+            <span *ngFor="let v of templateVariables" class="var-chip" (click)="insertVariable(v)">{{ v }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Body textarea -->
+      <div class="builder-right">
+        <div class="builder-section-label">Corps du document</div>
+        <textarea id="custom-body-ta" class="builder-textarea" [(ngModel)]="customBody"
+                  placeholder="Rédigez le contenu de votre document ici...
+
+Utilisez les variables dynamiques du panneau de gauche pour insérer automatiquement les informations de votre société."></textarea>
+      </div>
+    </div>
+
+    <div class="builder-footer">
+      <button class="btn btn-secondary" (click)="resetCustomBuilder()">🔄 Réinitialiser</button>
+      <button class="btn btn-primary" [disabled]="isCustomGenerating || !customBody.trim()" (click)="generateCustomDocument('open')">
+        <span *ngIf="!isCustomGenerating">👁️ Aperçu PDF</span>
+        <span *ngIf="isCustomGenerating">⏳ Génération...</span>
+      </button>
+      <button class="btn btn-success" [disabled]="isCustomGenerating || !customBody.trim()" (click)="generateCustomDocument('download')">
+        📥 Télécharger PDF
+      </button>
+    </div>
+  </div>
   <!-- Dynamic Modal Overlay Form System -->
   <div class="modal-overlay" *ngIf="activeModalDocType" (click)="closeModal()">
     <div class="modal-content" (click)="$event.stopPropagation()" 
@@ -86,6 +166,22 @@
 
       <!-- Modal Body (Dynamic Forms) -->
       <div class="modal-body">
+        
+        <!-- Universal Contact Auto-Fill Context Panel -->
+        <div class="context-auto-fill-panel" *ngIf="contacts.length > 0">
+          <div class="context-header">
+            <span class="context-icon">👥</span>
+            <span class="context-text">Remplissage rapide :</span>
+          </div>
+          <div class="context-select-wrapper">
+            <select class="context-select" (change)="onContactSelect($event)">
+              <option value="">-- Sélectionner un contact existant (Client, Partenaire, Collaborateur...) --</option>
+              <option *ngFor="let contact of contacts" [value]="contact.id">
+                {{ contact.name }} ({{ contact.category || 'Client' }}) — ICE/IF: {{ contact.ice || contact.tax_id || 'N/A' }}
+              </option>
+            </select>
+          </div>
+        </div>
         
         <!-- ============================================ -->
         <!-- 1. CDI / CDD / ANAPEC CONTRACT FORM -->
@@ -309,6 +405,23 @@
           </div>
 
           <div class="form-section-title">Lignes de Dépenses</div>
+          
+          <!-- Expense Import Context Panel -->
+          <div class="context-auto-fill-panel" *ngIf="dbExpenses.length > 0">
+            <div class="context-header">
+              <span class="context-icon">📥</span>
+              <span class="context-text">Dépenses enregistrées :</span>
+            </div>
+            <div class="context-select-wrapper">
+              <select class="context-select" (change)="onImportExpenseSelect($event)">
+                <option value="">-- Sélectionner une dépense à ajouter à la note de frais --</option>
+                <option *ngFor="let exp of dbExpenses" [value]="exp.id">
+                  {{ exp.date }} — [{{ exp.category }}] {{ exp.description }} ({{ exp.amount | number:'1.2-2' }} DHS)
+                </option>
+              </select>
+            </div>
+          </div>
+
           <div class="expenses-table-container">
             <table class="expenses-table">
               <thead>
@@ -763,6 +876,856 @@
               <label>Qualités et Compétences Clés (Optionnel)</label>
               <textarea class="form-control" rows="3" [(ngModel)]="formData.qualities"
                 placeholder="Ex: Rigueur, leadership, maîtrise des outils digitaux, sens de l'initiative..."></textarea>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- COMMERCIAL — ATTESTATION DE BONNE EXECUTION -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'attestation_bonne_execution'">
+          <div class="form-section-title">✅ Attestation de Bonne Exécution</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom du Prestataire <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: SARL InnovTech ou Youssef Alami">
+            </div>
+            <div class="form-group">
+              <label>Date de l'Attestation <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.attestationDate"
+                (blur)="onFieldBlur('attestationDate')" [class.invalid]="isFieldInvalid('attestationDate')">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Description de la Prestation Réalisée <span class="required">*</span></label>
+              <textarea class="form-control" rows="3" [(ngModel)]="formData.warningReason"
+                (blur)="onFieldBlur('warningReason')" [class.invalid]="isFieldInvalid('warningReason')"
+                placeholder="Ex: Développement du site e-commerce et de l'application mobile de la société."></textarea>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- COMMERCIAL — ACCORD DE PARTENARIAT -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'accord_partenariat'">
+          <div class="form-section-title">🤝 Accord de Partenariat Commercial</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom du Partenaire (Partie B) <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Société Maroc Distribution">
+            </div>
+            <div class="form-group">
+              <label>Date de Début <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.startDate"
+                (blur)="onFieldBlur('startDate')" [class.invalid]="isFieldInvalid('startDate')">
+            </div>
+            <div class="form-group">
+              <label>Durée du Partenariat <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.trialPeriod"
+                (blur)="onFieldBlur('trialPeriod')" [class.invalid]="isFieldInvalid('trialPeriod')"
+                placeholder="Ex: 12 mois ou 2 ans">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse du Partenaire <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress"
+                (blur)="onFieldBlur('employeeAddress')" [class.invalid]="isFieldInvalid('employeeAddress')"
+                placeholder="Ex: 12 Bd Abdelmoumen, Casablanca">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- COMMERCIAL — LETTRE DE RÉSILIATION -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'lettre_resiliation'">
+          <div class="form-section-title">🔚 Lettre de Résiliation de Contrat</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom du Destinataire <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Telecom Maroc SA">
+            </div>
+            <div class="form-group">
+              <label>Référence du Contrat <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.paymentReference"
+                (blur)="onFieldBlur('paymentReference')" [class.invalid]="isFieldInvalid('paymentReference')"
+                placeholder="Ex: CONTRAT_2025_998">
+            </div>
+            <div class="form-group">
+              <label>Date de Fin d'Effet (Résiliation) <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.endDate"
+                (blur)="onFieldBlur('endDate')" [class.invalid]="isFieldInvalid('endDate')">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse du Destinataire <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress"
+                (blur)="onFieldBlur('employeeAddress')" [class.invalid]="isFieldInvalid('employeeAddress')"
+                placeholder="Ex: Angle Avenue Riad, Rabat">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- COMMERCIAL — PROCURATION COMMERCIALE -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'procuration_commerciale'">
+          <div class="form-section-title">📜 Procuration Commerciale</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom du Mandataire <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Omar Berrada">
+            </div>
+            <div class="form-group">
+              <label>N° CIN du Mandataire <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin"
+                (blur)="onFieldBlur('employeeCin')" [class.invalid]="isFieldInvalid('employeeCin')"
+                placeholder="Ex: BE112233">
+            </div>
+            <div class="form-group">
+              <label>Fonction / Qualité du Mandataire <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.jobTitle"
+                (blur)="onFieldBlur('jobTitle')" [class.invalid]="isFieldInvalid('jobTitle')"
+                placeholder="Ex: Directeur Commercial / Mandataire">
+            </div>
+            <div class="form-group">
+              <label>Date Début <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.startDate"
+                (blur)="onFieldBlur('startDate')" [class.invalid]="isFieldInvalid('startDate')">
+            </div>
+            <div class="form-group">
+              <label>Date Fin <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.endDate"
+                (blur)="onFieldBlur('endDate')" [class.invalid]="isFieldInvalid('endDate')">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Pouvoirs Délégués / Objet <span class="required">*</span></label>
+              <textarea class="form-control" rows="3" [(ngModel)]="formData.warningReason"
+                (blur)="onFieldBlur('warningReason')" [class.invalid]="isFieldInvalid('warningReason')"
+                placeholder="Ex: Représenter la société auprès de tiers, signer des documents commerciaux, négocier et conclure des accords."></textarea>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- COMMERCIAL — LETTRE D'OFFRE DE PRIX -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'lettre_offre_prix'">
+          <div class="form-section-title">💰 Lettre d'Offre de Prix</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom du Client / Prospect <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Cabinet Alami & Associés">
+            </div>
+            <div class="form-group">
+              <label>Montant HT Proposé (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.monthlySalary"
+                (blur)="onFieldBlur('monthlySalary')" [class.invalid]="isFieldInvalid('monthlySalary')"
+                placeholder="Ex: 15000">
+            </div>
+            <div class="form-group">
+              <label>Offre Valable Jusqu'au <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.endDate"
+                (blur)="onFieldBlur('endDate')" [class.invalid]="isFieldInvalid('endDate')">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse du Client <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress"
+                (blur)="onFieldBlur('employeeAddress')" [class.invalid]="isFieldInvalid('employeeAddress')"
+                placeholder="Ex: 50 Rue de France, Casablanca">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Description du Service / Produit offert <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.avenantDescription"
+                (blur)="onFieldBlur('avenantDescription')" [class.invalid]="isFieldInvalid('avenantDescription')"
+                placeholder="Ex: Audit de sécurité et formation des équipes">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- COMMERCIAL — NDA COMMERCIAL B2B -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'nda_commercial'">
+          <div class="form-section-title">🔒 NDA Commercial (Accord B2B)</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom de la Partie Réceptrice <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Société Logistique Maroc">
+            </div>
+            <div class="form-group">
+              <label>Durée de Confidentialité <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.trialPeriod"
+                (blur)="onFieldBlur('trialPeriod')" [class.invalid]="isFieldInvalid('trialPeriod')"
+                placeholder="Ex: 2 ans ou 5 ans">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse de la Partie Réceptrice <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress"
+                (blur)="onFieldBlur('employeeAddress')" [class.invalid]="isFieldInvalid('employeeAddress')"
+                placeholder="Ex: 45 Bd de la Résistance, Casablanca">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- JURIDIQUE — PROCES-VERBAL D'ASSEMBLEE GENERALE -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'pv_ag'">
+          <div class="form-section-title">📑 Procès-Verbal d'Assemblée Générale</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Type d'Assemblée Générale <span class="required">*</span></label>
+              <select class="form-control" [(ngModel)]="formData.warningType">
+                <option value="ordinaire">Ordinaire</option>
+                <option value="extraordinaire">Extraordinaire</option>
+                <option value="mixte">Mixte</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Date de l'AG <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.letterDate"
+                (blur)="onFieldBlur('letterDate')" [class.invalid]="isFieldInvalid('letterDate')">
+            </div>
+            <div class="form-group">
+              <label>Président de Séance <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.validatorName"
+                (blur)="onFieldBlur('validatorName')" [class.invalid]="isFieldInvalid('validatorName')"
+                placeholder="Ex: Yassine Benjelloun">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Noms des Associés Présents (Séparés par virgule) <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Yassine Benjelloun (500 parts), Amina Elmiri (500 parts)">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Résolutions Adoptées <span class="required">*</span></label>
+              <textarea class="form-control" rows="4" [(ngModel)]="formData.warningReason"
+                (blur)="onFieldBlur('warningReason')" [class.invalid]="isFieldInvalid('warningReason')"
+                placeholder="Ex: Approbation des comptes de l'exercice clos, affectation du résultat net, et quitus au gérant."></textarea>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- JURIDIQUE — RAPPORT DE GERANCE ANNUEL -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'rapport_gerance'">
+          <div class="form-section-title">📊 Rapport de Gérance Annuel</div>
+          
+          <!-- Accounting Report Context Panel -->
+          <div class="context-auto-fill-panel">
+            <div class="context-header">
+              <span class="context-icon">📊</span>
+              <span class="context-text">Données financières :</span>
+            </div>
+            <div class="context-action-wrapper" style="flex-grow: 1; display: flex; align-items: center; justify-content: flex-end;">
+              <button type="button" class="btn-context-import" (click)="loadAccountingReportData()">
+                ⚡ Charger les chiffres de l'exercice {{ formData.year || 'saisi' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Année de l'Exercice <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.year"
+                placeholder="Ex: 2025">
+            </div>
+            <div class="form-group">
+              <label>Chiffre d'Affaires HT (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.salaryDue"
+                (blur)="onFieldBlur('salaryDue')" [class.invalid]="isFieldInvalid('salaryDue')"
+                placeholder="Ex: 1200000" (ngModelChange)="calculateStcTotal()">
+            </div>
+            <div class="form-group">
+              <label>Total des Charges (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.leavePay"
+                (blur)="onFieldBlur('leavePay')" [class.invalid]="isFieldInvalid('leavePay')"
+                placeholder="Ex: 950000" (ngModelChange)="calculateStcTotal()">
+            </div>
+            <div class="form-group">
+              <label>Résultat Net (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.totalAmount"
+                (blur)="onFieldBlur('totalAmount')" [class.invalid]="isFieldInvalid('totalAmount')"
+                placeholder="Calculé ou saisi manuellement">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Activités Réalisées durant l'Exercice <span class="required">*</span></label>
+              <textarea class="form-control" rows="3" [(ngModel)]="formData.warningReason"
+                (blur)="onFieldBlur('warningReason')" [class.invalid]="isFieldInvalid('warningReason')"
+                placeholder="Ex: Développement du portefeuille client, ouverture d'un nouveau point de vente à Rabat, et augmentation de 15% du CA."></textarea>
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Perspectives pour l'Exercice Suivant</label>
+              <textarea class="form-control" rows="3" [(ngModel)]="formData.avenantDescription"
+                placeholder="Ex: Consolidation des acquis, prospection à l'international, et recrutement de nouveaux collaborateurs."></textarea>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- JURIDIQUE — DECISION DE NOMINATION DE GERANT -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'decision_nomination'">
+          <div class="form-section-title">👔 Décision de Nomination de Gérant</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom du Nouveau Gérant <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Khalid Naciri">
+            </div>
+            <div class="form-group">
+              <label>CIN du Nouveau Gérant <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin"
+                (blur)="onFieldBlur('employeeCin')" [class.invalid]="isFieldInvalid('employeeCin')"
+                placeholder="Ex: G778899">
+            </div>
+            <div class="form-group">
+              <label>Date de Prise d'Effet <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.startDate"
+                (blur)="onFieldBlur('startDate')" [class.invalid]="isFieldInvalid('startDate')">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse du Gérant <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress"
+                (blur)="onFieldBlur('employeeAddress')" [class.invalid]="isFieldInvalid('employeeAddress')"
+                placeholder="Ex: 89 Bd Zerktouni, Casablanca">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Noms des Associés Signataires <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.validatorName"
+                (blur)="onFieldBlur('validatorName')" [class.invalid]="isFieldInvalid('validatorName')"
+                placeholder="Ex: Yassine Benjelloun et Amina Elmiri">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- JURIDIQUE — RECONNAISSANCE DE DETTE -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'reconnaissance_dette'">
+          <div class="form-section-title">🤲 Reconnaissance de Dette</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom du Débiteur <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Omar Alami">
+            </div>
+            <div class="form-group">
+              <label>CIN du Débiteur <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin"
+                (blur)="onFieldBlur('employeeCin')" [class.invalid]="isFieldInvalid('employeeCin')"
+                placeholder="Ex: EE445566">
+            </div>
+            <div class="form-group">
+              <label>Montant de la Dette (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.advanceAmount"
+                (blur)="onFieldBlur('advanceAmount')" [class.invalid]="isFieldInvalid('advanceAmount')"
+                placeholder="Ex: 50000">
+            </div>
+            <div class="form-group">
+              <label>Date Limite de Remboursement <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.endDate"
+                (blur)="onFieldBlur('endDate')" [class.invalid]="isFieldInvalid('endDate')">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse du Débiteur <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress"
+                (blur)="onFieldBlur('employeeAddress')" [class.invalid]="isFieldInvalid('employeeAddress')"
+                placeholder="Ex: 12 Rue de Fès, Casablanca">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Motif de la Dette <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.warningReason"
+                (blur)="onFieldBlur('warningReason')" [class.invalid]="isFieldInvalid('warningReason')"
+                placeholder="Ex: Prêt exceptionnel de trésorerie pour acquisition de matériel">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- JURIDIQUE — ATTESTATION D'HEBERGEMENT -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'attestation_hebergement'">
+          <div class="form-section-title">🏠 Attestation d'Hébergement de Société</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom de l'Hébergeant <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.validatorName"
+                (blur)="onFieldBlur('validatorName')" [class.invalid]="isFieldInvalid('validatorName')"
+                placeholder="Ex: Yassine Benjelloun">
+            </div>
+            <div class="form-group">
+              <label>CIN de l'Hébergeant <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin"
+                (blur)="onFieldBlur('employeeCin')" [class.invalid]="isFieldInvalid('employeeCin')"
+                placeholder="Ex: BK112233">
+            </div>
+            <div class="form-group">
+              <label>Nom de la Société Hébergée <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: SARL InnovTech">
+            </div>
+            <div class="form-group">
+              <label>Date de Début d'Hébergement <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.startDate"
+                (blur)="onFieldBlur('startDate')" [class.invalid]="isFieldInvalid('startDate')">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse Complète des Locaux <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress"
+                (blur)="onFieldBlur('employeeAddress')" [class.invalid]="isFieldInvalid('employeeAddress')"
+                placeholder="Ex: Apt 4, 3ème étage, Résidence Fleurs, Casablanca">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Objet Social de la Société Hébergée <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.avenantDescription"
+                (blur)="onFieldBlur('avenantDescription')" [class.invalid]="isFieldInvalid('avenantDescription')"
+                placeholder="Ex: Conseil en systèmes d'information et édition de logiciels.">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- FISCAL — INVENTAIRE DE CAISSE -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'inventaire_caisse'">
+          <div class="form-section-title">🏧 Inventaire de Caisse</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom du Caissier / Responsable <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Amina Elmiri">
+            </div>
+            <div class="form-group">
+              <label>Date de l'Inventaire <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.letterDate"
+                (blur)="onFieldBlur('letterDate')" [class.invalid]="isFieldInvalid('letterDate')">
+            </div>
+            <div class="form-group">
+              <label>Total Caisse Physique (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.totalAmount"
+                (blur)="onFieldBlur('totalAmount')" [class.invalid]="isFieldInvalid('totalAmount')"
+                placeholder="Ex: 5430">
+            </div>
+            <div class="form-group">
+              <label>Solde Comptable Attendu (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.salaryDue"
+                placeholder="Ex: 5400">
+            </div>
+            <div class="form-group">
+              <label>Écart de Caisse (+/-) (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.severancePay"
+                placeholder="Ex: +30">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- FISCAL — RAPPROCHEMENT BANCAIRE -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'rapprochement_bancaire'">
+          <div class="form-section-title">🏦 État de Rapprochement Bancaire</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Mois de Rapprochement <span class="required">*</span></label>
+              <select class="form-control" [(ngModel)]="formData.month">
+                <option value="1">Janvier</option>
+                <option value="2">Février</option>
+                <option value="3">Mars</option>
+                <option value="4">Avril</option>
+                <option value="5">Mai</option>
+                <option value="6">Juin</option>
+                <option value="7">Juillet</option>
+                <option value="8">Août</option>
+                <option value="9">Septembre</option>
+                <option value="10">Octobre</option>
+                <option value="11">Novembre</option>
+                <option value="12">Décembre</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Année de Rapprochement <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.year"
+                placeholder="Ex: 2026">
+            </div>
+            <div class="form-group">
+              <label>Solde Relevé Bancaire (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.salaryDue"
+                (blur)="onFieldBlur('salaryDue')" [class.invalid]="isFieldInvalid('salaryDue')"
+                placeholder="Ex: 125000">
+            </div>
+            <div class="form-group">
+              <label>Chèques émis non débités (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.leavePay"
+                placeholder="Ex: 15000">
+            </div>
+            <div class="form-group">
+              <label>Dépôts non crédités (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.severancePay"
+                placeholder="Ex: 8000">
+            </div>
+            <div class="form-group">
+              <label>Solde Ajusté Banque (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.totalAmount"
+                placeholder="Ex: 118000">
+            </div>
+            <div class="form-group">
+              <label>Solde en Comptabilité (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.monthlySalary"
+                placeholder="Ex: 118000">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- FISCAL — DECLARATION DE RESULTAT -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'declaration_resultat'">
+          <div class="form-section-title">📈 Déclaration de Résultat Simplifié</div>
+
+          <!-- Accounting Report Context Panel -->
+          <div class="context-auto-fill-panel">
+            <div class="context-header">
+              <span class="context-icon">📊</span>
+              <span class="context-text">Données financières :</span>
+            </div>
+            <div class="context-action-wrapper" style="flex-grow: 1; display: flex; align-items: center; justify-content: flex-end;">
+              <button type="button" class="btn-context-import" (click)="loadAccountingReportData()">
+                ⚡ Charger les chiffres de l'exercice {{ formData.year || 'saisi' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Année de l'Exercice Fiscal <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.year"
+                placeholder="Ex: 2025">
+            </div>
+            <div class="form-group">
+              <label>Chiffre d'Affaires HT (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.salaryDue"
+                (blur)="onFieldBlur('salaryDue')" [class.invalid]="isFieldInvalid('salaryDue')"
+                placeholder="Ex: 1500000">
+            </div>
+            <div class="form-group">
+              <label>Total Produits de l'Exercice (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.leavePay"
+                (blur)="onFieldBlur('leavePay')" [class.invalid]="isFieldInvalid('leavePay')"
+                placeholder="Ex: 1500000">
+            </div>
+            <div class="form-group">
+              <label>Total Charges de l'Exercice (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.severancePay"
+                (blur)="onFieldBlur('severancePay')" [class.invalid]="isFieldInvalid('severancePay')"
+                placeholder="Ex: 1200000">
+            </div>
+            <div class="form-group">
+              <label>Résultat Avant Impôt (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.monthlySalary"
+                placeholder="Ex: 300000">
+            </div>
+            <div class="form-group">
+              <label>Montant IS ou IR (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.netSalary"
+                placeholder="Ex: 30000">
+            </div>
+            <div class="form-group">
+              <label>Résultat Net (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.totalAmount"
+                (blur)="onFieldBlur('totalAmount')" [class.invalid]="isFieldInvalid('totalAmount')"
+                placeholder="Ex: 270000">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- FISCAL — ATTESTATION RETENUE A LA SOURCE -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'attestation_retenue_source'">
+          <div class="form-section-title">🧮 Attestation de Retenue à la Source IR</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom / Raison Sociale du Retenu <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Cabinet Audit Nord">
+            </div>
+            <div class="form-group">
+              <label>CIN / Identifiant du Retenu <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeCin"
+                (blur)="onFieldBlur('employeeCin')" [class.invalid]="isFieldInvalid('employeeCin')"
+                placeholder="Ex: D123456 ou ICE">
+            </div>
+            <div class="form-group">
+              <label>Mois de la Retenue <span class="required">*</span></label>
+              <select class="form-control" [(ngModel)]="formData.month">
+                <option value="1">Janvier</option>
+                <option value="2">Février</option>
+                <option value="3">Mars</option>
+                <option value="4">Avril</option>
+                <option value="5">Mai</option>
+                <option value="6">Juin</option>
+                <option value="7">Juillet</option>
+                <option value="8">Août</option>
+                <option value="9">Septembre</option>
+                <option value="10">Octobre</option>
+                <option value="11">Novembre</option>
+                <option value="12">Décembre</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Année <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.year"
+                placeholder="Ex: 2026">
+            </div>
+            <div class="form-group">
+              <label>Montant des Honoraires Brut (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.monthlySalary"
+                (blur)="onFieldBlur('monthlySalary')" [class.invalid]="isFieldInvalid('monthlySalary')"
+                placeholder="Ex: 10000">
+            </div>
+            <div class="form-group">
+              <label>IR Retenu à la Source (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.netSalary"
+                (blur)="onFieldBlur('netSalary')" [class.invalid]="isFieldInvalid('netSalary')"
+                placeholder="Ex: 1500 (15% ou 10%)">
+            </div>
+            <div class="form-group">
+              <label>Total Honoraires Net Payé (DHS)</label>
+              <input type="number" class="form-control" [(ngModel)]="formData.salaryDue"
+                placeholder="Ex: 8500">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse du Retenu <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress"
+                (blur)="onFieldBlur('employeeAddress')" [class.invalid]="isFieldInvalid('employeeAddress')"
+                placeholder="Ex: 22 Bd d'Anfa, Casablanca">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- COURRIER — RELANCE IMPAYE -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'relance_impaye'">
+          <div class="form-section-title">🔔 Lettre de Relance Impayé</div>
+          
+          <!-- Unpaid Invoice Context Panel -->
+          <div class="context-auto-fill-panel" *ngIf="unpaidInvoices.length > 0">
+            <div class="context-header">
+              <span class="context-icon">🧾</span>
+              <span class="context-text">Factures impayées :</span>
+            </div>
+            <div class="context-select-wrapper">
+              <select class="context-select" (change)="onUnpaidInvoiceSelect($event)">
+                <option value="">-- Sélectionner une facture en souffrance --</option>
+                <option *ngFor="let inv of unpaidInvoices" [value]="inv.id">
+                  {{ inv.doc_number }} — {{ inv.contact_name }} ({{ inv.total_amount | number:'1.2-2' }} DHS — Échéance : {{ inv.due_date || inv.issue_date }})
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom du Client Débiteur <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Société BatiMaroc">
+            </div>
+            <div class="form-group">
+              <label>N° Facture Impayée <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.paymentReference"
+                (blur)="onFieldBlur('paymentReference')" [class.invalid]="isFieldInvalid('paymentReference')"
+                placeholder="Ex: FAC-2026-104">
+            </div>
+            <div class="form-group">
+              <label>Montant Facture (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.advanceAmount"
+                (blur)="onFieldBlur('advanceAmount')" [class.invalid]="isFieldInvalid('advanceAmount')"
+                placeholder="Ex: 12500">
+            </div>
+            <div class="form-group">
+              <label>Date d'Échéance Facture <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.letterDate"
+                (blur)="onFieldBlur('letterDate')" [class.invalid]="isFieldInvalid('letterDate')">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse du Débiteur <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress"
+                (blur)="onFieldBlur('employeeAddress')" [class.invalid]="isFieldInvalid('employeeAddress')"
+                placeholder="Ex: Zone Industrielle, Mohammedia">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- COURRIER — MISE EN DEMEURE CLIENT -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'mise_en_demeure_client'">
+          <div class="form-section-title">⚠️ Mise en Demeure Client</div>
+
+          <!-- Unpaid Invoice Context Panel -->
+          <div class="context-auto-fill-panel" *ngIf="unpaidInvoices.length > 0">
+            <div class="context-header">
+              <span class="context-icon">🧾</span>
+              <span class="context-text">Factures impayées :</span>
+            </div>
+            <div class="context-select-wrapper">
+              <select class="context-select" (change)="onUnpaidInvoiceSelect($event)">
+                <option value="">-- Sélectionner une facture en souffrance --</option>
+                <option *ngFor="let inv of unpaidInvoices" [value]="inv.id">
+                  {{ inv.doc_number }} — {{ inv.contact_name }} ({{ inv.total_amount | number:'1.2-2' }} DHS — Échéance : {{ inv.due_date || inv.issue_date }})
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom du Client Débiteur <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Société BatiMaroc">
+            </div>
+            <div class="form-group">
+              <label>N° Facture Concernée <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.paymentReference"
+                (blur)="onFieldBlur('paymentReference')" [class.invalid]="isFieldInvalid('paymentReference')"
+                placeholder="Ex: FAC-2026-104">
+            </div>
+            <div class="form-group">
+              <label>Montant Facture Impayée (DHS) <span class="required">*</span></label>
+              <input type="number" class="form-control" [(ngModel)]="formData.advanceAmount"
+                (blur)="onFieldBlur('advanceAmount')" [class.invalid]="isFieldInvalid('advanceAmount')"
+                placeholder="Ex: 12500">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse du Débiteur <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress"
+                (blur)="onFieldBlur('employeeAddress')" [class.invalid]="isFieldInvalid('employeeAddress')"
+                placeholder="Ex: Zone Industrielle, Mohammedia">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- COURRIER — ACCUSE DE RECEPTION -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'accuse_reception'">
+          <div class="form-section-title">📬 Accusé de Réception</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom de l'Expéditeur <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Cabinet Juridique Alami">
+            </div>
+            <div class="form-group">
+              <label>Date de Réception <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.returnDate"
+                (blur)="onFieldBlur('returnDate')" [class.invalid]="isFieldInvalid('returnDate')">
+            </div>
+            <div class="form-group">
+              <label>Mode de Réception</label>
+              <select class="form-control" [(ngModel)]="formData.paymentMethod">
+                <option value="Courrier recommandé">Courrier recommandé</option>
+                <option value="Remise en main propre">Remise en main propre</option>
+                <option value="Coursier">Coursier</option>
+                <option value="E-mail / Portails">E-mail / Portail</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Référence / N° Suivi (Optionnel)</label>
+              <input type="text" class="form-control" [(ngModel)]="formData.paymentReference"
+                placeholder="Ex: RR123456789MA">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Description du Document / Objet reçu <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.warningReason"
+                (blur)="onFieldBlur('warningReason')" [class.invalid]="isFieldInvalid('warningReason')"
+                placeholder="Ex: Les statuts mis à jour signés et légalisés">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- COURRIER — INTRODUCTION COMMERCIALE -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'introduction_commerciale'">
+          <div class="form-section-title">🤝 Lettre d'Introduction Commerciale</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom du Prospect / Partenaire <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Directeur Général, MaroCartons">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse du Destinataire</label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress"
+                placeholder="Ex: Bd Moulay Ismail, Casablanca">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Votre Spécialité / Domaine d'activité <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.avenantDescription"
+                (blur)="onFieldBlur('avenantDescription')" [class.invalid]="isFieldInvalid('avenantDescription')"
+                placeholder="Ex: l'emballage écologique et les solutions d'impression biodégradables">
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ============================================ -->
+        <!-- COURRIER — REPONSE A RECLAMATION -->
+        <!-- ============================================ -->
+        <ng-container *ngIf="activeModalDocType === 'reponse_reclamation'">
+          <div class="form-section-title">💬 Lettre de Réponse à Réclamation</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nom du Client <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeName"
+                (blur)="onFieldBlur('employeeName')" [class.invalid]="isFieldInvalid('employeeName')"
+                placeholder="Ex: Cabinet Bennani">
+            </div>
+            <div class="form-group">
+              <label>Date de la Réclamation Client <span class="required">*</span></label>
+              <input type="date" class="form-control" [(ngModel)]="formData.letterDate"
+                (blur)="onFieldBlur('letterDate')" [class.invalid]="isFieldInvalid('letterDate')">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Adresse du Client</label>
+              <input type="text" class="form-control" [(ngModel)]="formData.employeeAddress"
+                placeholder="Ex: 56 Bd Zerktouni, Casablanca">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Objet de la Réclamation <span class="required">*</span></label>
+              <input type="text" class="form-control" [(ngModel)]="formData.warningReason"
+                (blur)="onFieldBlur('warningReason')" [class.invalid]="isFieldInvalid('warningReason')"
+                placeholder="Ex: le retard de livraison constaté sur votre commande du 12 Mai">
+            </div>
+            <div class="form-group form-grid-full">
+              <label>Réponse / Solution Apportée <span class="required">*</span></label>
+              <textarea class="form-control" rows="3" [(ngModel)]="formData.avenantDescription"
+                (blur)="onFieldBlur('avenantDescription')" [class.invalid]="isFieldInvalid('avenantDescription')"
+                placeholder="Ex: nous avons procédé à la réexpédition immédiate des articles manquants et vous accordons une remise de 15% sur votre prochaine commande."></textarea>
             </div>
           </div>
         </ng-container>

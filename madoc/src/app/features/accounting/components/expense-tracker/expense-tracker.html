@@ -11,7 +11,7 @@
       </div>
       <div>
         <h2>Suivi des Dépenses</h2>
-        <p>Suivi des dépenses d'exploitation (hors stock) et rapport de compte de résultat (P&L).</p>
+        <p>Gérez vos charges d'exploitation, surveillez les budgets et analysez les tendances financières.</p>
       </div>
     </div>
     <div class="header-actions">
@@ -39,8 +39,7 @@
         <span class="pl-period">
           Période :
           <span *ngIf="dateFrom || dateTo">
-            {{ dateFrom ? (dateFrom | date:'dd/MM/yyyy') : 'Début' }} au {{ dateTo ? (dateTo | date:'dd/MM/yyyy') :
-            'Fin' }}
+            {{ dateFrom ? (dateFrom | date:'dd/MM/yyyy') : 'Début' }} au {{ dateTo ? (dateTo | date:'dd/MM/yyyy') : 'Fin' }}
           </span>
           <span *ngIf="!dateFrom && !dateTo">Toutes dates</span>
         </span>
@@ -113,28 +112,159 @@
           <span class="step-value">{{ plReport.total_expenses | number:'1.2-2' }} MAD</span>
         </div>
       </div>
+    </div>
+  </div>
 
+  <!-- ════ CHARTS DASHBOARD ════ -->
+  <div class="charts-dashboard-container" *ngIf="expenses.length > 0">
+    <!-- Donut Chart Card -->
+    <div class="chart-card donut-card">
+      <div class="chart-card-header">
+        <h4>Répartition par Catégorie</h4>
+        <span class="chart-card-subtitle">Cliquez sur une part pour filtrer</span>
+      </div>
+      <div class="chart-card-body">
+        <div class="donut-chart-wrapper">
+          <svg viewBox="0 0 36 36" class="donut-svg">
+            <circle cx="18" cy="18" r="15.91549430918954" fill="transparent" stroke="#f1f5f9" stroke-width="3.2"></circle>
+            <circle *ngFor="let slice of donutSlices"
+              cx="18" cy="18" r="15.91549430918954"
+              fill="transparent"
+              [attr.stroke]="slice.color"
+              stroke-width="3.5"
+              [attr.stroke-dasharray]="slice.strokeDashArray"
+              [attr.stroke-dashoffset]="slice.strokeDashOffset"
+              transform="rotate(-90 18 18)"
+              class="donut-slice"
+              [class.active]="categoryFilter === slice.key"
+              (mouseenter)="hoverSlice(slice)"
+              (mouseleave)="clearHover()"
+              (click)="filterCategory(slice.key)">
+            </circle>
+            <!-- Center Text -->
+            <g class="donut-center-text">
+              <text x="18" y="16.5" text-anchor="middle" class="donut-center-label">
+                {{ hoveredSlice ? hoveredSlice.label : (categoryFilter ? getCategoryMeta(categoryFilter).label : 'Total') }}
+              </text>
+              <text x="18" y="21.5" text-anchor="middle" class="donut-center-value">
+                {{ (hoveredSlice ? hoveredSlice.amount : filteredTotal) | number:'1.0-0' }} MAD
+              </text>
+              <text x="18" y="25.5" text-anchor="middle" class="donut-center-pct" *ngIf="hoveredSlice">
+                {{ hoveredSlice.percentage | number:'1.1-1' }}%
+              </text>
+            </g>
+          </svg>
+        </div>
+        <div class="donut-legend">
+          <div *ngFor="let slice of donutSlices" 
+               class="legend-item" 
+               [class.active]="categoryFilter === slice.key"
+               (click)="filterCategory(slice.key)">
+            <span class="legend-indicator" [style.background]="slice.color"></span>
+            <span class="legend-label">{{ slice.label }}</span>
+            <span class="legend-value">{{ slice.percentage | number:'1.0-0' }}%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trend Chart Card -->
+    <div class="chart-card trend-card">
+      <div class="chart-card-header">
+        <div class="trend-header-row">
+          <div>
+            <h4>Évolution Mensuelle</h4>
+            <span class="chart-card-subtitle">Charges d'exploitation (6 derniers mois)</span>
+          </div>
+          <div class="trend-tooltip-val" *ngIf="hoveredTrendPoint">
+            <strong>{{ hoveredTrendPoint.label }} :</strong> {{ hoveredTrendPoint.amount | number:'1.0-0' }} MAD
+          </div>
+        </div>
+      </div>
+      <div class="chart-card-body">
+        <div class="trend-chart-wrapper">
+          <svg viewBox="0 0 500 150" class="trend-svg" preserveAspectRatio="xMinYMin meet">
+            <defs>
+              <linearGradient id="trendAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--primary)" stop-opacity="0.25"/>
+                <stop offset="100%" stop-color="var(--primary)" stop-opacity="0.00"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Horizontal Grid Lines -->
+            <line x1="45" y1="20" x2="480" y2="20" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="4 4" />
+            <line x1="45" y1="62.5" x2="480" y2="62.5" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="4 4" />
+            <line x1="45" y1="105" x2="480" y2="105" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="4 4" />
+            <line x1="45" y1="125" x2="480" y2="125" stroke="#e2e8f0" stroke-width="1" />
+
+            <!-- Y Axis Labels -->
+            <text x="38" y="24" text-anchor="end" class="chart-axis-label">{{ chartMaxAmount | number:'1.0-0' }}</text>
+            <text x="38" y="66" text-anchor="end" class="chart-axis-label">{{ (chartMaxAmount / 2) | number:'1.0-0' }}</text>
+            <text x="38" y="109" text-anchor="end" class="chart-axis-label">0</text>
+
+            <!-- Fill Area -->
+            <path [attr.d]="trendAreaPath" fill="url(#trendAreaGrad)" *ngIf="trendAreaPath"></path>
+
+            <!-- Line Path -->
+            <path [attr.d]="trendLinePath" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" *ngIf="trendLinePath"></path>
+
+            <!-- Data Dots & Interaction Area -->
+            <g *ngFor="let pt of trendPoints; let i = index">
+              <!-- Grid vertical dotted lines -->
+              <line [attr.x1]="pt.x" y1="20" [attr.x2]="pt.x" y2="125" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="2 2" />
+              <!-- Core dots -->
+              <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="4.5" fill="#ffffff" stroke="var(--primary)" stroke-width="2.5" class="trend-node"></circle>
+              <!-- Hover Overlay Area for easy mouse trigger -->
+              <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="15" fill="transparent" style="cursor: pointer;"
+                      (mouseenter)="hoverTrendPoint(pt)"
+                      (mouseleave)="clearTrendHover()"></circle>
+              <!-- X Label -->
+              <text [attr.x]="pt.x" y="142" text-anchor="middle" class="chart-axis-label x-label">{{ pt.label }}</text>
+            </g>
+          </svg>
+        </div>
+      </div>
     </div>
   </div>
 
   <!-- ════ MAIN LAYOUT: FILTERS & DATA ════ -->
   <div class="main-content-layout">
 
-    <!-- LEFT COLUMN: CATEGORIES BREAKDOWN -->
+    <!-- LEFT COLUMN: CATEGORIES BREAKDOWN & BUDGETS -->
     <div class="categories-panel">
       <div class="panel-header">
-        <h3>Dépenses par catégorie</h3>
+        <h3>Budgets de Fonctionnement</h3>
+        <button class="btn-budget-settings" (click)="openBudgetPanel()" title="Ajuster les Budgets">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width: 14px; height: 14px;">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+          Gérer
+        </button>
       </div>
       <div class="categories-list">
-        <div class="category-summary-item" *ngFor="let cat of categories" [style.border-left]="'4px solid ' + cat.color"
+        <div class="category-summary-item" *ngFor="let cat of categories" 
+          [style.border-left]="'4px solid ' + cat.color"
           [class.active]="categoryFilter === cat.key"
-          (click)="categoryFilter = (categoryFilter === cat.key ? '' : cat.key); applyFilters()">
+          (click)="filterCategory(cat.key)">
           <span class="cat-icon-wrap" [style.background]="cat.bg" [style.color]="cat.color">
             {{ cat.icon }}
           </span>
           <div class="cat-info">
-            <span class="cat-label">{{ cat.label }}</span>
-            <span class="cat-amount">{{ getCategoryTotal(cat.key) | number:'1.2-2' }} MAD</span>
+            <div class="cat-label-row">
+              <span class="cat-label">{{ cat.label }}</span>
+              <span class="cat-amount">{{ getCategoryTotal(cat.key) | number:'1.2-2' }} MAD</span>
+            </div>
+            <!-- Budget progress bar -->
+            <div class="budget-progress-row" *ngIf="budgets[cat.key]">
+              <div class="progress-bar-track">
+                <div class="progress-bar-fill" 
+                     [ngClass]="getBudgetWarningClass(cat.key)" 
+                     [style.width.%]="getBudgetUsagePercent(cat.key)"></div>
+              </div>
+              <div class="budget-fraction" [ngClass]="getBudgetWarningClass(cat.key)">
+                {{ getBudgetUsagePercent(cat.key) | number:'1.0-0' }}% de {{ budgets[cat.key] | number:'1.0-0' }} MAD
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -143,18 +273,17 @@
     <!-- RIGHT COLUMN: EXPENSES TABLE -->
     <div class="data-section">
 
-      <!-- Filters Bar -->
+      <!-- Filters Bar & Quick Presets -->
       <div class="filters-bar">
+        <!-- Search bar -->
         <div class="search-wrapper">
-          <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-            stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <input type="text" class="search-input" placeholder="Rechercher une dépense..." [(ngModel)]="searchTerm"
-            (ngModelChange)="applyFilters()">
+          <input type="text" class="search-input" placeholder="Rechercher libellé, catégorie, notes..." [(ngModel)]="searchTerm" (ngModelChange)="applyFilters()">
         </div>
 
+        <!-- Date Range Form -->
         <div class="date-range-group">
           <span class="filter-label">Du</span>
           <input type="date" class="filter-date" [(ngModel)]="dateFrom" (change)="applyDateFilter()">
@@ -162,13 +291,24 @@
           <input type="date" class="filter-date" [(ngModel)]="dateTo" (change)="applyDateFilter()">
         </div>
 
+        <!-- Reset Button -->
         <button class="btn-ghost" (click)="clearFilters()" *ngIf="searchTerm || dateFrom || dateTo || categoryFilter">
           Réinitialiser
         </button>
+      </div>
 
+      <!-- Quick Presets Row -->
+      <div class="presets-row">
+        <span class="presets-label">Périodes :</span>
+        <div class="preset-buttons">
+          <button class="preset-btn" (click)="applyDatePreset('this_month')">Ce mois</button>
+          <button class="preset-btn" (click)="applyDatePreset('last_month')">Mois dernier</button>
+          <button class="preset-btn" (click)="applyDatePreset('last_3_months')">3 derniers mois</button>
+          <button class="preset-btn" (click)="applyDatePreset('this_year')">Cette année</button>
+          <button class="preset-btn active" (click)="applyDatePreset('all')" [class.active]="!dateFrom && !dateTo">Toutes dates</button>
+        </div>
         <div class="filter-count">
-          <strong>{{ filteredExpenses.length }}</strong> dépense{{ filteredExpenses.length !== 1 ? 's' : '' }} trouvée{{
-          filteredExpenses.length !== 1 ? 's' : '' }}
+          <strong>{{ filteredExpenses.length }}</strong> dépense{{ filteredExpenses.length !== 1 ? 's' : '' }}
         </div>
       </div>
 
@@ -177,10 +317,16 @@
         <table class="expenses-table">
           <thead>
             <tr>
-              <th>Date</th>
+              <th (click)="toggleSort('date')" class="sortable-header">
+                Date
+                <span class="sort-indicator" *ngIf="sortBy === 'date'">{{ sortDesc ? '▼' : '▲' }}</span>
+              </th>
               <th>Catégorie</th>
               <th>Description</th>
-              <th class="text-right">Montant</th>
+              <th (click)="toggleSort('amount')" class="sortable-header text-right">
+                Montant
+                <span class="sort-indicator" *ngIf="sortBy === 'amount'">{{ sortDesc ? '▼' : '▲' }}</span>
+              </th>
               <th>Notes</th>
               <th class="text-center">Actions</th>
             </tr>
@@ -234,7 +380,7 @@
           </svg>
         </div>
         <p class="empty-title">Aucune dépense trouvée</p>
-        <p class="empty-sub">Cliquez sur « Nouvelle Dépense » pour ajouter votre première charge d'exploitation.</p>
+        <p class="empty-sub">Ajustez vos filtres ou ajoutez une nouvelle charge d'exploitation.</p>
       </div>
 
     </div>
@@ -253,8 +399,7 @@
           </div>
           <div>
             <h3>{{ editingExpense ? 'Modifier la dépense' : 'Enregistrer une dépense' }}</h3>
-            <p>{{ editingExpense ? 'Modifiez les détails de cette charge ci-dessous' : 'Renseignez les détails de la
-              nouvelle charge d\'exploitation' }}</p>
+            <p>{{ editingExpense ? 'Modifiez les détails de cette charge ci-dessous' : 'Renseignez les détails de la nouvelle charge d\'exploitation' }}</p>
           </div>
         </div>
         <button class="modal-close-btn" (click)="closePanel()">
@@ -266,32 +411,38 @@
 
       <div class="modal-body">
         <form (ngSubmit)="submitForm()" #expenseForm="ngForm">
+          
+          <!-- Category Grid Selector instead of select dropdown -->
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label class="form-label">Catégorie *</label>
+            <div class="category-grid-selector">
+              <div *ngFor="let cat of categories" 
+                   class="category-select-card"
+                   [class.selected]="form.category === cat.key"
+                   (click)="selectFormCategory(cat.key)"
+                   [style.border-color]="form.category === cat.key ? cat.color : ''"
+                   [style.background]="form.category === cat.key ? cat.bg : ''">
+                <span class="select-card-icon" [style.color]="cat.color">{{ cat.icon }}</span>
+                <span class="select-card-label">{{ cat.label }}</span>
+              </div>
+            </div>
+          </div>
+
           <div class="form-row two-col">
             <div class="form-group">
               <label class="form-label">Date *</label>
               <input type="date" class="form-input" [(ngModel)]="form.date" name="date" required>
             </div>
             <div class="form-group">
-              <label class="form-label">Catégorie *</label>
-              <select class="form-select" [(ngModel)]="form.category" name="category" required>
-                <option *ngFor="let cat of categories" [value]="cat.key">
-                  {{ cat.icon }} {{ cat.label }}
-                </option>
-              </select>
+              <label class="form-label">Montant (MAD) *</label>
+              <input type="number" class="form-input" [(ngModel)]="form.amount" name="amount" min="0.01" step="0.01" required>
             </div>
           </div>
 
-          <div class="form-row two-col" style="margin-top: 16px;">
-            <div class="form-group" style="flex: 2;">
-              <label class="form-label">Description / Libellé *</label>
-              <input type="text" class="form-input" [(ngModel)]="form.description" name="description"
-                placeholder="Ex: Loyer du bureau Juin 2026" required>
-            </div>
-            <div class="form-group" style="flex: 1;">
-              <label class="form-label">Montant (MAD) *</label>
-              <input type="number" class="form-input" [(ngModel)]="form.amount" name="amount" min="0.01" step="0.01"
-                required>
-            </div>
+          <div class="form-group" style="margin-top: 16px;">
+            <label class="form-label">Description / Libellé *</label>
+            <input type="text" class="form-input" [(ngModel)]="form.description" name="description"
+              placeholder="Ex: Loyer du bureau Juin 2026" required>
           </div>
 
           <div class="form-group" style="margin-top: 16px;">
@@ -309,6 +460,53 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
           </svg>
           Enregistrer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ BUDGET SETTINGS MODAL ════ -->
+  <div class="modal-overlay" *ngIf="showBudgetPanel" (click)="closeBudgetPanel()">
+    <div class="modal-container budget-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-header-left">
+          <div class="modal-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+          </div>
+          <div>
+            <h3>Définir les Budgets Mensuels</h3>
+            <p>Fixez des plafonds de dépenses d'exploitation mensuels par catégorie.</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" (click)="closeBudgetPanel()">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body budget-grid-body">
+        <div class="budget-inputs-grid">
+          <div class="budget-input-group" *ngFor="let cat of categories">
+            <label class="budget-label">
+              <span class="cat-icon-wrap" [style.background]="cat.bg" [style.color]="cat.color">{{ cat.icon }}</span>
+              {{ cat.label }}
+            </label>
+            <div class="input-wrapper">
+              <input type="number" class="form-input budget-input-field" [(ngModel)]="tempBudgets[cat.key]" min="0" required>
+              <span class="input-suffix">MAD</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="closeBudgetPanel()">Annuler</button>
+        <button class="btn-primary" (click)="saveBudgets()">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+          </svg>
+          Sauvegarder
         </button>
       </div>
     </div>
